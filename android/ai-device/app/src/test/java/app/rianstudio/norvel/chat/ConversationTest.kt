@@ -15,30 +15,30 @@ import app.rianstudio.norvel.storage.Memory
 class ConversationTest {
     @Test
     fun approvedMemoryOnlyEntersOneRequestAndAnOversizedSelectionSendsNothing() = runBlocking {
-        val note = Memory("private-id", "核对交期-47", "device", "private-source", 0L, 0L, 2)
+        val note = Memory("private-id", "Check delivery-47", "device", "private-source", 0L, 0L, 2)
         val requests = mutableListOf<List<ModelMessage>>()
         val session = Conversation(this, TextModel { _, messages ->
             requests.add(messages)
             flow {
-                emit(ModelEvent.Text("答复回显：核对交期-47"))
+                emit(ModelEvent.Text("Echo reply: Check delivery-47"))
                 emit(ModelEvent.Finish())
             }
         })
         assertTrue(session.enable("fixture-key"))
-        val oversize = List(4) { note.copy(memoryId = "id-$it", content = "汉".repeat(1200)) }
-        assertFalse(session.send("本轮问题", oversize))
+        val oversize = List(4) { note.copy(memoryId = "id-$it", content = "\u6c49".repeat(1200)) }
+        assertFalse(session.send("Current question", oversize))
         assertTrue(requests.isEmpty())
-        assertTrue(session.send("本轮问题", listOf(note)))
+        assertTrue(session.send("Current question", listOf(note)))
         withTimeout(2000) { session.view.first { !it.generating } }
         val payload = requests.single()
         assertEquals(listOf("system", "user", "user"), payload.map { it.role })
-        assertEquals("本轮参考资料 1：\n核对交期-47", payload[1].content)
-        assertEquals("本轮问题", payload.last().content)
+        assertEquals("Reference note 1:\nCheck delivery-47", payload[1].content)
+        assertEquals("Current question", payload.last().content)
         assertTrue(payload.none { it.content.contains("private-") })
         assertEquals(2, session.view.value.turns.single().referencedMemories.single().revision)
-        assertTrue(session.send("下一轮问题"))
+        assertTrue(session.send("Next question"))
         withTimeout(2000) { session.view.first { !it.generating } }
-        assertEquals(listOf("下一轮问题"), requests.last().drop(1).map { it.content })
+        assertEquals(listOf("Next question"), requests.last().drop(1).map { it.content })
         assertEquals(HistoryUse(0, 1), session.view.value.turns.last().historyUse)
     }
 
@@ -58,7 +58,7 @@ class ConversationTest {
         assertFalse(session.enable("invalid key"))
         assertTrue(session.enable("fixture-key"))
         assertTrue(requests.isEmpty())
-        assertFalse(session.send("测".repeat(683)))
+        assertFalse(session.send("\u6d4b".repeat(683)))
         assertTrue(session.send("first question"))
         val firstId = session.view.value.turns.last().id
         assertFalse(session.send("overlap"))
@@ -143,7 +143,7 @@ class ConversationTest {
     @Test
     fun historyUseMatchesTheByteBudgetAndOnlyCountsRetainedTurns() = runBlocking {
         val requests = mutableListOf<List<ModelMessage>>()
-        val answer = "汉".repeat(2048)
+        val answer = "\u6c49".repeat(2048)
         val session = Conversation(this, TextModel { _, messages ->
             requests.add(messages)
             flow {
@@ -153,10 +153,10 @@ class ConversationTest {
         })
         assertTrue(session.enable("fixture-key"))
         repeat(10) { index ->
-            assertTrue(session.send("问题 $index"))
+            assertTrue(session.send("Question $index"))
             withTimeout(2_000) { session.view.first { !it.generating } }
             val contents = requests.last().drop(1).map { it.content }
-            val expected = if (index == 0) listOf("问题 0") else listOf("问题 ${index - 1}", answer, "问题 $index")
+            val expected = if (index == 0) listOf("Question 0") else listOf("Question ${index - 1}", answer, "Question $index")
             assertEquals(expected, contents)
             val omitted = index.coerceAtMost(8) - 1
             val history = if (omitted > 0) HistoryUse(1, omitted) else null
@@ -164,9 +164,9 @@ class ConversationTest {
         }
         session.disable()
         assertTrue(session.enable("fixture-key"))
-        assertTrue(session.send("新会话"))
+        assertTrue(session.send("New session"))
         withTimeout(2_000) { session.view.first { !it.generating } }
-        assertEquals(listOf("新会话"), requests.last().drop(1).map { it.content })
+        assertEquals(listOf("New session"), requests.last().drop(1).map { it.content })
         assertNull(session.view.value.turns.single().historyUse)
     }
 }

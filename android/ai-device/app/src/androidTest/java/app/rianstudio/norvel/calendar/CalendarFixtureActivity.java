@@ -21,7 +21,7 @@ public final class CalendarFixtureActivity extends Activity {
             intent.getClipData() != null || (intent.getFlags() & (Intent.FLAG_GRANT_READ_URI_PERMISSION |
                 Intent.FLAG_GRANT_WRITE_URI_PERMISSION | Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION |
                 Intent.FLAG_GRANT_PREFIX_URI_PERMISSION)) != 0 ||
-            !"任务复查".equals(extras.getString(CalendarContract.Events.TITLE))) { finish(); return; }
+            !"Task Review".equals(extras.getString(CalendarContract.Events.TITLE))) { finish(); return; }
         long begin = extras.getLong(CalendarContract.EXTRA_EVENT_BEGIN_TIME, 0);
         long end = extras.getLong(CalendarContract.EXTRA_EVENT_END_TIME, 0);
         if (end - begin != 1800000L || begin <= System.currentTimeMillis()) { finish(); return; }

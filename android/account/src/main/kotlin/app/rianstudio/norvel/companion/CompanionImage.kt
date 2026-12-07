@@ -14,7 +14,7 @@ import kotlin.math.roundToInt
 internal const val MAX_COMPANION_IMAGE_RAW_BYTES = 320 * 1024
 internal const val MAX_COMPANION_IMAGE_DIMENSION = 1_024
 internal const val MAX_COMPANION_IMAGE_BASE64_CHARS = 450_000
-internal const val DEFAULT_IMAGE_PROMPT = "请帮我看看这张图片。"
+internal const val DEFAULT_IMAGE_PROMPT = "Please take a look at this image."
 
 internal data class CompanionImageAttachment(
     val mimeType: String,
@@ -36,10 +36,10 @@ internal fun validCompanionImagePayload(mimeType: String, base64Data: String): B
 
 internal fun formatStoredImageQuestion(question: String): String {
     val trimmed = question.trim()
-    if (trimmed.isEmpty() || trimmed == DEFAULT_IMAGE_PROMPT) return "[图片]"
-    val candidate = "[图片] $trimmed"
+    if (trimmed.isEmpty() || trimmed == DEFAULT_IMAGE_PROMPT) return "[Image]"
+    val candidate = "[Image] $trimmed"
     if (candidate.toByteArray(Charsets.UTF_8).size <= MAX_COMPANION_PROMPT_BYTES) return candidate
-    val prefix = "[图片] "
+    val prefix = "[Image] "
     val budget = MAX_COMPANION_PROMPT_BYTES - prefix.toByteArray(Charsets.UTF_8).size
     var used = 0
     var endIndex = 0
@@ -51,7 +51,7 @@ internal fun formatStoredImageQuestion(question: String): String {
         used += bytes
         endIndex += charCount
     }
-    return if (endIndex > 0) prefix + trimmed.substring(0, endIndex) else "[图片]"
+    return if (endIndex > 0) prefix + trimmed.substring(0, endIndex) else "[Image]"
 }
 
 internal fun decodeCompanionImageThumbnail(attachment: CompanionImageAttachment): ImageBitmap? {

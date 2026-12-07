@@ -212,7 +212,7 @@ class DeviceStoreTest {
                 )
             }
             assertFailure(StoreIssue.INVALID_TEXT) { store.save(" ") }
-            assertFailure(StoreIssue.INVALID_TEXT) { store.save("测".repeat(1400)) }
+            assertFailure(StoreIssue.INVALID_TEXT) { store.save("\u6d4b".repeat(1400)) }
             assertFailure(StoreIssue.STORAGE_UNAVAILABLE) { store.save("p0-02-rejected") }
             assertEquals(saved, store.read())
             encryptedDriver(key).open(store.databaseFile.path).use { db ->
@@ -317,6 +317,6 @@ class DeviceStoreTest {
     }
 
     companion object {
-        private const val MARKER = "p0-02-合成记忆-coffee-8421"
+        private const val MARKER = "p0-02-synthetic-memory-coffee-8421"
     }
 }

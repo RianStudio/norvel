@@ -70,8 +70,8 @@ internal fun AccountTaskAssignment(store: DeviceStore, api: AccountApi) {
             lifecycle.removeObserver(observer)
         }
     }
-    TextButton(onClick = { assigned = false; open = true }) { Text("归入本机整理任务") }
-    if (assigned) Text("所选任务已归入当前账号")
+    TextButton(onClick = { assigned = false; open = true }) { Text("Assign Local Task") }
+    if (assigned) Text("Selected task assigned to this account")
     if (open) AssignmentDialog(store, api, visible, dismiss = { open = false }, complete = {
         assigned = true
         open = false
@@ -109,7 +109,7 @@ private fun AssignmentDialog(
             rows = emptyList()
             chosen = null
             owner = null
-            error = "无法核对当前设备登记或读取本机任务。请检查登录与连接后重试。"
+            error = "Could not verify device registration or load local tasks. Check your sign-in and connection, then retry."
         } finally {
             busy = false
         }
@@ -119,31 +119,31 @@ private fun AssignmentDialog(
     AlertDialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text(if (task == null) "选择本机任务" else "将此任务归入账号？") },
+        title = { Text(if (task == null) "Select Local Task" else "Assign this task to account?") },
         text = {
             Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (target != null) {
-                    Text("账号  " + target.username)
+                    Text("Account: " + target.username)
                     Text(target.origin, style = MaterialTheme.typography.bodySmall)
                 }
                 if (task == null) {
-                    if (busy) Text("正在核对…")
-                    if (!busy && rows.isEmpty() && error.isEmpty()) Text("没有待归入的本机任务")
+                    if (busy) Text("Checking…")
+                    if (!busy && rows.isEmpty() && error.isEmpty()) Text("No unassigned local tasks")
                     rows.forEach { item ->
                         TextButton(onClick = { chosen = item }, enabled = !busy) {
                             Text(item.currentInstruction, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         }
                     }
                     if (more && rows.isNotEmpty()) {
-                        TextButton(onClick = { cursor = rows.last() }, enabled = !busy) { Text("加载更多") }
+                        TextButton(onClick = { cursor = rows.last() }, enabled = !busy) { Text("Load More") }
                     }
                 } else {
                     Text(task.currentInstruction)
-                    Text("整理要求版本 " + task.instructionRevision, style = MaterialTheme.typography.bodySmall)
-                    if (task.cancelledAt != null) Text("任务已取消")
-                    Text("任务编号 " + task.taskId, style = MaterialTheme.typography.bodySmall)
-                    Text("确认后，此账号将拥有这项任务及其选定来源的跨端访问权。")
+                    Text("Instructions v" + task.instructionRevision, style = MaterialTheme.typography.bodySmall)
+                    if (task.cancelledAt != null) Text("Task cancelled")
+                    Text("Task ID: " + task.taskId, style = MaterialTheme.typography.bodySmall)
+                    Text("Confirming grants this account cross-device access to this task and its selected sources.")
                     AssignmentSources(store, task)
                 }
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -157,7 +157,7 @@ private fun AssignmentDialog(
                     rows = emptyList()
                     more = false
                     generation++
-                }) { Text("重新核对") }
+                }) { Text("Re-check") }
             } else if (task != null && target != null) {
                 Button(enabled = !busy, onClick = {
                     if (!busy) {
@@ -177,29 +177,29 @@ private fun AssignmentDialog(
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: MemoryFailure) {
-                                error = "任务或归属已变化，请重新核对。"
+                                error = "Task or ownership changed. Please check again."
                             } catch (_: RegistrationUnavailable) {
-                                error = "无法确认原账号和设备登记，请重新核对。"
+                                error = "Could not verify the original account and device registration. Please check again."
                             } catch (failure: StoreFailure) {
                                 error = resources.getString(failure.issue.messageResource())
                             } catch (_: IllegalArgumentException) {
-                                error = "账号服务返回的登记信息无效。"
+                                error = "Invalid registration returned by the account service."
                             } finally {
                                 busy = false
                             }
                         }
                     }
-                }) { Text("确认归入") }
+                }) { Text("Assign") }
             }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text("关闭") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Close") } },
     )
 }
 
 @Composable
 private fun AssignmentSources(store: DeviceStore, task: DraftTask) {
     var expanded by remember(task) { mutableStateOf(false) }
-    TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "收起选定来源" else "查看选定来源") }
+    TextButton(onClick = { expanded = !expanded }) { Text(if (expanded) "Hide Selected Sources" else "View Selected Sources") }
     if (!expanded) return
     val revision by DeviceStore.taskContentChanges.collectAsState()
     var sources by remember(task, revision) { mutableStateOf<List<SourceDetail>?>(null) }
@@ -207,18 +207,18 @@ private fun AssignmentSources(store: DeviceStore, task: DraftTask) {
     LaunchedEffect(task, revision) {
         try {
             val fresh = store.localTaskDetail(task.taskId)
-            if (fresh.task == task) sources = fresh.sources else issue = "任务已变化，请重新核对。"
+            if (fresh.task == task) sources = fresh.sources else issue = "Task changed. Please check again."
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: StoreFailure) {
-            issue = "无法读取选定来源。"
+            issue = "Unable to read selected sources."
         } catch (_: MemoryFailure) {
-            issue = "找不到这项本机任务。"
+            issue = "Local task not found."
         }
     }
     when {
         issue.isNotEmpty() -> Text(issue, color = MaterialTheme.colorScheme.error)
-        sources == null -> Text("正在读取选定来源…")
+        sources == null -> Text("Loading selected sources…")
         else -> sources.orEmpty().forEachIndexed { index, source -> TaskSourceText(index, source) }
     }
 }

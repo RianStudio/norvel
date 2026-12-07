@@ -96,7 +96,7 @@ internal fun DeviceMemoryBrowser(
                 if (memory.review && current is MemoryScreen.Page) MemoryReview(null, memory::acknowledge)
                 val pageToShow = (current as? MemoryScreen.Page)?.page ?: lastPage
                 if (pageToShow?.supportsSearch == true) {
-                    TextSearchField(memory.searchDraft, memory.query, true, "搜索笔记正文", "搜索笔记", memory::search)
+                    TextSearchField(memory.searchDraft, memory.query, true, "Search note content", "Search Notes", memory::search)
                 }
                 when {
                     current is MemoryScreen.Loading && lastPage == null -> {

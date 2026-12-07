@@ -10,6 +10,8 @@ internal class FollowUpFailure(val code: String) : Exception(code)
 
 internal data class CompanionReply(val text: String, val usage: ModelUsage? = null)
 
+private val SENTENCE_TERMINALS = setOf('.', '!', '?', '\u3002', '\uFF01', '\uFF1F')
+
 internal class CompanionModel(
     key: String, private val model: TextModel = DeepSeekChat(),
     private val now: () -> Long = SystemClock::elapsedRealtime,
@@ -54,7 +56,7 @@ internal class CompanionModel(
                                 if (replyBytes > 8192) throw FollowUpFailure("MODEL_INCOMPLETE")
                                 reply.append(event.value)
                                 val time = now()
-                                val endsFirstSentence = !firstSentencePublished && event.value.any { it in "。！？.!?" }
+                                val endsFirstSentence = !firstSentencePublished && event.value.any { it in SENTENCE_TERMINALS }
                                 if (publish != null && event.value.isNotEmpty() &&
                                     (endsFirstSentence || lastPublish?.let { time - it >= 250 } != false)) {
                                     verify()

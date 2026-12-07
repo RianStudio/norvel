@@ -36,11 +36,11 @@ internal fun calendarTimeRange(start: Long, end: Long): String {
 }
 
 internal fun CalendarHandoff.outcomeText() = when (outcome) {
-    "preview_expired" -> "打开前批准已过期"
-    "reminder_due" -> "打开前已到复查时间"
-    "opened" -> "系统已接受打开请求"
-    "unavailable" -> "未能打开日历应用"
-    else -> "已记录授权，打开状态未知"
+    "preview_expired" -> "Approval expired before opening"
+    "reminder_due" -> "Review time already reached before opening"
+    "opened" -> "Open request accepted by system"
+    "unavailable" -> "Unable to open calendar app"
+    else -> "Authorization recorded; open status unknown"
 }
 
 @Composable
@@ -56,21 +56,21 @@ internal fun CalendarReviewControls(store: DeviceStore, task: DraftTask, reminde
     DisposableEffect(task, reminder) { onDispose { visible = false } }
     LaunchedEffect(task) {
         try { last = store.lastCalendarHandoff(task.taskId) }
-        catch (_: StoreFailure) { message = "无法读取上次日历交接记录。" }
+        catch (_: StoreFailure) { message = "Could not read last calendar handoff record." }
     }
     val start = reminder?.dueAt
     if (reminder?.closedAt == null && start != null && start in (System.currentTimeMillis() + 1)..(Long.MAX_VALUE - REVIEW_EVENT_DURATION)) {
         OutlinedButton(enabled = !sending, onClick = {
             recipients = activity.calendarEditors()
             message = ""
-        }) { Text("在日历中安排复查") }
+        }) { Text("Schedule Review in Calendar") }
     }
     last?.let { receipt ->
         Column {
-            Text("上次日历交接 · ${receipt.outcomeText()}")
+            Text("Last calendar handoff · ${receipt.outcomeText()}")
             Text(receipt.component.substringBefore('/'))
             Text(calendarTimeRange(receipt.start, receipt.end))
-            TextButton(onClick = { history = true }) { Text("查看日历交接记录") }
+            TextButton(onClick = { history = true }) { Text("View Calendar History") }
         }
     }
     if (history) CalendarHistory(store, task.taskId) { history = false }
@@ -78,28 +78,28 @@ internal fun CalendarReviewControls(store: DeviceStore, task: DraftTask, reminde
     val choices = recipients ?: return
     val selected = preview
     if (selected == null) {
-        AlertDialog(onDismissRequest = { recipients = null }, title = { Text("选择日历应用") }, text = {
+        AlertDialog(onDismissRequest = { recipients = null }, title = { Text("Choose Calendar App") }, text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                if (choices.isEmpty()) Text("这台设备上没有可编辑日程的日历应用。")
+                if (choices.isEmpty()) Text("No calendar apps available on this device.")
                 choices.forEach { candidate ->
                     TextButton(onClick = { preview = CalendarPreview(UUID.randomUUID(), candidate, EditorPreviewTime(), activity.session) }) {
                         Column { Text(candidate.label); Text(candidate.component.flattenToShortString()) }
                     }
                 }
             }
-        }, confirmButton = { TextButton(onClick = { recipients = null }) { Text("返回") } })
+        }, confirmButton = { TextButton(onClick = { recipients = null }) { Text("Back") } })
     } else if (start != null) {
         AlertDialog(onDismissRequest = { if (!sending) { preview = null; recipients = null } },
-            title = { Text("将复查时间交给日历？") }, text = {
+            title = { Text("Send review time to calendar?") }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(selected.recipient.label)
                     Text(selected.recipient.component.flattenToShortString())
-                    Text("标题 · " + REVIEW_EVENT_TITLE)
+                    Text("Title: " + REVIEW_EVENT_TITLE)
                     Text(calendarTimeRange(start, start + REVIEW_EVENT_DURATION))
-                    Text("打开后，可在该应用中编辑或取消。")
+                    Text("Once opened, you can edit or cancel the event in that app.")
                 }
             }, confirmButton = {
-                EditorApprovalButton(selected.at, !sending, "确认打开编辑器", reselect = {
+                EditorApprovalButton(selected.at, !sending, "Open Calendar Editor", reselect = {
                     recipients = activity.calendarEditors()
                     preview = null
                 }) {
@@ -114,13 +114,13 @@ internal fun CalendarReviewControls(store: DeviceStore, task: DraftTask, reminde
                                 visible && activity.ownsForegroundSession(selected.session) &&
                                     activity.openApprovedCalendar(selected.recipient, start)
                             }
-                        } catch (_: MemoryFailure) { message = "审批已失效，请重新核对任务和复查时间。" }
-                          catch (_: StoreFailure) { message = "无法确认日历交接结果，请重新查看任务记录。" }
+                        } catch (_: MemoryFailure) { message = "Approval expired. Check task and review time again." }
+                          catch (_: StoreFailure) { message = "Could not verify calendar handoff result. Check task history." }
                         finally { sending = false }
                     }
                 }
             }, dismissButton = {
-                TextButton(enabled = !sending, onClick = { preview = null; recipients = null }) { Text("取消") }
+                TextButton(enabled = !sending, onClick = { preview = null; recipients = null }) { Text("Cancel") }
             })
     }
 }

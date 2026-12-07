@@ -27,10 +27,10 @@ class VisionFrameMeasurement {
             Intent(target, LocalVisionActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         )
         try {
-            ui.visible("摄像头已关闭。画面仅在本机预览。")
+            ui.visible("Camera is off. Frames stay on this device for preview only.")
             automation.waitForIdle(250, 5_000)
-            ui.click("开启后置摄像头")
-            ui.visible("摄像头预览中，本次最多 60 秒。")
+            ui.click("Start Rear Camera")
+            ui.visible("Camera preview active (60s limit per session).")
             repeat(10) { index ->
                 var readNs = 0L
                 val read = FutureTask(Callable {
@@ -57,8 +57,8 @@ class VisionFrameMeasurement {
                 }
                 SystemClock.sleep(150)
             }
-            ui.click("停止摄像头")
-            ui.visible("摄像头已关闭。画面仅在本机预览。")
+            ui.click("Stop Camera")
+            ui.visible("Camera is off. Frames stay on this device for preview only.")
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
         }

@@ -142,23 +142,23 @@ class CompanionChatTest {
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
         val previous = (1..6).map {
-            Exchange(UUID.randomUUID().toString(), "旧问题 $it", "段落内容。\n".repeat(12))
+            Exchange(UUID.randomUUID().toString(), "Old question $it", "Paragraph body.\n".repeat(12))
         }
         val host = object : DialogueChannel {
             override suspend fun read() = Dialogue(12, previous, true)
             override suspend fun verify() = Unit
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
-                return Dialogue(14, previous.takeLast(1) + Exchange(id.toString(), question, "新回答在这里。"), true)
+                return Dialogue(14, previous.takeLast(1) + Exchange(id.toString(), question, "New answer is here."), true)
             }
             override suspend fun updateSummary(revision: Long, summary: String) = error("Unused in test")
             override suspend fun compress(revision: Long) = error("Unused in test")
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            type("现在聊什么？")
-            click("发送")
-            visible("新回答在这里。")
+            click("Chat with Norvel")
+            type("What should we talk about?")
+            click("Send")
+            visible("New answer is here.")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -178,13 +178,13 @@ class CompanionChatTest {
             override suspend fun verify() = Unit
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
                 assertEquals(state.revision, revision)
-                progress("第一段。")
-                if (question == "第二问") {
+                progress("First paragraph.")
+                if (question == "Second question") {
                     fail.await()
                     throw IOException()
                 }
                 finish.await()
-                state = Dialogue(2, listOf(Exchange(id.toString(), question, "第一段。完整回答。")), true)
+                state = Dialogue(2, listOf(Exchange(id.toString(), question, "First paragraph. Full answer.")), true)
                 return state
             }
             override suspend fun updateSummary(revision: Long, summary: String) = error("Unused in test")
@@ -192,23 +192,23 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            type("第一问")
-            click("发送")
-            visible("第一段。")
-            visible("正在回答…")
+            click("Chat with Norvel")
+            type("First question")
+            click("Send")
+            visible("First paragraph.")
+            visible("Replying…")
             finish.complete(Unit)
-            awaitGone("正在回答…") { it.text?.toString() == "正在回答…" }
-            visible("第一段。完整回答。")
-            click("返回")
-            click("和 Norvel 聊天")
-            visible("第一问")
-            type("第二问")
-            click("发送")
-            visible("第一段。")
+            awaitGone("Replying…") { it.text?.toString() == "Replying…" }
+            visible("First paragraph. Full answer.")
+            click("Back")
+            click("Chat with Norvel")
+            visible("First question")
+            type("Second question")
+            click("Send")
+            visible("First paragraph.")
             fail.complete(Unit)
-            visible("回答中断")
-            visible("第一段。完整回答。")
+            visible("Interrupted")
+            visible("First paragraph. Full answer.")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -227,14 +227,14 @@ class CompanionChatTest {
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
                 attempts += id to revision
                 if (attempts.size == 1) {
-                    withContext(Dispatchers.IO) { progress("第一段。") }
+                    withContext(Dispatchers.IO) { progress("First paragraph.") }
                     delay(120)
                     state = state.copy(revision = 1L)
                     throw IOException("network dropped")
                 }
                 assertEquals(attempts[0].first, id)
                 assertEquals(1L, revision)
-                val reply = "重试后的完整回答。"
+                val reply = "Full answer after retry."
                 state = Dialogue(revision + 1, listOf(Exchange(id.toString(), question, reply)), true)
                 return state
             }
@@ -243,16 +243,16 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            type("明天早上提醒我吗？")
-            click("发送")
-            visible("回答中断")
-            visible("重试本轮")
-            visible("放回输入框")
-            click("重试本轮")
-            awaitGone("回答中断") { it.text?.toString() == "回答中断" }
-            visible("重试后的完整回答。")
-            assertNull(node { it.text?.toString() == "重试本轮" })
+            click("Chat with Norvel")
+            type("Will you remind me tomorrow morning?")
+            click("Send")
+            visible("Interrupted")
+            visible("Retry")
+            visible("Restore to Input")
+            click("Retry")
+            awaitGone("Interrupted") { it.text?.toString() == "Interrupted" }
+            visible("Full answer after retry.")
+            assertNull(node { it.text?.toString() == "Retry" })
             assertEquals(2, attempts.size)
             assertEquals(attempts[0].first, attempts[1].first)
             assertEquals(0L, attempts[0].second)
@@ -283,7 +283,7 @@ class CompanionChatTest {
                 attemptIds += id
                 if (attemptIds.size == 1) {
                     modelCalls++
-                    committed = Dialogue(2, listOf(Exchange(id.toString(), question, "宿主晚到提交的回答。")), true)
+                    committed = Dialogue(2, listOf(Exchange(id.toString(), question, "Host committed reply late.")), true)
                     throw IOException("reply lost")
                 }
                 assertEquals(attemptIds[0], id)
@@ -296,14 +296,14 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            type("帮我记下周三开会")
-            click("发送")
-            visible("本轮未收到完整回答。已重新核对宿主会话。")
-            visible("回答中断")
-            click("重试本轮")
-            awaitGone("回答中断") { it.text?.toString() == "回答中断" }
-            visible("宿主晚到提交的回答。")
+            click("Chat with Norvel")
+            type("Help me note Wednesday's meeting")
+            click("Send")
+            visible("Did not receive a complete reply. Host conversation has been synced.")
+            visible("Interrupted")
+            click("Retry")
+            awaitGone("Interrupted") { it.text?.toString() == "Interrupted" }
+            visible("Host committed reply late.")
             assertEquals(1, modelCalls)
         } finally {
             runner.runOnMainSync { activity.finish() }
@@ -325,10 +325,10 @@ class CompanionChatTest {
                 if (!stoppedFirst) {
                     stoppedFirst = true
                     state = state.copy(revision = 1L)
-                    progress("正在思考")
+                    progress("Thinking")
                     hold.await()
                 }
-                val answer = "散步挺好，记得带水。"
+                val answer = "A walk sounds good, remember to bring water."
                 state = Dialogue(revision + 1, listOf(Exchange(id.toString(), question, answer)), true)
                 return state
             }
@@ -337,26 +337,26 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            visible("还没有近期对话。直接发消息，Norvel 会在这台宿主上接着聊。")
-            type("测".repeat(683))
-            visible("单条消息不能超过 2,048 字节。")
-            assertFalse(clickable("发送").isEnabled)
-            type("今晚去散步吗？")
-            click("发送")
-            visible("正在回答…")
-            visible("停止")
-            click("停止")
-            visible("已停止接收。已送出的内容可能仍由云端处理，可重试本轮或放回输入框。")
-            visible("回答中断")
-            click("放回输入框")
+            click("Chat with Norvel")
+            visible("No recent messages yet. Send a message to start chatting with Norvel on this host.")
+            type("\u6d4b".repeat(683))
+            visible("Message cannot exceed 2,048 bytes.")
+            assertFalse(clickable("Send").isEnabled)
+            type("Going for a walk tonight?")
+            click("Send")
+            visible("Replying…")
+            visible("Stop")
+            click("Stop")
+            visible("Stopped receiving. Any sent message may still be processed in the cloud; you can retry or edit it in the input box.")
+            visible("Interrupted")
+            click("Restore to Input")
             awaitNode("restored draft") {
-                it.isEditable && it.text?.toString() == "今晚去散步吗？"
+                it.isEditable && it.text?.toString() == "Going for a walk tonight?"
             }
-            assertNull(node { it.text?.toString() == "回答中断" })
-            click("发送")
-            awaitGone("正在回答…") { it.text?.toString() == "正在回答…" }
-            visible("散步挺好，记得带水。")
+            assertNull(node { it.text?.toString() == "Interrupted" })
+            click("Send")
+            awaitGone("Replying…") { it.text?.toString() == "Replying…" }
+            visible("A walk sounds good, remember to bring water.")
         } finally {
             hold.cancel()
             runner.runOnMainSync { activity.finish() }
@@ -368,8 +368,8 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val initialTurns = listOf(Exchange(UUID.randomUUID().toString(), "中午吃什么？", "番茄鸡蛋面。"))
-        var state = Dialogue(14L, initialTurns, enabled = false, summary = "旧概述：周五回信。")
+        val initialTurns = listOf(Exchange(UUID.randomUUID().toString(), "What's for lunch?", "Tomato egg noodles."))
+        var state = Dialogue(14L, initialTurns, enabled = false, summary = "Old summary: reply on Friday.")
         val updateAttempts = mutableListOf<Pair<Long, String>>()
         val host = object : DialogueChannel {
             override suspend fun read() = state
@@ -380,11 +380,11 @@ class CompanionChatTest {
             override suspend fun updateSummary(revision: Long, summary: String): Dialogue {
                 updateAttempts += revision to summary
                 if (updateAttempts.size == 1) {
-                    state = state.copy(revision = 15L, summary = "后台压缩同步内容")
+                    state = state.copy(revision = 15L, summary = "Background-compressed synced content")
                     throw IOException("conflict")
                 }
                 assertEquals(15L, revision)
-                assertEquals("新概述：已改为下周一回复青梧客户。", summary)
+                assertEquals("New summary: moved Acme client reply to next Monday.", summary)
                 state = state.copy(revision = 16L, summary = summary)
                 return state
             }
@@ -393,27 +393,27 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            visible("在宿主账号页启用云端对话后即可发送。")
-            click("共同经历")
-            visible("旧概述：周五回信。")
-            visible("在宿主账号页启用云端对话后，可将当前 1 轮近期对话压缩到共同经历。")
-            assertFalse(clickable("压缩近期对话").isEnabled)
-            click("编辑概述")
-            type("测".repeat(1366))
-            visible("概述不能超过 4,096 字节。")
-            assertFalse(clickable("保存概述").isEnabled)
-            type("新概述：已改为下周一回复青梧客户。")
-            click("保存概述")
-            visible("概述未保存，已同步宿主最新状态。请核对后重试。")
-            click("保存概述")
-            visible("概述已保存。")
-            visible("新概述：已改为下周一回复青梧客户。")
+            click("Chat with Norvel")
+            visible("Enable cloud chat on the host account page to send messages.")
+            click("Shared Memory")
+            visible("Old summary: reply on Friday.")
+            visible("Enable cloud chat on the host account page to compress 1 recent turn into Shared Memory.")
+            assertFalse(clickable("Compress Recent Chat").isEnabled)
+            click("Edit Summary")
+            type("\u6d4b".repeat(1366))
+            visible("Summary cannot exceed 4,096 bytes.")
+            assertFalse(clickable("Save Summary").isEnabled)
+            type("New summary: moved Acme client reply to next Monday.")
+            click("Save Summary")
+            visible("Summary was not saved. Latest host state synced; review and retry.")
+            click("Save Summary")
+            visible("Summary saved.")
+            visible("New summary: moved Acme client reply to next Monday.")
             assertEquals(2, updateAttempts.size)
             assertEquals(14L, updateAttempts[0].first)
             assertEquals(15L, updateAttempts[1].first)
-            click("返回对话")
-            visible("番茄鸡蛋面。")
+            click("Back to Chat")
+            visible("Tomato egg noodles.")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -425,10 +425,10 @@ class CompanionChatTest {
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
         val turns = listOf(
-            Exchange(UUID.randomUUID().toString(), "周五回复青梧客户", "好的，先按周五记着。"),
-            Exchange(UUID.randomUUID().toString(), "改到下周一再回", "明白，已改为下周一。"),
+            Exchange(UUID.randomUUID().toString(), "Reply to Acme client on Friday", "Okay, keeping Friday for now."),
+            Exchange(UUID.randomUUID().toString(), "Move reply to next Monday", "Understood, moved to next Monday."),
         )
-        var state = Dialogue(4L, turns, enabled = true, summary = "早间待办。")
+        var state = Dialogue(4L, turns, enabled = true, summary = "Morning to-dos.")
         var compressCalls = 0
         val host = object : DialogueChannel {
             override suspend fun read() = state
@@ -441,29 +441,29 @@ class CompanionChatTest {
             override suspend fun compress(revision: Long): Dialogue {
                 compressCalls++
                 assertEquals(4L, revision)
-                state = Dialogue(6L, emptyList(), enabled = true, summary = "合并概述：已改至下周一回复青梧客户。")
+                state = Dialogue(6L, emptyList(), enabled = true, summary = "Merged summary: moved Acme client reply to next Monday.")
                 throw IOException("reply lost")
             }
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            click("共同经历")
-            visible("当前有 2 轮近期对话，可按需合并到共同经历概述（需要云端推理）。")
-            click("压缩近期对话")
-            visible("将近期对话压缩到共同经历？")
-            click("取消")
+            click("Chat with Norvel")
+            click("Shared Memory")
+            visible("2 recent turns ready to merge into Shared Memory (uses cloud inference).")
+            click("Compress Recent Chat")
+            visible("Compress recent chat into Shared Memory?")
+            click("Cancel")
             assertEquals(0, compressCalls)
-            click("压缩近期对话")
-            visible("将近期对话压缩到共同经历？")
-            click("确认压缩")
-            visible("宿主已完成压缩并同步最新概述。")
-            visible("合并概述：已改至下周一回复青梧客户。")
-            visible("当前没有待压缩的近期对话。")
-            assertFalse(clickable("压缩近期对话").isEnabled)
+            click("Compress Recent Chat")
+            visible("Compress recent chat into Shared Memory?")
+            click("Compress")
+            visible("Host completed compression and synced the latest summary.")
+            visible("Merged summary: moved Acme client reply to next Monday.")
+            visible("No recent chat turns to compress.")
+            assertFalse(clickable("Compress Recent Chat").isEnabled)
             assertEquals(1, compressCalls)
-            click("返回对话")
-            visible("较早的对话已压缩保存在「共同经历」中。直接发消息，Norvel 会接着聊。")
+            click("Back to Chat")
+            visible("Earlier conversations are archived in Shared Memory. Send a message to pick up where you left off.")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -474,8 +474,8 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val turns = listOf(Exchange(UUID.randomUUID().toString(), "晚饭吃什么？", "番茄鸡蛋面。"))
-        val state = Dialogue(3L, turns, enabled = true, summary = "午间安排。")
+        val turns = listOf(Exchange(UUID.randomUUID().toString(), "What's for dinner?", "Tomato egg noodles."))
+        val state = Dialogue(3L, turns, enabled = true, summary = "Lunch plans.")
         var sendAttempts = 0
         val host = object : DialogueChannel {
             override suspend fun read() = state
@@ -494,21 +494,21 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            visible("番茄鸡蛋面。")
-            type("晚上去散步")
-            click("发送")
-            visible("宿主的云端模型 API Key 无效，请在宿主重新启用并输入有效密钥。")
-            click("共同经历")
-            click("压缩近期对话")
-            click("确认压缩")
-            visible("宿主正在处理这段对话，请稍后再试。")
-            click("返回对话")
-            visible("番茄鸡蛋面。")
-            type("再试一句")
-            click("发送")
-            visible("宿主已锁屏。请先解锁宿主，再点刷新。")
-            assertNull(node { it.text?.toString() == "番茄鸡蛋面。" })
+            click("Chat with Norvel")
+            visible("Tomato egg noodles.")
+            type("Walk tonight")
+            click("Send")
+            visible("The host's cloud model API key is invalid. Re-enable it on the host with a valid key.")
+            click("Shared Memory")
+            click("Compress Recent Chat")
+            click("Compress")
+            visible("Host is busy processing this conversation. Try again shortly.")
+            click("Back to Chat")
+            visible("Tomato egg noodles.")
+            type("Try another line")
+            click("Send")
+            visible("Host is locked. Unlock the host device and tap Refresh.")
+            assertNull(node { it.text?.toString() == "Tomato egg noodles." })
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -519,7 +519,7 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val provider = "Google AI Studio（gemini-3.8-flash）"
+        val provider = "Google AI Studio (gemini-3.8-flash)"
         var state = Dialogue(0L, emptyList(), enabled = true, providerLabel = provider)
         var failNextSend = false
         val holdSend = CompletableDeferred<Unit>()
@@ -534,12 +534,12 @@ class CompanionChatTest {
                 }
                 if (blockSend) {
                     blockSend = false
-                    progress("一半回答")
+                    progress("Halfway answer")
                     holdSend.await()
                 }
                 state = Dialogue(
                     revision = revision + 2,
-                    recent = state.recent + Exchange(id.toString(), question, "好的，已记下。"),
+                    recent = state.recent + Exchange(id.toString(), question, "Okay, noted."),
                     enabled = true,
                     summary = state.summary,
                     providerLabel = provider,
@@ -555,7 +555,7 @@ class CompanionChatTest {
                     revision = revision + 2,
                     recent = emptyList(),
                     enabled = true,
-                    summary = "已压缩为周一回信。",
+                    summary = "Compressed to Monday reply.",
                     providerLabel = provider,
                     lastUsage = DialogueUsage(300, 55, null),
                 )
@@ -564,43 +564,43 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            visible("你好，我是 Norvel")
-            assertNull(node { it.text?.toString()?.contains("当前云端模型：") == true })
+            click("Chat with Norvel")
+            visible("Hi, I'm Norvel")
+            assertNull(node { it.text?.toString()?.contains("Active cloud model:") == true })
 
-            type("周五回青梧客户")
-            click("发送")
-            visible("好的，已记下。")
-            assertNull(node { it.text?.toString()?.contains("本次模型用量") == true })
+            type("Reply to Acme client on Friday")
+            click("Send")
+            visible("Okay, noted.")
+            assertNull(node { it.text?.toString()?.contains("Usage ·") == true })
 
-            click("刷新")
-            visible("好的，已记下。")
+            click("Refresh")
+            visible("Okay, noted.")
 
             failNextSend = true
-            type("触发超时失败")
-            click("发送")
-            visible("等待云端模型回复超时，可重试或稍后再试。")
+            type("Trigger timeout failure")
+            click("Send")
+            visible("Timed out waiting for the cloud model. You can retry or try again later.")
 
             blockSend = true
-            type("触发手动停止")
-            click("发送")
-            visible("停止")
-            click("停止")
-            visible("回答中断")
-            click("放回输入框")
+            type("Trigger manual stop")
+            click("Send")
+            visible("Stop")
+            click("Stop")
+            visible("Interrupted")
+            click("Restore to Input")
 
-            click("共同经历")
-            visible("当前云端模型：$provider")
-            click("压缩近期对话")
-            visible("将近期对话压缩到共同经历？")
+            click("Shared Memory")
+            visible("Active cloud model: $provider")
+            click("Compress Recent Chat")
+            visible("Compress recent chat into Shared Memory?")
             awaitNode("dialog with provider name") { it.text?.toString()?.contains(provider) == true }
-            click("确认压缩")
-            visible("近期对话已压缩到共同经历。")
-            visible("本次模型用量 · 输入 300、输出 55 token")
+            click("Compress")
+            visible("Recent chat compressed into Shared Memory.")
+            visible("Usage · Input 300, Output 55 tokens")
 
-            click("刷新")
-            click("共同经历")
-            awaitGone("本次模型用量") { it.text?.toString()?.contains("本次模型用量") == true }
+            click("Refresh")
+            click("Shared Memory")
+            awaitGone("Usage ·") { it.text?.toString()?.contains("Usage ·") == true }
         } finally {
             holdSend.cancel()
             runner.runOnMainSync { activity.finish() }
@@ -612,8 +612,8 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val turns = listOf(Exchange(UUID.randomUUID().toString(), "下周二上午蓝宝石物料到 4 号月台", "好的，已按周二上午 4 号月台记下。"))
-        val state = Dialogue(2L, turns, enabled = true, summary = "早间待办。")
+        val turns = listOf(Exchange(UUID.randomUUID().toString(), "Sapphire material arrives at Dock 4 next Tuesday morning", "Okay, noted Dock 4 for Tuesday morning."))
+        val state = Dialogue(2L, turns, enabled = true, summary = "Morning to-dos.")
         var prepareCalls = 0
         val commitRequests = mutableListOf<Pair<String, String>>()
         val preparedId = "11111111-2222-4333-8444-555555555555"
@@ -647,41 +647,41 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            visible("下周二上午蓝宝石物料到 4 号月台")
+            click("Chat with Norvel")
+            visible("Sapphire material arrives at Dock 4 next Tuesday morning")
 
-            click("存为笔记")
-            visible("保存这段内容为加密笔记？")
-            awaitNode("pre-filled question note") { it.isEditable && it.text?.toString() == "下周二上午蓝宝石物料到 4 号月台" }
+            click("Save as Note")
+            visible("Save as Encrypted Note?")
+            awaitNode("pre-filled question note") { it.isEditable && it.text?.toString() == "Sapphire material arrives at Dock 4 next Tuesday morning" }
 
-            click("Norvel 的回复")
-            awaitNode("switched answer note") { it.isEditable && it.text?.toString() == "好的，已按周二上午 4 号月台记下。" }
+            click("Norvel's reply")
+            awaitNode("switched answer note") { it.isEditable && it.text?.toString() == "Okay, noted Dock 4 for Tuesday morning." }
 
-            type("测".repeat(1366))
-            visible("笔记不能超过 4,096 字节。")
-            assertFalse(clickable("确认保存").isEnabled)
+            type("\u6d4b".repeat(1366))
+            visible("Note cannot exceed 4,096 bytes.")
+            assertFalse(clickable("Save").isEnabled)
 
-            click("我的原话")
-            type("核对后笔记：周二上午 4 号月台收蓝宝石物料")
-            click("确认保存")
-            visible("保存未收到明确回执，请点重试保存以核对，避免重复写入。")
-            click("重试保存")
+            click("My message")
+            type("Verified note: receive sapphire material at Dock 4 Tuesday morning")
+            click("Save")
+            visible("No save confirmation received. Tap Retry Save to verify without duplicating.")
+            click("Retry Save")
 
-            visible("已存为加密笔记（编号 abcdef12）。")
+            visible("Saved as encrypted note (ID abcdef12).")
             assertEquals(1, prepareCalls)
             assertEquals(2, commitRequests.size)
             assertEquals(preparedId, commitRequests[0].first)
             assertEquals(preparedId, commitRequests[1].first)
-            assertEquals("核对后笔记：周二上午 4 号月台收蓝宝石物料", commitRequests[0].second)
+            assertEquals("Verified note: receive sapphire material at Dock 4 Tuesday morning", commitRequests[0].second)
             assertEquals(commitRequests[0].second, commitRequests[1].second)
 
             commitMode = "locked"
-            click("存为笔记")
-            visible("保存这段内容为加密笔记？")
-            click("确认保存")
-            visible("宿主已锁屏。请先解锁宿主，再点刷新。")
-            assertNull(node { it.text?.toString() == "保存这段内容为加密笔记？" })
-            assertNull(node { it.text?.toString() == "下周二上午蓝宝石物料到 4 号月台" })
+            click("Save as Note")
+            visible("Save as Encrypted Note?")
+            click("Save")
+            visible("Host is locked. Unlock the host device and tap Refresh.")
+            assertNull(node { it.text?.toString() == "Save as Encrypted Note?" })
+            assertNull(node { it.text?.toString() == "Sapphire material arrives at Dock 4 next Tuesday morning" })
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -692,8 +692,8 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(runner.targetContext, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val turn1 = Exchange("turn-1", "第一句原话", "1. 客厅筒灯价格12.50元。还有备用灯泡？")
-        val turn2 = Exchange("turn-2", "第二句原话", "好的，周五前不再下单。")
+        val turn1 = Exchange("turn-1", "First message", "1. Living room downlight costs 12.50. Any spare bulbs?")
+        val turn2 = Exchange("turn-2", "Second message", "Okay, no new orders before Friday.")
         var turns = listOf(turn1, turn2)
         val speakCalls = mutableListOf<Pair<String, String>>()
         val stopNotices = mutableListOf<String>()
@@ -708,7 +708,7 @@ class CompanionChatTest {
                 if (failNextSpeak) {
                     failNextSpeak = false
                     state = CompanionSpeechState(
-                        notice = "本机未安装可用的离线中文语音包，无法离线朗读。",
+                        notice = "No offline speech pack installed on this device; read-aloud is unavailable.",
                         isError = true,
                     )
                     return
@@ -716,7 +716,7 @@ class CompanionChatTest {
                 state = CompanionSpeechState(
                     turnId = turnId,
                     phase = CompanionSpeechPhase.READING,
-                    notice = "正在离线朗读…",
+                    notice = "Reading aloud offline…",
                     isError = false,
                 )
             }
@@ -733,11 +733,11 @@ class CompanionChatTest {
         }
         val host = object : DialogueChannel {
             override val supportsSaveNote = true
-            override suspend fun read() = Dialogue(4L, turns, enabled = true, summary = "共同经历摘要。")
+            override suspend fun read() = Dialogue(4L, turns, enabled = true, summary = "Shared Memory summary.")
             override suspend fun verify() = Unit
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
-                turns = turns + Exchange(id.toString(), question, "第三句回答。")
-                return Dialogue(revision + 2, turns, enabled = true, summary = "共同经历摘要。")
+                turns = turns + Exchange(id.toString(), question, "Third answer.")
+                return Dialogue(revision + 2, turns, enabled = true, summary = "Shared Memory summary.")
             }
             override suspend fun updateSummary(revision: Long, summary: String) = error("Unused in test")
             override suspend fun compress(revision: Long) = error("Unused in test")
@@ -750,79 +750,77 @@ class CompanionChatTest {
                     }
                 }
             }
-            click("和 Norvel 聊天")
-            awaitNode("turn1 body") { it.text?.toString()?.contains("客厅筒灯价格12.50元。还有备用灯泡？") == true }
+            click("Chat with Norvel")
+            awaitNode("turn1 body") { it.text?.toString()?.contains("Living room downlight costs 12.50. Any spare bulbs?") == true }
             visible(turn2.answer)
 
             // 1. Start reading and toggle stop via inline button.
-            click("朗读")
-            visible("正在离线朗读…")
-            visible("停止朗读")
-            visible("停止播报")
+            click("Read Aloud")
+            visible("Reading aloud offline…")
+            visible("Stop Reading")
             assertEquals(1, speakCalls.size)
             val firstRead = speakCalls.single()
-            click("停止朗读")
-            visible("已停止朗读。")
-            assertNull(node { it.text?.toString() == "停止朗读" })
-            assertNull(node { it.text?.toString() == "停止播报" })
+            click("Stop Reading")
+            visible("Reading stopped.")
+            assertNull(node { it.text?.toString() == "Stop Reading" })
 
             // 2. Start reading first turn again, then switch directly to the other turn.
-            click("朗读")
-            visible("停止朗读")
-            click("朗读")
+            click("Read Aloud")
+            visible("Stop Reading")
+            click("Read Aloud")
             assertEquals(3, speakCalls.size)
             assertFalse(speakCalls.last().first == firstRead.first)
             val secondExpected = if (firstRead.first == turn1.id) turn2 else turn1
             assertEquals(secondExpected.id to secondExpected.answer, speakCalls.last())
-            visible("正在离线朗读…")
+            visible("Reading aloud offline…")
 
             // 3. Stop via bottom composer button.
-            click("停止播报")
-            visible("已停止朗读。")
+            click("Stop Reading")
+            visible("Reading stopped.")
             assertFalse(speaker.state.active)
 
             // 4. Opening summary stops playback.
-            click("朗读")
-            visible("停止朗读")
-            click("共同经历")
-            visible("共同经历摘要。")
+            click("Read Aloud")
+            visible("Stop Reading")
+            click("Shared Memory")
+            visible("Shared Memory summary.")
             assertFalse(speaker.state.active)
-            click("返回对话")
+            click("Back to Chat")
 
             // 5. Opening save-note stops playback.
-            click("朗读")
-            visible("停止朗读")
-            click("存为笔记")
-            visible("保存这段内容为加密笔记？")
+            click("Read Aloud")
+            visible("Stop Reading")
+            click("Save as Note")
+            visible("Save as Encrypted Note?")
             assertFalse(speaker.state.active)
-            click("取消")
+            click("Cancel")
 
             // 6. Refresh stops playback.
-            click("朗读")
-            visible("停止朗读")
-            click("刷新")
+            click("Read Aloud")
+            visible("Stop Reading")
+            click("Refresh")
             visible(turn2.answer)
             assertFalse(speaker.state.active)
 
             // 7. Sending a new message stops playback cleanly.
-            click("朗读")
-            visible("停止朗读")
-            type("晚饭后去散步吗")
-            click("发送")
-            visible("第三句回答。")
+            click("Read Aloud")
+            visible("Stop Reading")
+            type("Going for a walk after dinner?")
+            click("Send")
+            visible("Third answer.")
             assertFalse(speaker.state.active)
 
             // 8. Missing offline Mandarin voice reports error cleanly and refresh clears notice.
             failNextSpeak = true
-            click("朗读")
-            visible("本机未安装可用的离线中文语音包，无法离线朗读。")
+            click("Read Aloud")
+            visible("No offline speech pack installed on this device; read-aloud is unavailable.")
             assertFalse(speaker.state.active)
-            click("刷新")
-            awaitGone("speech error notice") { it.text?.toString() == "本机未安装可用的离线中文语音包，无法离线朗读。" }
+            click("Refresh")
+            awaitGone("speech error notice") { it.text?.toString() == "No offline speech pack installed on this device; read-aloud is unavailable." }
 
             // 9. Closing chat dialog releases speaker.
-            click("返回")
-            awaitNode("reopened launcher button") { it.text?.toString() == "和 Norvel 聊天" }
+            click("Back")
+            awaitNode("reopened launcher button") { it.text?.toString() == "Chat with Norvel" }
             assertTrue(released)
         } finally {
             runner.runOnMainSync { activity.finish() }
@@ -837,15 +835,15 @@ class CompanionChatTest {
         ) as ClientAccountActivity
         val mdTurn = Exchange(
             id = "md-1",
-            question = "给我看看排期小结",
-            answer = "## 进度小结\n\n- **重点结论** 已核对\n- 核对码 `code-token`\n- [恶意链接](https://example.invalid)",
+            question = "Show me the schedule summary",
+            answer = "## Progress Summary\n\n- **Key findings** verified\n- Verification `code-token`\n- [Untrusted link](https://example.invalid)",
         )
         val host = object : DialogueChannel {
             override suspend fun read() = Dialogue(
                 revision = 2,
                 recent = listOf(mdTurn),
                 enabled = true,
-                summary = "**摘要重点** 已保存",
+                summary = "**Summary highlight** saved",
             )
             override suspend fun verify() = Unit
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit) = error("Unused")
@@ -854,22 +852,22 @@ class CompanionChatTest {
         }
         try {
             runner.runOnMainSync { activity.setContent { RianTheme { CompanionChat { host } } } }
-            click("和 Norvel 聊天")
-            awaitNode("heading") { it.text?.toString()?.contains("进度小结") == true }
-            awaitNode("bold item") { it.text?.toString()?.contains("重点结论 已核对") == true }
+            click("Chat with Norvel")
+            awaitNode("heading") { it.text?.toString()?.contains("Progress Summary") == true }
+            awaitNode("bold item") { it.text?.toString()?.contains("Key findings verified") == true }
             awaitNode("code token") { it.text?.toString()?.contains("code-token") == true }
-            val linkNode = awaitNode("link text") { it.text?.toString()?.contains("恶意链接") == true }
+            val linkNode = awaitNode("link text") { it.text?.toString()?.contains("Untrusted link") == true }
             assertNull(node { it.text?.toString()?.contains("**") == true })
             linkNode.performAction(AccessibilityNodeInfo.ACTION_CLICK)
             SystemClock.sleep(300)
             // Untrusted link must stay inside the app via NoOpUriHandler.
-            awaitNode("heading") { it.text?.toString()?.contains("进度小结") == true }
+            awaitNode("heading") { it.text?.toString()?.contains("Progress Summary") == true }
 
-            click("共同经历")
-            awaitNode("rendered summary") { it.text?.toString()?.contains("摘要重点 已保存") == true }
+            click("Shared Memory")
+            awaitNode("rendered summary") { it.text?.toString()?.contains("Summary highlight saved") == true }
             assertNull(node { it.text?.toString()?.contains("**") == true })
-            click("返回对话")
-            awaitNode("heading") { it.text?.toString()?.contains("进度小结") == true }
+            click("Back to Chat")
+            awaitNode("heading") { it.text?.toString()?.contains("Progress Summary") == true }
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -881,13 +879,13 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(ctx, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        var providerLabel = "DeepSeek（deepseek-flash）"
-        val turn1 = Exchange("t-switch-1", "周末什么时候回信？", "原定周五，先为你记着。")
+        var providerLabel = "DeepSeek (deepseek-flash)"
+        val turn1 = Exchange("t-switch-1", "When should we reply this weekend?", "Originally Friday, noted for now.")
         var current = Dialogue(
             revision = 2L,
             recent = listOf(turn1),
             enabled = true,
-            summary = "## 当前约定与未决事项\n下周一上午回复邮件。",
+            summary = "## Current Commitments\nReply to emails Monday morning.",
             providerLabel = providerLabel,
         )
         var reloadTrigger by mutableStateOf(0)
@@ -897,7 +895,7 @@ class CompanionChatTest {
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
                 val updated = current.copy(
                     revision = revision + 2L,
-                    recent = current.recent + Exchange(id.toString(), question, "新模型接着聊。"),
+                    recent = current.recent + Exchange(id.toString(), question, "New model continuing chat."),
                     providerLabel = providerLabel,
                 )
                 current = updated
@@ -917,18 +915,18 @@ class CompanionChatTest {
                     }
                 }
             }
-            visible("原定周五，先为你记着。")
-            click("共同经历")
-            scrollVisible("当前云端模型：DeepSeek（deepseek-flash）")
-            scrollAndClick("返回对话")
+            visible("Originally Friday, noted for now.")
+            click("Shared Memory")
+            scrollVisible("Active cloud model: DeepSeek (deepseek-flash)")
+            scrollAndClick("Back to Chat")
 
-            providerLabel = "Google AI Studio（gemini-3.8-flash）"
+            providerLabel = "Google AI Studio (gemini-3.8-flash)"
             runner.runOnMainSync { reloadTrigger++ }
 
-            visible("已切换至 Google AI Studio（gemini-3.8-flash），继续同一段对话并继承全部记忆。")
-            visible("原定周五，先为你记着。")
-            click("共同经历")
-            scrollVisible("当前云端模型：Google AI Studio（gemini-3.8-flash）")
+            visible("Switched to Google AI Studio (gemini-3.8-flash). Continuing the same conversation with all memories preserved.")
+            visible("Originally Friday, noted for now.")
+            click("Shared Memory")
+            scrollVisible("Active cloud model: Google AI Studio (gemini-3.8-flash)")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -943,10 +941,10 @@ class CompanionChatTest {
         val now = System.currentTimeMillis()
         var current = Dialogue(
             revision = 1L,
-            recent = listOf(Exchange(UUID.randomUUID().toString(), "早安，今天喝美式。", "早上好，先帮你记着无糖美式。", at = now)),
+            recent = listOf(Exchange(UUID.randomUUID().toString(), "Good morning, having an Americano today.", "Good morning, noted your black Americano.", at = now)),
             enabled = true,
             summary = "",
-            providerLabel = "DeepSeek（deepseek-flash）",
+            providerLabel = "DeepSeek (deepseek-flash)",
         )
         val channel = object : DialogueChannel {
             override suspend fun read() = current
@@ -991,47 +989,47 @@ class CompanionChatTest {
             runner.runOnMainSync {
                 activity.setContent { RianTheme { CompanionChatPane(connect = { channel }) } }
             }
-            visible("早上好，先帮你记着无糖美式。")
-            awaitNode("today timestamp") { it.text?.toString()?.startsWith("今天 ") == true }
+            visible("Good morning, noted your black Americano.")
+            awaitNode("today timestamp") { it.text?.toString()?.startsWith("Today ") == true }
 
-            click("共同经历")
-            awaitNode("window metric") { it.text?.toString()?.startsWith("短期记忆窗口：1 / 6 轮") == true }
-            awaitNode("summary metric") { it.text?.toString() == "长期人物档案：0 / 4,096 字节" }
+            click("Shared Memory")
+            awaitNode("window metric") { it.text?.toString()?.startsWith("Short-term window: 1 / 6 turns") == true }
+            awaitNode("summary metric") { it.text?.toString() == "Long-term profile: 0 / 4,096 bytes" }
 
-            click("编辑概述")
-            visible("分区编辑")
-            visible("原文编辑")
+            click("Edit Summary")
+            visible("Sections")
+            visible("Raw Markdown")
             awaitNode("four section fields") {
                 editableNodes().size >= 2
             }
             val fields = editableNodes()
             assertTrue(fields[0].performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "叫我小宇，喜欢无糖美式。")
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Call me Alex, likes black Americano.")
             }))
             assertTrue(fields[1].performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "回答简明直接。")
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Direct and concise replies.")
             }))
 
-            click("原文编辑")
+            click("Raw Markdown")
             awaitNode("raw markdown field") {
                 val raw = it.text?.toString().orEmpty()
-                it.isEditable && "## 关于你" in raw && "## 相处默契" in raw
+                it.isEditable && "## About You" in raw && "## Rapport" in raw
             }
-            click("分区编辑")
+            click("Sections")
             awaitNode("sectioned round-trip") {
-                it.isEditable && it.text?.toString() == "叫我小宇，喜欢无糖美式。"
+                it.isEditable && it.text?.toString() == "Call me Alex, likes black Americano."
             }
 
-            scrollUntilVisible("保存概述", forward = true)
-            click("保存概述")
-            scrollUntilVisible("概述已保存。", forward = false)
-            visible("概述已保存。")
-            visible("关于你")
-            visible("叫我小宇，喜欢无糖美式。")
-            visible("相处默契")
-            visible("回答简明直接。")
-            assertTrue(current.summary.contains("## 关于你"))
-            assertTrue(current.summary.contains("## 相处默契"))
+            scrollUntilVisible("Save Summary", forward = true)
+            click("Save Summary")
+            scrollUntilVisible("Summary saved.", forward = false)
+            visible("Summary saved.")
+            visible("About You")
+            visible("Call me Alex, likes black Americano.")
+            visible("Rapport")
+            visible("Direct and concise replies.")
+            assertTrue(current.summary.contains("## About You"))
+            assertTrue(current.summary.contains("## Rapport"))
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -1043,8 +1041,8 @@ class CompanionChatTest {
         val activity = runner.startActivitySync(
             Intent(ctx, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val note1 = CompanionReferenceCandidate("m-ref-1", 1, "客厅筒灯单价 25 元，共需 8 盏。", related = false)
-        val note2 = CompanionReferenceCandidate("m-ref-2", 2, "阳台灯已取消采购。", related = true)
+        val note1 = CompanionReferenceCandidate("m-ref-1", 1, "Living room downlight is 25 each, need 8.", related = false)
+        val note2 = CompanionReferenceCandidate("m-ref-2", 2, "Balcony light order cancelled.", related = true)
         var current = Dialogue(revision = 0L, recent = emptyList(), enabled = true, supportsReferences = true)
         val recordedSends = mutableListOf<List<CompanionNoteRef>>()
         var failFirstRefSend = true
@@ -1072,7 +1070,7 @@ class CompanionChatTest {
                     failFirstRefSend = false
                     throw DialogueFailure("REFERENCE_STALE")
                 }
-                val answer = if (references.isNotEmpty()) "已按 8 盏 200 元核对完毕。" else "普通日常回复。"
+                val answer = if (references.isNotEmpty()) "Verified 8 downlights for 200 total." else "Normal everyday reply."
                 current = current.copy(
                     revision = revision + 2L,
                     recent = current.recent + Exchange(id.toString(), question, answer),
@@ -1087,40 +1085,40 @@ class CompanionChatTest {
             runner.runOnMainSync {
                 activity.setContent { RianTheme { CompanionChatPane(connect = { channel }) } }
             }
-            val moreButton = awaitNode("更多功能") { n ->
-                n.contentDescription?.toString() == "更多功能" &&
+            val moreButton = awaitNode("More options") { n ->
+                n.contentDescription?.toString() == "More options" &&
                     generateSequence(n) { it.parent }.firstOrNull { it.isClickable }?.isEnabled == true
             }.let { n -> generateSequence(n) { it.parent }.first { it.isClickable } }
             assertTrue(moreButton.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-            visible("引用笔记")
-            click("引用笔记")
-            visible("勾选本轮引用的加密笔记")
-            visible("客厅筒灯单价 25 元，共需 8 盏。")
-            type("筒灯")
-            click("搜索")
-            awaitGone("filtered away note2") { it.text?.toString() == "阳台灯已取消采购。" }
+            visible("Cite Notes")
+            click("Cite Notes")
+            visible("Cite Encrypted Notes")
+            visible("Living room downlight is 25 each, need 8.")
+            type("downlight")
+            click("Search")
+            awaitGone("filtered away note2") { it.text?.toString() == "Balcony light order cancelled." }
 
             val box = awaitNode("candidate checkbox") { it.isCheckable && it.isEnabled }
             assertTrue(box.performAction(AccessibilityNodeInfo.ACTION_CLICK))
-            awaitNode("picked metric") { it.text?.toString()?.startsWith("已选 1 / 3 条") == true }
-            click("确认本轮引用")
+            awaitNode("picked metric") { it.text?.toString()?.startsWith("Selected 1 / 3") == true }
+            click("Attach Selected")
 
-            awaitNode("attached banner") { it.text?.toString()?.startsWith("本轮附带 1 条加密笔记") == true }
-            visible("清空引用")
+            awaitNode("attached banner") { it.text?.toString()?.startsWith("1 encrypted note attached") == true }
+            visible("Clear")
 
-            type("对比这份报价")
-            click("发送")
-            visible("所选加密笔记已被修改或删除，本次未发送。请重新打开「引用笔记」核对或清空后再试。")
-            awaitNode("restored draft") { it.isEditable && it.text?.toString() == "对比这份报价" }
-            awaitNode("retained attachment") { it.text?.toString()?.startsWith("本轮附带 1 条加密笔记") == true }
+            type("Compare this quote")
+            click("Send")
+            visible("A selected encrypted note was modified or deleted, so nothing was sent. Reopen \"Cite Notes\" to review or clear your selection.")
+            awaitNode("restored draft") { it.isEditable && it.text?.toString() == "Compare this quote" }
+            awaitNode("retained attachment") { it.text?.toString()?.startsWith("1 encrypted note attached") == true }
 
-            click("发送")
-            visible("已按 8 盏 200 元核对完毕。")
-            awaitGone("cleared attachment after send") { it.text?.toString()?.startsWith("本轮附带 ") == true }
+            click("Send")
+            visible("Verified 8 downlights for 200 total.")
+            awaitGone("cleared attachment after send") { it.text?.toString()?.startsWith("1 encrypted note attached") == true }
 
-            type("晚点散步吗？")
-            click("发送")
-            visible("普通日常回复。")
+            type("Walk later tonight?")
+            click("Send")
+            visible("Normal everyday reply.")
 
             assertEquals(3, recordedSends.size)
             assertEquals(listOf(CompanionNoteRef("m-ref-1", 1)), recordedSends[0])
@@ -1150,7 +1148,7 @@ class CompanionChatTest {
                 }
                 state = Dialogue(
                     revision = revision + 2L,
-                    recent = listOf(Exchange(id.toString(), question, "限流解除后正常回复。")),
+                    recent = listOf(Exchange(id.toString(), question, "Normal reply after rate limit lifted.")),
                     enabled = true,
                     dueReviewCount = 2,
                 )
@@ -1170,21 +1168,21 @@ class CompanionChatTest {
                     }
                 }
             }
-            visible("有 2 项复查提醒已到期")
-            click("查看复查清单")
+            visible("2 review reminders due")
+            click("Review Now")
             assertTrue(openedReviews)
 
-            type("午后复查邮件")
-            click("发送")
-            visible("云端模型请求过于频繁，建议约 30 秒后再试。")
-            awaitNode("countdown advisory") { it.text?.toString()?.startsWith("建议等待 ") == true }
+            type("Afternoon email review")
+            click("Send")
+            visible("Cloud model rate limit reached. Try again in about 30 s.")
+            awaitNode("countdown advisory") { it.text?.toString()?.startsWith("Try again in ") == true }
             SystemClock.sleep(1_300)
             // Must never auto-retry a billable call.
             assertEquals(1, sendAttempts)
 
-            click("重试本轮")
-            visible("限流解除后正常回复。")
-            awaitGone("cleared countdown") { it.text?.toString()?.startsWith("建议等待 ") == true }
+            click("Retry")
+            visible("Normal reply after rate limit lifted.")
+            awaitGone("cleared countdown") { it.text?.toString()?.startsWith("Try again in ") == true }
             assertEquals(2, sendAttempts)
         } finally {
             runner.runOnMainSync { activity.finish() }
@@ -1205,7 +1203,7 @@ class CompanionChatTest {
             override val supportsCreateTask = true
             override suspend fun read() = Dialogue(
                 revision = 4L,
-                recent = listOf(Exchange("t-task-1", "明早整理青梧合同报价", "好的，记下了明早整理。")),
+                recent = listOf(Exchange("t-task-1", "Organize Acme contract quote tomorrow morning", "Got it, noted for tomorrow morning.")),
                 enabled = true,
             )
             override suspend fun verify() = Unit
@@ -1249,42 +1247,42 @@ class CompanionChatTest {
                     }
                 }
             }
-            visible("好的，记下了明早整理。")
-            click("存为笔记")
-            click("确认保存")
-            visible("已存为加密笔记（编号 22222222）。")
+            visible("Got it, noted for tomorrow morning.")
+            click("Save as Note")
+            click("Save")
+            visible("Saved as encrypted note (ID 22222222).")
 
-            click("转为整理任务")
-            visible("已绑定加密笔记（编号 22222222 · 第 1 版）")
+            click("Turn into Task")
+            visible("Linked encrypted note (ID 22222222 · v1)")
 
             // Enforce 4,096 byte limit on instruction.
             type("a".repeat(MAX_COMPANION_TASK_INSTRUCTION_BYTES + 1))
-            visible("整理要求不能超过 4,096 字节。")
-            assertFalse(clickable("确认创建任务").isEnabled)
-            type("整理：青梧合同报价核对")
-            click("1 小时后")
+            visible("Instructions cannot exceed 4,096 bytes.")
+            assertFalse(clickable("Create Task").isEnabled)
+            type("Organize: review Acme contract quote")
+            click("In 1 hour")
 
             // First create call fails -> retry reuses exact same taskId.
-            click("确认创建任务")
-            visible("创建任务未收到明确回执，请点重试创建任务以按原编号核对，避免重复创建。")
+            click("Create Task")
+            visible("No task creation confirmation received. Tap Retry Task Creation to verify with the same ID.")
             assertEquals(1, taskIds.size)
 
             // Retry create succeeds, then first reminder fails -> task is not created a 2nd time, retry reminder reuses token & dueAt.
-            click("重试创建任务")
-            awaitNode("reminder retry error") { it.text?.toString()?.contains("复查提醒未收到明确回执") == true }
+            click("Retry Task Creation")
+            awaitNode("reminder retry error") { it.text?.toString()?.contains("No reminder confirmation received") == true }
             assertEquals(2, taskIds.size)
             assertEquals(taskIds[0], taskIds[1])
             assertEquals(1, reminderCalls.size)
 
-            click("重试设置提醒")
+            click("Retry Reminder")
             val createdId = taskIds[0].toString()
-            awaitNode("created banner") { it.text?.toString()?.startsWith("已创建整理任务（编号 ${createdId.take(8)}），复查时间 ") == true }
+            awaitNode("created banner") { it.text?.toString()?.startsWith("Created task (ID ${createdId.take(8)}), review at ") == true }
             assertEquals(2, taskIds.size)
             assertEquals(2, reminderCalls.size)
             assertEquals(reminderCalls[0].first, reminderCalls[1].first)
             assertEquals(reminderCalls[0].second, reminderCalls[1].second)
 
-            click("查看任务详情")
+            click("View Task")
             assertEquals(createdId, openedTaskId)
         } finally {
             runner.runOnMainSync { activity.finish() }

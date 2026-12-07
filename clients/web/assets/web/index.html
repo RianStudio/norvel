@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Norvel · 设备记忆</title>
+  <title>Norvel · Device Memories</title>
   <link rel="stylesheet" href="/themes.css">
   <link rel="stylesheet" href="/styles.css">
   <script type="module" src="/app.js"></script>
@@ -12,72 +12,72 @@
   <main>
     <header class="masthead">
       <h1>Norvel</h1>
-      <div id="connection" data-state="unpaired" role="status">未配对</div>
+      <div id="connection" data-state="unpaired" role="status">Unpaired</div>
     </header>
     <section class="panel pairing" id="pairing" aria-labelledby="pairing-heading">
-      <h2 id="pairing-heading">连接 Android 设备</h2>
+      <h2 id="pairing-heading">Connect Android Device</h2>
       <form id="pair" autocomplete="off">
-        <p>在 Android 的 Norvel 中开启配对，然后输入屏幕上的配对码。</p>
-        <label for="code">配对码</label>
+        <p>Start pairing in Norvel on Android, then enter the pairing code shown on screen.</p>
+        <label for="code">Pairing Code</label>
         <input id="code" class="machine-value" autocomplete="off" autocapitalize="off" spellcheck="false"
           required minlength="43" maxlength="43" pattern="[A-Za-z0-9_\-]{43}">
-        <button id="submit" type="submit" disabled>请求配对</button>
+        <button id="submit" type="submit" disabled>Request Pairing</button>
       </form>
       <div id="verification" hidden>
-        <p>请在 Android 上核对以下六位数字，并选择本次会话的权限。</p>
+        <p>Verify the six-digit code below on Android and select permissions for this session.</p>
         <output id="digits" class="machine-value"></output>
-        <dl class="device-id"><dt>设备 ID</dt><dd id="device" class="machine-value"></dd></dl>
+        <dl class="device-id"><dt>Device ID</dt><dd id="device" class="machine-value"></dd></dl>
       </div>
     </section>
 
     <section id="session" class="session" aria-labelledby="session-heading" hidden>
       <div>
-        <h2 id="session-heading">Android 设备</h2>
+        <h2 id="session-heading">Android Device</h2>
         <p id="session-device" class="machine-value"></p>
       </div>
-      <button id="check" class="secondary" type="button">检查连接</button>
+      <button id="check" class="secondary" type="button">Check Connection</button>
     </section>
 
     <div id="feedback" role="status" data-tone="neutral"></div>
-    <noscript><p>请启用 JavaScript 以连接 Android 设备。</p></noscript>
-    <p id="limited" class="limited" hidden>此会话仅有设备状态权限。需要操作记忆时，请在 Android 撤销授权并重新配对。</p>
+    <noscript><p>Enable JavaScript to connect to an Android device.</p></noscript>
+    <p id="limited" class="limited" hidden>This session only has device status permission. To manage memories, revoke authorization on Android and pair again.</p>
 
     <section id="unconfirmed" class="panel notice" aria-labelledby="unconfirmed-heading" hidden>
-      <h2 id="unconfirmed-heading">有一项操作待确认</h2>
+      <h2 id="unconfirmed-heading">Operation Pending Confirmation</h2>
       <p id="unconfirmed-text"></p>
-      <button id="confirm-result" type="button" hidden>使用原请求确认</button>
-      <button id="finish-review" class="secondary" type="button" hidden>已核对设备记录</button>
+      <button id="confirm-result" type="button" hidden>Confirm with Original Request</button>
+      <button id="finish-review" class="secondary" type="button" hidden>I Have Reviewed Device Records</button>
     </section>
 
     <div id="workspace" class="workspace" hidden>
       <section id="compose" class="panel compose" aria-labelledby="compose-heading" hidden>
-        <h2 id="compose-heading">写入记忆</h2>
+        <h2 id="compose-heading">Write Memory</h2>
         <form id="write" autocomplete="off">
-          <label for="draft">记忆内容</label>
+          <label for="draft">Memory Content</label>
           <textarea id="draft" rows="5" aria-describedby="bytes" spellcheck="false"></textarea>
           <p id="bytes" class="field-note machine-value"></p>
-          <button id="save" type="submit" disabled>保存记忆</button>
+          <button id="save" type="submit" disabled>Save Memory</button>
         </form>
       </section>
       <section id="library" class="panel library" aria-labelledby="library-heading">
         <div class="section-heading">
-          <h2 id="library-heading">设备记忆</h2>
-          <button id="refresh" class="secondary" type="button">刷新列表</button>
+          <h2 id="library-heading">Device Memories</h2>
+          <button id="refresh" class="secondary" type="button">Refresh List</button>
         </div>
-        <p id="empty" class="muted" hidden>这台设备还没有保存记忆。</p>
+        <p id="empty" class="muted" hidden>No memories saved on this device yet.</p>
         <ul id="memories" class="memories"></ul>
-        <button id="more" class="secondary" type="button" hidden>加载更多</button>
+        <button id="more" class="secondary" type="button" hidden>Load More</button>
       </section>
     </div>
   </main>
 
   <dialog id="delete-dialog" aria-labelledby="delete-heading">
     <form method="dialog">
-      <h2 id="delete-heading">从设备删除这条记忆？</h2>
+      <h2 id="delete-heading">Delete this memory from the device?</h2>
       <p id="delete-preview" class="memory-content"></p>
       <div class="dialog-actions">
-        <button class="secondary" value="cancel" autofocus>取消</button>
-        <button class="danger" value="delete">删除记忆</button>
+        <button class="secondary" value="cancel" autofocus>Cancel</button>
+        <button class="danger" value="delete">Delete Memory</button>
       </div>
     </form>
   </dialog>

@@ -91,17 +91,17 @@ class EpisodeRecallTest {
     fun buildCompanionContextInjectsPersonaAnchorsAndEpisodes() {
         val persona = PersonaProfile(
             slot = 1,
-            coreTrait = "冷静、贴心但不夸张的伙伴",
-            rapport = "记住用户喜欢直奔主题",
-            styleAnchorsJson = encodeStyleAnchors(listOf(StyleAnchor("加班好累", "先歇会儿，晚饭吃了吗？"))),
+            coreTrait = "Calm, warm, grounded companion",
+            rapport = "Prefers direct answers first",
+            styleAnchorsJson = encodeStyleAnchors(listOf(StyleAnchor("Exhausted from overtime", "Take a breather first. Have you eaten dinner yet?"))),
             revision = 2L,
             updatedAt = now,
         )
         val ep = EpisodeMemory(
             episodeId = "ep-9",
-            summary = "用户正在准备四月底的马拉松半马",
-            emotion = "期待",
-            topics = "跑步,马拉松",
+            summary = "User is training for a late-April half marathon",
+            emotion = "Anticipation",
+            topics = "running,marathon",
             importance = 4,
             eventAt = now - 3 * 86_400_000L,
             createdAt = now - 3 * 86_400_000L,
@@ -109,39 +109,39 @@ class EpisodeRecallTest {
         )
         val messages = buildCompanionContext(
             instruction = "SYS",
-            summary = "## 关于你\n住在北京",
+            summary = "## About You\nLives in Beijing",
             recent = emptyList(),
-            prompt = "今晚跑步节奏怎么配速？",
+            prompt = "What pace should I aim for tonight?",
             nowMillis = now,
             zoneId = ZoneId.of("Asia/Shanghai"),
             persona = persona,
             recalledEpisodes = listOf(ep),
         )
-        assertTrue(messages[0].content.contains("冷静、贴心但不夸张的伙伴"))
-        assertTrue(messages[0].content.contains("加班好累"))
-        assertTrue(messages[1].content.contains("马拉松半马"))
+        assertTrue(messages[0].content.contains("Calm, warm, grounded companion"))
+        assertTrue(messages[0].content.contains("Exhausted from overtime"))
+        assertTrue(messages[1].content.contains("half marathon"))
     }
 
     @Test
     fun extractsCompressionEpisodesSafelyAndFallsBackOnInvalidJson() {
-        val clean = extractCompressionResult("## 关于你\n喜欢安静看书\n")
-        assertEquals("## 关于你\n喜欢安静看书", clean.summary)
+        val clean = extractCompressionResult("## About You\nEnjoys quiet reading\n")
+        assertEquals("## About You\nEnjoys quiet reading", clean.summary)
         assertTrue(clean.episodes.isEmpty())
 
         val broken = extractCompressionResult(
-            "## 关于你\n正常摘要正文\n<<<EPISODES_JSON>>>\n{not-valid-json\n<<<END_EPISODES_JSON>>>",
+            "## About You\nRegular summary body\n<<<EPISODES_JSON>>>\n{not-valid-json\n<<<END_EPISODES_JSON>>>",
         )
-        assertEquals("## 关于你\n正常摘要正文", broken.summary)
+        assertEquals("## About You\nRegular summary body", broken.summary)
         assertTrue(broken.episodes.isEmpty())
 
         val valid = extractCompressionResult(
-            "## 关于你\n已换到新公寓\n<<<EPISODES_JSON>>>\n```json\n[{\"summary\":\"搬入海淀新公寓\",\"emotion\":\"开心\",\"topics\":\"搬家,租房\",\"importance\":5,\"supersedes_hint\":\"旧出租屋\"}]\n```\n<<<END_EPISODES_JSON>>>",
+            "## About You\nMoved into a new apartment\n<<<EPISODES_JSON>>>\n```json\n[{\"summary\":\"Moved into new Westside apartment\",\"emotion\":\"Happy\",\"topics\":\"moving,renting\",\"importance\":5,\"supersedes_hint\":\"Old rental apartment\"}]\n```\n<<<END_EPISODES_JSON>>>",
         )
-        assertEquals("## 关于你\n已换到新公寓", valid.summary)
+        assertEquals("## About You\nMoved into a new apartment", valid.summary)
         assertEquals(1, valid.episodes.size)
-        assertEquals("搬入海淀新公寓", valid.episodes[0].summary)
+        assertEquals("Moved into new Westside apartment", valid.episodes[0].summary)
         assertEquals(5, valid.episodes[0].importance)
-        assertEquals("旧出租屋", valid.episodes[0].supersedesHint)
+        assertEquals("Old rental apartment", valid.episodes[0].supersedesHint)
         assertFalse(valid.summary.contains("EPISODES_JSON"))
     }
 }

@@ -42,16 +42,16 @@ internal fun validateSignUpInputs(
 ): String? {
     val cleanUser = username.trim()
     if (!ACCOUNT_USERNAME_REGEX.matches(cleanUser)) {
-        return "用户名需为 3–32 位字母、数字、点、下划线或短横线。"
+        return "Username must be 3–32 characters (letters, digits, '.', '_', or '-')."
     }
     if (password.length < MIN_ACCOUNT_PASSWORD_LENGTH || password.length > 1024) {
-        return "密码至少需要 12 位。"
+        return "Password must be at least 12 characters."
     }
     if (password != confirmPassword) {
-        return "两次输入的密码不一致。"
+        return "Passwords do not match."
     }
     if (inviteRequired && inviteCode.trim().isEmpty()) {
-        return "请输入邀请码。"
+        return "Please enter an invite code."
     }
     return null
 }
@@ -61,12 +61,12 @@ internal fun validatePasswordChangeInputs(
     newPassword: String,
     confirmPassword: String,
 ): String? {
-    if (currentPassword.isEmpty()) return "请输入当前密码。"
+    if (currentPassword.isEmpty()) return "Please enter your current password."
     if (newPassword.length < MIN_ACCOUNT_PASSWORD_LENGTH || newPassword.length > 1024) {
-        return "新密码至少需要 12 位。"
+        return "New password must be at least 12 characters."
     }
-    if (newPassword == currentPassword) return "新密码不能与当前密码相同。"
-    if (newPassword != confirmPassword) return "两次输入的新密码不一致。"
+    if (newPassword == currentPassword) return "New password cannot be the same as your current password."
+    if (newPassword != confirmPassword) return "New passwords do not match."
     return null
 }
 
@@ -77,20 +77,20 @@ internal fun accountErrorMessage(
     replaced: Boolean = false,
     hasDetail: Boolean = false,
 ): String = when {
-    replaced -> "本次设备会话已结束，请重新登录。"
-    expired -> "登录已过期，请重新登录。"
-    errorCode == "SIGNUP_DISABLED" -> "当前账号服务器未开放自助注册，请联系管理员创建账号。"
-    errorCode == "INVALID_INVITE_CODE" -> "邀请码无效，请核对后重试。"
-    errorCode == "INVALID_USERNAME" -> "用户名需为 3–32 位字母、数字、点、下划线或短横线。"
-    errorCode == "USERNAME_TAKEN" -> "该用户名已被注册，请更换用户名或直接登录。"
-    errorCode == "WEAK_PASSWORD" -> "密码过于简单或不足 12 位，请使用更强的密码。"
-    errorCode == "PASSWORD_UNCHANGED" -> "新密码不能与当前密码相同。"
-    errorCode == "INVALID_PASSWORD" -> "当前密码不正确，请重新输入。"
-    status == 401 -> "用户名或密码错误。"
-    status == 404 -> "设备已不在当前账号中，请刷新设备列表。"
-    status == 409 && hasDetail -> "设备状态已变化，请刷新后重试。"
-    status == 429 -> "尝试过于频繁，请稍后再试。"
-    else -> "账号服务器未接受此次操作，请重试。"
+    replaced -> "This device session has ended. Please sign in again."
+    expired -> "Session expired. Please sign in again."
+    errorCode == "SIGNUP_DISABLED" -> "Self-service sign-up is disabled on this server. Contact an administrator to create an account."
+    errorCode == "INVALID_INVITE_CODE" -> "Invalid invite code. Check it and try again."
+    errorCode == "INVALID_USERNAME" -> "Username must be 3–32 characters (letters, digits, '.', '_', or '-')."
+    errorCode == "USERNAME_TAKEN" -> "That username is already taken. Choose another or sign in."
+    errorCode == "WEAK_PASSWORD" -> "Password is too weak or shorter than 12 characters. Choose a stronger password."
+    errorCode == "PASSWORD_UNCHANGED" -> "New password cannot be the same as your current password."
+    errorCode == "INVALID_PASSWORD" -> "Current password is incorrect. Please try again."
+    status == 401 -> "Incorrect username or password."
+    status == 404 -> "Device is no longer registered to this account. Refresh the device list."
+    status == 409 && hasDetail -> "Device status changed. Refresh and try again."
+    status == 429 -> "Too many attempts. Please try again later."
+    else -> "The account server rejected this request. Please try again."
 }
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
@@ -109,14 +109,14 @@ internal fun ChangePasswordDialog(
     AlertDialog(
         onDismissRequest = { if (!submitting) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("修改账号密码") },
+        title = { Text("Change Password") },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "修改密码后，本台设备会保持当前登录状态，账号下的其他已登录设备将自动失效并需重新登录。",
+                    "After changing your password, this device stays signed in while all other signed-in devices on this account will be signed out.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -127,7 +127,7 @@ internal fun ChangePasswordDialog(
                 }
                 OutlinedSecureTextField(
                     state = currentField,
-                    label = { Text("当前密码") },
+                    label = { Text("Current password") },
                     enabled = !submitting,
                     textObfuscationMode = obfuscation,
                     modifier = Modifier.fillMaxWidth(),
@@ -136,7 +136,7 @@ internal fun ChangePasswordDialog(
                 )
                 OutlinedSecureTextField(
                     state = nextField,
-                    label = { Text("新密码（至少 12 位）") },
+                    label = { Text("New password (at least 12 characters)") },
                     enabled = !submitting,
                     textObfuscationMode = obfuscation,
                     modifier = Modifier.fillMaxWidth(),
@@ -145,7 +145,7 @@ internal fun ChangePasswordDialog(
                 )
                 OutlinedSecureTextField(
                     state = confirmField,
-                    label = { Text("确认新密码") },
+                    label = { Text("Confirm new password") },
                     enabled = !submitting,
                     textObfuscationMode = obfuscation,
                     modifier = Modifier.fillMaxWidth(),
@@ -158,7 +158,7 @@ internal fun ChangePasswordDialog(
                     colors = RianDefaults.textButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (showSecrets) "隐藏密码" else "显示密码")
+                    Text(if (showSecrets) "Hide passwords" else "Show passwords")
                 }
                 if (issue.isNotEmpty()) {
                     NorvelStatusBanner(issue, isError = true)
@@ -194,7 +194,7 @@ internal fun ChangePasswordDialog(
                     }
                 },
             ) {
-                Text(if (submitting) "提交中…" else "确认修改")
+                Text(if (submitting) "Updating…" else "Update Password")
             }
         },
         dismissButton = {
@@ -203,7 +203,7 @@ internal fun ChangePasswordDialog(
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
                 onClick = onDismiss,
-            ) { Text("取消") }
+            ) { Text("Cancel") }
         },
     )
 }
@@ -223,20 +223,20 @@ internal fun DeleteAccountDialog(
     AlertDialog(
         onDismissRequest = { if (!submitting) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("永久注销账号") },
+        title = { Text("Delete Account") },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Text(
-                    "确认永久注销账号${if (username.isNotBlank()) "「$username」" else ""}后，服务端将立即删除你的账号、已登记设备记录、通知订阅及用量配额且不可恢复。请输入当前账号密码以确认操作：",
+                    "Permanently deleting your account${if (username.isNotBlank()) " \"$username\"" else ""} immediately removes your account, registered device records, notification subscriptions, and usage quotas on the server. This cannot be undone. Enter your current password to confirm:",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedSecureTextField(
                     state = passwordField,
-                    label = { Text("当前密码") },
+                    label = { Text("Current password") },
                     enabled = !submitting,
                     textObfuscationMode = if (showPassword) {
                         TextObfuscationMode.Visible
@@ -253,7 +253,7 @@ internal fun DeleteAccountDialog(
                     colors = RianDefaults.textButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (showPassword) "隐藏密码" else "显示密码")
+                    Text(if (showPassword) "Hide password" else "Show password")
                 }
                 if (issue.isNotEmpty()) {
                     NorvelStatusBanner(issue, isError = true)
@@ -272,7 +272,7 @@ internal fun DeleteAccountDialog(
                 onClick = {
                     val pw = passwordField.text.toString()
                     if (pw.isEmpty()) {
-                        issue = "请输入当前账号密码。"
+                        issue = "Please enter your current password."
                         return@Button
                     }
                     submitting = true
@@ -288,7 +288,7 @@ internal fun DeleteAccountDialog(
                     }
                 },
             ) {
-                Text(if (submitting) "注销中…" else "确认永久注销")
+                Text(if (submitting) "Deleting…" else "Delete Account")
             }
         },
         dismissButton = {
@@ -297,7 +297,7 @@ internal fun DeleteAccountDialog(
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
                 onClick = onDismiss,
-            ) { Text("取消") }
+            ) { Text("Cancel") }
         },
     )
 }

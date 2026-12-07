@@ -152,7 +152,7 @@ internal fun CloudProviderConfigDialog(
         },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
         title = {
-            Text(if (switching) "管理与切换云端模型" else "选择供应商并验证 API Key")
+            Text(if (switching) "Manage & Switch Cloud Models" else "Choose Provider & Verify API Key")
         },
         text = {
             Column(
@@ -161,12 +161,12 @@ internal fun CloudProviderConfigDialog(
             ) {
                 if (configuredList.isNotEmpty()) {
                     Text(
-                        "已保存 ${configuredList.size} 个供应商：${configuredList.joinToString("、") { it.label }}",
+                        "Saved ${configuredList.size} provider${if (configuredList.size == 1) "" else "s"}: ${configuredList.joinToString(", ") { it.label }}",
                         style = MaterialTheme.typography.bodySmall,
                         color = RianTheme.colors.success,
                     )
                 }
-                Text("选择 AI 模型供应商", style = MaterialTheme.typography.labelLarge)
+                Text("Select AI Model Provider", style = MaterialTheme.typography.labelLarge)
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -175,8 +175,8 @@ internal fun CloudProviderConfigDialog(
                         val hasSaved = savedConfig.keys.containsKey(provider)
                         val isActive = provider == activeProvider
                         val chipText = when {
-                            isActive -> "${provider.label} · 当前"
-                            hasSaved -> "${provider.label} · 已保存"
+                            isActive -> "${provider.label} · Active"
+                            hasSaved -> "${provider.label} · Saved"
                             else -> provider.label
                         }
                         FilterChip(
@@ -199,9 +199,9 @@ internal fun CloudProviderConfigDialog(
                 }
                 Text(
                     if (switching) {
-                        "切换供应商或模型会完整保留当前唯一会话、全部共同经历与近期原话。请先验证 API Key，再选择要使用的具体模型。"
+                        "Switching providers or models keeps your continuous conversation, Shared Memory, and recent turns intact. Verify your API key, then choose a model."
                     } else {
-                        "填入 ${selectedProvider.label} 的 API Key 并点击验证，通过后即可选择可用模型。密钥将使用设备硬件 Keystore 加密保存；锁屏即暂停调用。"
+                        "Enter your ${selectedProvider.label} API key and verify it to choose a model. Keys are encrypted with Android hardware Keystore and paused when the screen locks."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,9 +209,9 @@ internal fun CloudProviderConfigDialog(
                 if (savedKeyForSelected != null) {
                     Text(
                         if (savedConfig.verifiedModelsFor(selectedProvider).isEmpty()) {
-                            "已保存 ${selectedProvider.label} 密钥，但尚未拉取模型列表；请点击下方「验证 API Key」获取可用模型。"
+                            "A ${selectedProvider.label} key is saved, but models haven't been fetched yet. Tap \"Verify API Key\" below."
                         } else {
-                            "已在本机加密保存 ${selectedProvider.label} 密钥；可直接点「切换模型」或重新验证更新模型列表，也可输入新密钥覆盖。"
+                            "A ${selectedProvider.label} key is saved locally. Tap \"Switch Model\" or re-verify to refresh models, or enter a new key to overwrite."
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -254,7 +254,7 @@ internal fun CloudProviderConfigDialog(
                                             " " + resources.getString(R.string.chat_retry_after, it)
                                         }.orEmpty()
                                 } catch (_: Exception) {
-                                    verifyError = "验证 ${targetProvider.label} API Key 失败，请检查网络与密钥。"
+                                    verifyError = "Failed to verify ${targetProvider.label} API key. Check your network and key."
                                 } finally {
                                     verifying = false
                                 }
@@ -265,9 +265,9 @@ internal fun CloudProviderConfigDialog(
                     ) {
                         Text(
                             when {
-                                verifying -> "正在验证…"
-                                isCurrentKeyVerified -> "重新验证"
-                                else -> "验证 API Key"
+                                verifying -> "Verifying…"
+                                isCurrentKeyVerified -> "Re-verify"
+                                else -> "Verify API Key"
                             },
                         )
                     }
@@ -288,7 +288,7 @@ internal fun CloudProviderConfigDialog(
                             },
                             colors = RianDefaults.textButtonColors(),
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text("清除密钥") }
+                        ) { Text("Clear Key") }
                     }
                 }
                 if (verifyError.isNotEmpty()) {
@@ -321,7 +321,7 @@ internal fun CloudProviderConfigDialog(
                 },
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text(if (switching) "启用所选模型并继续对话" else "允许回复和压缩")
+                Text(if (switching) "Use Selected Model" else "Enable Replies & Compression")
             }
         },
         dismissButton = {
@@ -333,7 +333,7 @@ internal fun CloudProviderConfigDialog(
                 },
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("取消") }
+            ) { Text("Cancel") }
         },
     )
 }
@@ -349,21 +349,21 @@ internal fun VerifiedModelListSection(
 ) {
     if (!verified) {
         Text(
-            "请先验证 API Key，验证通过后即可选择 ${provider.label} 的可用模型。",
+            "Verify your API key first to select an available ${provider.label} model.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         return
     }
     Text(
-        "验证通过，共 ${options.size} 个可用模型 · 当前已选：$selectedModelId",
+        "Verified · ${options.size} model${if (options.size == 1) "" else "s"} available · Selected: $selectedModelId",
         style = MaterialTheme.typography.bodySmall,
         color = RianTheme.colors.success,
     )
     if (options.size > 6) {
         OutlinedTextField(
             state = searchInput,
-            label = { Text("搜索模型编号") },
+            label = { Text("Search model ID") },
             lineLimits = TextFieldLineLimits.SingleLine,
             modifier = Modifier.fillMaxWidth(),
             colors = RianDefaults.textFieldColors(),
@@ -388,7 +388,7 @@ internal fun VerifiedModelListSection(
         ) {
             if (filtered.isEmpty()) {
                 Text(
-                    "没有匹配的模型。",
+                    "No matching models.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(10.dp),
@@ -423,7 +423,7 @@ internal fun VerifiedModelListSection(
                                 val subtitle = buildList {
                                     val name = option.displayName?.takeIf { !it.equals(option.id, ignoreCase = true) }
                                     if (name != null) add(name)
-                                    if (option.supportsImages) add("支持图片")
+                                    if (option.supportsImages) add("Supports images")
                                 }.joinToString(" · ")
                                 if (subtitle.isNotEmpty()) {
                                     Text(
@@ -435,7 +435,7 @@ internal fun VerifiedModelListSection(
                             }
                             if (isSelected) {
                                 Text(
-                                    "已选",
+                                    "Selected",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.primary,
                                 )

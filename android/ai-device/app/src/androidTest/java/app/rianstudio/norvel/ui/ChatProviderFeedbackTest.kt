@@ -47,7 +47,7 @@ class ChatProviderFeedbackTest {
                     assertEquals(2, messages.length())
                     assertEquals("system", messages.getJSONObject(0).getString("role"))
                     assertEquals("Second fixture", messages.getJSONObject(1).getString("content"))
-                    val stream = """data: {"choices":[{"delta":{"content":"合成回复💡"},"finish_reason":null}]}
+                    val stream = """data: {"choices":[{"delta":{"content":"Synthetic reply💡"},"finish_reason":null}]}
 
 data: {"choices":[{"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":11,"completion_tokens":3,"total_tokens":14,"prompt_cache_hit_tokens":7,"prompt_cache_miss_tokens":4}}
 
@@ -101,7 +101,7 @@ data: {"choices":[{"delta":{"content":"filtered fixture"},"finish_reason":"conte
             runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("Second fixture") }
             ui.scrollTo(send, false)
             ui.click(send)
-            ui.scrollTo("合成回复💡", true)
+            ui.scrollTo("Synthetic reply💡", true)
             val usage = context.getString(R.string.chat_usage_cached, 11, 7, 3)
             val history = context.getString(R.string.chat_history_use, 0, 1)
             ui.scrollTo(history, true)

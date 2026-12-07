@@ -1,14 +1,13 @@
-# Norvel Web 客户端
+# Norvel Web Client
 
-在浏览器打开中央账号服务的 HTTPS 首页，登录 Norvel 自有账号。页面展示该账号登记的设备，可点选设备查看编号、在线状态和上次联系时间。用户名和密码通过同源表单提交，服务端处理登录、退出与目录权限。浏览器与 Android 共用同一份设备目录。 [账号服务](../../server/account/README.md)
+Open the central account service's HTTPS homepage in a browser and sign in with a Norvel account. The page lists devices registered to the account; select a device to inspect its ID, online status, and last contact time. Username and password are submitted via a same-origin form, and the server handles login, logout, and directory permissions. Browser and Android share the same device directory. [Account Service](../../server/account/README.md)
 
-选择在线设备后，点击「查看设备记忆」可浏览、保存或确认删除。设备已提交但网页未收到结果时，点击「使用原请求确认」。离开记忆页会清空本页正文和密钥；如果页面提示仍有未确认变更，请在所选设备上核对。此功能需要支持 Web Crypto X25519 的 HTTPS 浏览器。
+After selecting an online device, click "View Device Memories" to browse, save, or confirm deletion. If the device committed a mutation but the page did not receive the result, click "Confirm with Original Request". Leaving the memory page clears on-page content and keys; if the page warns of unconfirmed mutations, verify on the selected device. This feature requires an HTTPS browser supporting Web Crypto X25519.
 
-## 历史设备直连开发验收
+## Historical Direct-Device Dev Verification
 
+Pages live under [`assets/web/`](assets/web/). Building the Android debug build from the repository root serves these pages directly over same-origin HTTPS. See [P0-05 Verification](../../docs/VERIFICATION.md) for certificates, installation, pairing, and test steps.
 
-页面位于 [`assets/web/`](assets/web/)。从仓库根目录构建 Android 开发版，应用会直接通过同源 HTTPS 提供页面。证书、安装、配对和实测步骤见 [P0-05 验证记录](../../docs/verification/P0-05.md)。
+After approving memory permissions on Android, you can save, browse, and delete memories in the browser. The page confirms success only upon receiving a committed receipt. If a receipt is lost, read device records first or confirm within the same session using the original request. After re-pairing, inspect device records before submitting further changes. Refreshing the page clears the session and unconfirmed requests; verify the outcome on the device first. [Pairing Protocol](../../protocols/PAIRING_V1.md) · [Memory Protocol](../../protocols/MEMORY_V1.md)
 
-在 Android 批准记忆权限后，可在网页保存、浏览和删除记忆。页面仅在收到已提交回执后确认成功。若回执丢失，先读取设备记录，或在同一会话内用原请求确认。重新配对后需核对设备记录，再继续提交。刷新页面会清除会话与未确认请求，请先在设备上核对结果。 [配对协议](../../protocols/PAIRING_V1.md) · [记忆协议](../../protocols/MEMORY_V1.md)
-
-记忆详情显示「来自设备」或「来自客户端」，并列出记录 ID、来源 ID 和版本。其他客户端写入同一设备的记忆也会出现在这里。 [跨端验收](../../docs/verification/P2-14.md)
+Memory details display "From Device" or "From Client" along with `memory_id`, `source_id`, and `revision`. Memories written to the same device by other clients also appear here. [Cross-Client Verification](../../docs/VERIFICATION.md)

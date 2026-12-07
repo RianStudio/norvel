@@ -41,23 +41,23 @@ class MemoryBackupRehearsalTest {
     fun restoresIntoIsolationWithoutTheOriginalKeyOrAnInitializedDevice() = runBlocking {
         val original = DeviceStore(context, source, sourcePrefix)
         val identity = original.initialize().identity
-        val saved = checkNotNull(original.save("合成记录甲乙丙").latest)
+        val saved = checkNotNull(original.save("Synthetic record ABC").latest)
         val client = UUID.randomUUID()
         val ticket = original.prepareMutation(client, MutationKind.CREATE) {}
-        val browser = original.mutateMemory(client, UUID.fromString(ticket.requestId), MemoryMutation.Create("浏览器样例")) {}
+        val browser = original.mutateMemory(client, UUID.fromString(ticket.requestId), MemoryMutation.Create("Browser sample")) {}
 
         val ownerOrigin = "https://example.invalid/"
         val ownerRegistration = UUID.randomUUID().toString()
         val owner = AccountTaskOwner(ownerOrigin, ownerRegistration)
-        val summaryText = "已改为\\周一回信，\"周五\"取消。"
+        val summaryText = "Moved\\reply to Monday, \"Friday\" cancelled."
         val model = CompanionModel("fixture", TextModel { _, messages ->
             flow {
-                if (messages.last().content == "更新这份共同经历。") {
-                    assertTrue(messages.any { it.content == "周五\n\"回信\"" })
-                    assertTrue(messages.any { it.content == "改到\\周一" })
+                if (messages.last().content == "Update this Shared Memory summary.") {
+                    assertTrue(messages.any { it.content == "Friday\n\"Reply\"" })
+                    assertTrue(messages.any { it.content == "Move to\\Monday" })
                     emit(ModelEvent.Text(summaryText))
                 } else {
-                    emit(ModelEvent.Text("收到：${messages.last().content}"))
+                    emit(ModelEvent.Text("Received: ${messages.last().content}"))
                 }
                 emit(ModelEvent.Finish())
             }
@@ -65,7 +65,7 @@ class MemoryBackupRehearsalTest {
         fun companion() = CompanionDialogue(original, owner, model) {}
 
         var dialogue = companion().read()
-        for (question in listOf("周五\n\"回信\"", "改到\\周一", "午饭吃面", "有点累", "晚饭散步", "带水瓶", "最后哪天回信？")) {
+        for (question in listOf("Friday\n\"Reply\"", "Move to\\Monday", "Noodles for lunch", "A bit tired", "Evening walk", "Bring water bottle", "Which day to reply?")) {
             dialogue = companion().send(UUID.randomUUID(), dialogue.revision, question, null)
         }
         assertEquals(2, dialogue.recent.size)
@@ -76,17 +76,17 @@ class MemoryBackupRehearsalTest {
         assertEquals(dialogue.revision, companionBackup!!.revision)
         assertEquals(summaryText, companionBackup.summary)
         assertEquals(2, companionBackup.turns.size)
-        assertEquals("带水瓶", companionBackup.turns[0].question)
-        assertEquals("最后哪天回信？", companionBackup.turns[1].question)
+        assertEquals("Bring water bottle", companionBackup.turns[0].question)
+        assertEquals("Which day to reply?", companionBackup.turns[1].question)
 
         val archive = MemoryBackup.prepare(snapshot)
         val ciphertextText = archive.encrypted.decodeToString()
-        for (marker in listOf("合成记录甲乙丙", "浏览器样例", "已改为", "最后哪天回信", ownerOrigin, ownerRegistration, archive.recoveryCode)) {
+        for (marker in listOf("Synthetic record ABC", "Browser sample", "Moved\\reply", "Which day to reply", ownerOrigin, ownerRegistration, archive.recoveryCode)) {
             assertFalse(ciphertextText.contains(marker))
         }
 
-        val replacement = original.correctMemory(saved.memoryId, saved.revision, "新的合成正文")
-        val turn8 = companion().send(UUID.randomUUID(), dialogue.revision, "第八轮新话", null)
+        val replacement = original.correctMemory(saved.memoryId, saved.revision, "Updated synthetic text")
+        val turn8 = companion().send(UUID.randomUUID(), dialogue.revision, "Turn 8 follow-up", null)
 
         val isolated = DeviceStore(context, target, targetPrefix)
         val decoded = MemoryBackup.restore(archive.encrypted, archive.recoveryCode)
@@ -123,7 +123,7 @@ class MemoryBackupRehearsalTest {
     fun rehearsesBackupWithoutCompanionIntoIsolation() = runBlocking {
         val original = DeviceStore(context, source, sourcePrefix)
         original.initialize()
-        original.save("仅有一条旧笔记")
+        original.save("Only one legacy note")
 
         val snapshot = original.snapshotForBackup()
         assertNull(snapshot.companion)

@@ -8,39 +8,39 @@ const memories = byId('memories');
 const dialog = byId('delete-dialog');
 const page = new AbortController();
 const encoder = new TextEncoder();
-const dates = new Intl.DateTimeFormat('zh-CN', { dateStyle: 'medium', timeStyle: 'short' });
+const dates = new Intl.DateTimeFormat('en-US', { dateStyle: 'medium', timeStyle: 'short' });
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 
 const connectionLabels = {
-  unpaired: '未配对',
-  connecting: '正在请求配对',
-  waiting: '等待 Android 确认',
-  connected: '已连接',
-  offline: '设备离线',
-  revoked: '授权已撤销',
-  expired: '会话失效',
-  locked: '设备已锁定',
-  storage: '设备存储不可用',
+  unpaired: 'Unpaired',
+  connecting: 'Requesting pairing',
+  waiting: 'Waiting for Android approval',
+  connected: 'Connected',
+  offline: 'Device offline',
+  revoked: 'Authorization revoked',
+  expired: 'Session expired',
+  locked: 'Device locked',
+  storage: 'Device storage unavailable',
 };
 
 const failureMessages = {
-  OFFLINE: '无法连接设备。请检查网络，并确认 Android 应用处于前台。',
-  SERVICE_STOPPED: 'Android 上的浏览器服务已停止。请在设备上重新开启。',
-  UNAUTHENTICATED: '凭据无效，请检查配对码或在 Android 上重新配对。',
-  SESSION_EXPIRED: '会话已到期。请在 Android 上开启新配对窗口。',
-  REVOKED: 'Android 已撤销这次授权。请重新配对。',
-  PAIRING_EXPIRED: '配对窗口已关闭。请在 Android 上开启新窗口。',
-  FORBIDDEN: '本次授权不允许这项操作。',
-  DEVICE_LOCKED: '请解锁 Android 设备，然后检查连接。',
-  KEY_UNAVAILABLE: '设备密钥不可用。请解锁设备后检查连接。',
-  STORAGE_UNAVAILABLE: '设备暂时无法访问加密存储。请在 Android 上检查。',
-  RATE_LIMITED: '请求过于频繁。请稍等后重试。',
-  RECEIPT_LIMIT: '设备的请求回执已达上限。请稍后再试。',
-  REQUEST_EXPIRED: '设备无法确认原请求。请先刷新列表并核对记录。',
-  CONFLICT: '设备发现请求冲突。请先刷新列表并核对记录。',
-  NOT_FOUND: '设备上已找不到这条记忆。请刷新列表。',
-  INVALID_REQUEST: '设备拒绝了请求内容。请检查输入后再试。',
-  INVALID_RESPONSE: '设备响应无法确认。请检查连接和开发版版本。',
+  OFFLINE: 'Unable to connect to the device. Check your network and make sure the Android app is in the foreground.',
+  SERVICE_STOPPED: 'The browser service on Android has stopped. Restart it on the device.',
+  UNAUTHENTICATED: 'Invalid credentials. Check the pairing code or pair again on Android.',
+  SESSION_EXPIRED: 'Session expired. Start a new pairing window on Android.',
+  REVOKED: 'Android revoked this authorization. Please pair again.',
+  PAIRING_EXPIRED: 'Pairing window closed. Start a new window on Android.',
+  FORBIDDEN: 'This operation is not permitted by the current authorization.',
+  DEVICE_LOCKED: 'Unlock the Android device, then check the connection.',
+  KEY_UNAVAILABLE: 'Device key unavailable. Unlock the device and check the connection.',
+  STORAGE_UNAVAILABLE: 'The device is temporarily unable to access encrypted storage. Check on Android.',
+  RATE_LIMITED: 'Too many requests. Please wait and try again.',
+  RECEIPT_LIMIT: 'The device receipt limit has been reached. Please try again later.',
+  REQUEST_EXPIRED: 'The device could not confirm the original request. Refresh the list and verify your records first.',
+  CONFLICT: 'The device detected a request conflict. Refresh the list and verify your records first.',
+  NOT_FOUND: 'This memory is no longer on the device. Refresh the list.',
+  INVALID_REQUEST: 'The device rejected the request payload. Check your input and try again.',
+  INVALID_RESPONSE: 'Could not verify the device response. Check the connection and app build.',
 };
 
 const invalidSession = {
@@ -179,7 +179,7 @@ async function checkConnection() {
   if (page.signal.aborted) return;
   if (info.device_id !== session.deviceId) {
     abandonSession('expired');
-    setFeedback('设备身份与配对时不同。请在 Android 上重新配对。', 'error');
+    setFeedback('Device identity differs from when it was paired. Pair again on Android.', 'error');
     return;
   }
   setConnection('connected');
@@ -216,12 +216,12 @@ async function startMutation(operation, payload) {
   try {
     ticket = await callMemory(memoryRequest('memory.prepare', { operation }));
   } catch (error) {
-    if (!page.signal.aborted) handleFailure(error, '本次变更尚未发送。');
+    if (!page.signal.aborted) handleFailure(error, 'Change was not sent. ');
     return;
   }
   if (page.signal.aborted) return;
   if (!uuid.test(ticket.mutation_request_id)) {
-    handleFailure({ code: 'INVALID_RESPONSE' }, '本次变更尚未发送。');
+    handleFailure({ code: 'INVALID_RESPONSE' }, 'Change was not sent. ');
     return;
   }
   pending = memoryRequest(operation, payload, ticket.mutation_request_id);
@@ -261,8 +261,8 @@ async function confirmMutation() {
   setConnection('connected');
   if (request.operation === 'memory.create') draft.value = '';
   const deleted = receipt.state === 'deleted';
-  const label = isDelete ? '已删除' : deleted ? '这条记忆已在设备上删除' : '已保存';
-  setFeedback(`${label} · 版本 ${receipt.revision} · ${receipt.memory_id}`, 'success');
+  const label = isDelete ? 'Deleted' : deleted ? 'This memory was already deleted on the device' : 'Saved';
+  setFeedback(`${label} · Revision ${receipt.revision} · ${receipt.memory_id}`, 'success');
   if (deleted) {
     deviceRecords = deviceRecords.filter(memory => memory.memory_id !== receipt.memory_id);
     renderRecords();
@@ -270,7 +270,7 @@ async function confirmMutation() {
   try {
     await loadMemories();
   } catch (error) {
-    if (!page.signal.aborted) handleFailure(error, `${label}。列表暂未更新。`);
+    if (!page.signal.aborted) handleFailure(error, `${label}. List not yet updated. `);
   }
 }
 
@@ -297,7 +297,7 @@ function handleFailure(error, prefix = '') {
     setConnection('storage');
     resetList();
   }
-  setFeedback(prefix + (failureMessages[reason] ?? '设备未能处理请求。'), 'error');
+  setFeedback(prefix + (failureMessages[reason] ?? 'The device could not process the request.'), 'error');
 }
 
 function abandonSession(nextState) {
@@ -368,7 +368,7 @@ function syncControls() {
   byId('compose').hidden = !allows('memory:write');
 
   const bytes = encoder.encode(draft.value.trim()).length;
-  byId('bytes').textContent = bytes ? `${bytes} / 4096 字节` : '最多 4096 字节';
+  byId('bytes').textContent = bytes ? `${bytes} / 4096 bytes` : 'Up to 4,096 bytes';
   byId('bytes').dataset.invalid = String(bytes > 4096);
   draft.disabled = !canMutate('memory:write');
   byId('save').disabled = draft.disabled || bytes === 0 || bytes > 4096;
@@ -379,8 +379,8 @@ function syncControls() {
 
   byId('unconfirmed').hidden = !pending && !reviewRequired;
   byId('unconfirmed-text').textContent = pending
-    ? '设备可能已处理此操作。可刷新列表核对，也可使用同一请求确认结果。'
-    : reviewRequired ? '请重新读取设备记忆，核对上一项操作后再提交新变更。' : '';
+    ? 'The device may have already processed this operation. Refresh the list to check, or confirm the result using the same request.'
+    : reviewRequired ? 'Reload device memories and verify the previous operation before submitting a new change.' : '';
   byId('confirm-result').hidden = !pending;
   byId('confirm-result').disabled = busy;
   byId('finish-review').hidden = !reviewRequired || !readable;
@@ -400,10 +400,10 @@ function renderRecord(memory) {
 
   const metadata = document.createElement('details');
   const summary = document.createElement('summary');
-  summary.textContent = `${memory.source_kind === 'device' ? '来自设备' : '来自客户端'} · ${dates.format(memory.created_at)}`;
+  summary.textContent = `From ${memory.source_kind === 'device' ? 'device' : 'client'} · ${dates.format(memory.created_at)}`;
   const fields = document.createElement('dl');
   for (const [label, value] of [
-    ['记录 ID', memory.memory_id], ['来源 ID', memory.source_id], ['版本', memory.revision],
+    ['Record ID', memory.memory_id], ['Source ID', memory.source_id], ['Revision', memory.revision],
   ]) {
     const name = document.createElement('dt');
     const detail = document.createElement('dd');
@@ -418,7 +418,7 @@ function renderRecord(memory) {
     const remove = document.createElement('button');
     remove.type = 'button';
     remove.className = 'plain danger';
-    remove.textContent = '删除';
+    remove.textContent = 'Delete';
     remove.disabled = !canMutate('memory:delete');
     remove.addEventListener('click', () => {
       if (!canMutate('memory:delete')) return;

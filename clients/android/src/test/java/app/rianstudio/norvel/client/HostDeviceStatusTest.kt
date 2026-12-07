@@ -72,7 +72,7 @@ class HostDeviceStatusTest {
                 wakeLockHeld = true,
                 pushWakeReady = true,
                 dockMode = false,
-                cloudModel = "Google AI Studio（gemini-3.8-flash）",
+                cloudModel = "Google AI Studio (gemini-3.8-flash)",
             ),
         )
 
@@ -103,26 +103,26 @@ class HostDeviceStatusTest {
         assertEquals("512.0 KB/s", formatTransferRate(524_288L))
         assertEquals("120.0 Mbps", formatBandwidthKbps(120_000))
         assertEquals("800 Kbps", formatBandwidthKbps(800))
-        assertEquals("1天 2小时 3分", formatUptimeDuration((26 * 60 + 3) * 60_000L))
-        assertEquals("充电中 · 电源适配器", formatPowerSource("ac", charging = true, status = "charging"))
-        assertEquals("使用电池", formatPowerSource("battery", charging = false, status = "discharging"))
+        assertEquals("1d 2h 3m", formatUptimeDuration((26 * 60 + 3) * 60_000L))
+        assertEquals("Charging · AC Adapter", formatPowerSource("ac", charging = true, status = "charging"))
+        assertEquals("On Battery", formatPowerSource("battery", charging = false, status = "discharging"))
         assertEquals(
             "Wi-Fi 6 · 5 GHz + VPN",
             formatNetworkTitle(HostNetworkStatus(type = "wifi", wifiStandard = "wifi6", wifiFrequencyMhz = 5220, vpn = true)),
         )
         assertEquals(
-            "5G 移动网络",
+            "5G Cellular",
             formatNetworkTitle(HostNetworkStatus(type = "cellular", cellularGeneration = "5G")),
         )
-        assertEquals("正常", formatThermalStatus("none"))
-        assertEquals("良好", formatBatteryHealth("good"))
+        assertEquals("Normal", formatThermalStatus("none"))
+        assertEquals("Good", formatBatteryHealth("good"))
         assertTrue(
             compactHostStatusSummary(
                 HostDeviceStatus(
                     battery = HostBatteryStatus(levelPercent = 82, charging = true, status = "charging"),
                     network = HostNetworkStatus(type = "wifi"),
                 ),
-            ).contains("82% 充电中 · Wi-Fi"),
+            ).contains("82% Charging · Wi-Fi"),
         )
     }
 

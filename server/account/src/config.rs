@@ -164,7 +164,7 @@ impl AiGatewayConfig {
                     id,
                     provider: provider.to_string(),
                     upstream_model: m.to_string(),
-                    label: format!("{provider_label}（{m}）"),
+                    label: format!("{provider_label} ({m})"),
                     supports_images,
                     protocol,
                     endpoint: endpoint.clone(),

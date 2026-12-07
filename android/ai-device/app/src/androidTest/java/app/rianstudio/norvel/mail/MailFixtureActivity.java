@@ -16,7 +16,7 @@ public final class MailFixtureActivity extends Activity {
         Intent intent = getIntent();
         Bundle extras = intent.getExtras();
         String text = intent.getStringExtra(Intent.EXTRA_TEXT);
-        boolean edited = "仅采购清单\n预算待确认".equals(text);
+        boolean edited = "Shopping list only\nBudget pending confirmation".equals(text);
         int grants = Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_GRANT_WRITE_URI_PERMISSION |
             Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION | Intent.FLAG_GRANT_PREFIX_URI_PERMISSION;
         if (!"app.rianstudio.norvel.remindercheck.test".equals(getPackageName()) ||
@@ -25,8 +25,8 @@ public final class MailFixtureActivity extends Activity {
             (intent.getFlags() & grants) != 0 || !extras.keySet().equals(new HashSet<>(Arrays.asList(
                 Intent.EXTRA_EMAIL, Intent.EXTRA_SUBJECT, Intent.EXTRA_TEXT))) ||
             !Arrays.equals(new String[]{"fixture@example.invalid"}, extras.getStringArray(Intent.EXTRA_EMAIL)) ||
-            !"整理草稿".equals(extras.getString(Intent.EXTRA_SUBJECT)) ||
-            (!edited && !"合成采购 [1]\n?bcc=fixture&subject=文字 [1]".equals(text))) {
+            !"Task Draft".equals(extras.getString(Intent.EXTRA_SUBJECT)) ||
+            (!edited && !"Synthetic shopping [1]\n?bcc=fixture&subject=Note [1]".equals(text))) {
             finish();
             return;
         }

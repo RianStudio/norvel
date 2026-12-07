@@ -1,7 +1,7 @@
 # Android
 
-`ai-device/` 是唯一权威 AI 主节点的 Kotlin/Compose 工程。当前用单一 `app` 模块提供设备身份与本地加密记忆。构建、真机启动和负面路径见 [P0-02 验证记录](../docs/verification/P0-02.md)。
+`ai-device/` is the Kotlin/Compose project for the sole authoritative AI primary node. It currently uses a single `app` module to provide device identity and locally encrypted memory. For build, physical-device launch, and negative-path details, see [P0-02 Verification](../docs/VERIFICATION.md).
 
-`advanced/` 是后续独立发行的扩展边界，普通版不得引用其实现或依赖。官方 API 能力适配位于 `ai-device/platform/android-api/`。
+`advanced/` defines the extension boundary for subsequent standalone distribution; the standard edition must not reference its implementation or dependencies. Official API capability adapters live in `ai-device/platform/android-api/`.
 
-用户的 Android 客户端位于 `../clients/android/`。工具链沿用 P0-01；正式支持的最低系统版本待独立验证。
+The user-facing Android client resides in `../clients/android/`. The toolchain follows P0-01; the officially supported minimum OS version is pending independent verification.

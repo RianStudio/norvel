@@ -78,7 +78,7 @@ internal fun PairingQrCard(origin: String, modifier: Modifier = Modifier) {
                     Modifier
                         .padding(10.dp)
                         .size(164.dp)
-                        .semantics { contentDescription = "局域网配对地址二维码：$origin" },
+                        .semantics { contentDescription = "LAN pairing QR code: $origin" },
                 ) {
                     val cell = size.width / matrix.size.toFloat()
                     for (y in 0 until matrix.size) {
@@ -95,7 +95,7 @@ internal fun PairingQrCard(origin: String, modifier: Modifier = Modifier) {
                 }
             }
             Text(
-                "扫码填入本机局域网配对地址（仍须在页面核对指纹与配对码）",
+                "Scan to fill in this device's LAN pairing URL (still verify fingerprint and pairing code)",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

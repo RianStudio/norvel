@@ -39,17 +39,17 @@ internal fun NextTaskReminder(store: DeviceStore, open: (String) -> Unit, all: (
             failed = true
         }
     }
-    if (failed) TextButton(onClick = { retry++ }) { Text("重新读取复查提醒") }
+    if (failed) TextButton(onClick = { retry++ }) { Text("Reload Review Reminders") }
     reminder?.let { next ->
         Column {
             OutlinedButton(onClick = { open(next.taskId) }) {
                 Column {
-                    Text(if (reviewDue(next.dueAt)) "已到复查时间" else "下次复查")
+                    Text(if (reviewDue(next.dueAt)) "Review Due" else "Next Review")
                     Text(next.instruction)
                     Text(reviewTime(next.dueAt))
                 }
             }
-            TextButton(onClick = all) { Text("全部复查提醒") }
+            TextButton(onClick = all) { Text("All Review Reminders") }
         }
     }
 }
@@ -74,7 +74,7 @@ internal fun TaskReminderControls(store: DeviceStore, task: DraftTask, refreshTa
             error = ""
         } catch (_: StoreFailure) {
             reminder = null
-            error = "无法读取复查提醒。"
+            error = "Unable to read review reminder."
         }
     }
     fun change(action: suspend () -> Unit) {
@@ -85,10 +85,10 @@ internal fun TaskReminderControls(store: DeviceStore, task: DraftTask, refreshTa
                 action()
                 retry++
             } catch (_: MemoryFailure) {
-                error = "任务或提醒已改变，请重新读取。"
+                error = "Task or reminder changed. Please reload."
                 loaded = false
             } catch (_: StoreFailure) {
-                error = "未能确认更改，请重新读取。"
+                error = "Could not confirm change. Please reload."
                 loaded = false
             } finally {
                 busy = false
@@ -100,18 +100,18 @@ internal fun TaskReminderControls(store: DeviceStore, task: DraftTask, refreshTa
         val active = reminder?.takeIf { it.closedAt == null }
         val reached = loaded && active != null && reviewDue(active.dueAt)
         if (loaded && active != null) {
-            Text((if (reached) "已到复查时间  " else "复查时间  ") + reviewTime(active.dueAt))
+            Text((if (reached) "Review due: " else "Review at: ") + reviewTime(active.dueAt))
             TextButton(enabled = !busy, onClick = { change { store.closeReminder(active) } }) {
-                Text(if (reached) "标记已查看" else "撤销提醒")
+                Text(if (reached) "Mark Reviewed" else "Cancel Reminder")
             }
         }
         if (loaded) OutlinedButton(enabled = !busy, onClick = {
             proposal = ProposedReminder(UUID.randomUUID(), System.currentTimeMillis() + 15 * 60_000, reminder)
-        }) { Text(if (active == null) "设置复查提醒" else "修改复查时间") }
+        }) { Text(if (active == null) "Set Review Reminder" else "Change Review Time") }
         if (loaded) CalendarReviewControls(store, task, active?.takeUnless { reached })
         if (error.isNotEmpty()) {
             Text(error, color = MaterialTheme.colorScheme.error)
-            TextButton(onClick = { retry++; refreshTask() }) { Text("重新读取") }
+            TextButton(onClick = { retry++; refreshTask() }) { Text("Reload") }
         }
     }
     proposal?.let { selected ->
@@ -124,24 +124,24 @@ internal fun TaskReminderControls(store: DeviceStore, task: DraftTask, refreshTa
             return@let
         }
         AlertDialog(onDismissRequest = { if (!busy) proposal = null },
-            title = { Text("设置任务复查时间") },
+            title = { Text("Set Task Review Time") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(task.currentInstruction)
-                    Text("届时可在设备的整理任务列表查看。")
+                    Text("Visible in the device's Tasks list when due.")
                     Text(reviewTime(selected.dueAt))
-                    TextButton(enabled = !busy, onClick = { picking = true }) { Text("指定日期和时间") }
+                    TextButton(enabled = !busy, onClick = { picking = true }) { Text("Choose Date & Time") }
                     for (minutes in listOf(15, 60, 1440)) {
                         TextButton(enabled = !busy, onClick = {
                             proposal = selected.copy(token = UUID.randomUUID(), dueAt = System.currentTimeMillis() + minutes * 60_000L)
-                        }) { Text(when (minutes) { 15 -> "15 分钟后"; 60 -> "1 小时后"; else -> "24 小时后" }) }
+                        }) { Text(when (minutes) { 15 -> "In 15 min"; 60 -> "In 1 hour"; else -> "In 24 hours" }) }
                     }
                 }
             },
             confirmButton = { Button(enabled = !busy, onClick = {
                 change { store.setReminder(task, selected.expected, selected.token, selected.dueAt) }
-            }) { Text("确认提醒时间") } },
-            dismissButton = { TextButton(enabled = !busy, onClick = { proposal = null }) { Text("返回") } },
+            }) { Text("Confirm Reminder") } },
+            dismissButton = { TextButton(enabled = !busy, onClick = { proposal = null }) { Text("Back") } },
         )
     }
 }

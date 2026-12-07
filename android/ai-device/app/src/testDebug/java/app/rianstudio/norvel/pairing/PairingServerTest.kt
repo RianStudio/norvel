@@ -235,7 +235,7 @@ class PairingServerTest {
     }
 
     private fun service(endpoint: MemoryEndpoint? = null, action: (PairingServer) -> Unit) {
-        val assets = mapOf("/" to PairingAsset("text/html", "配对".toByteArray()))
+        val assets = mapOf("/" to PairingAsset("text/html", "Pairing".toByteArray()))
         PairingServer(access, settings, assets, { now }, endpoint).use {
             it.start()
             action(it)

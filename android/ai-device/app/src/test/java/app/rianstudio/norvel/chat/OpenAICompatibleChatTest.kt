@@ -20,7 +20,7 @@ import org.junit.Test
 class OpenAICompatibleChatTest {
     private val sampleMessages = listOf(
         ModelMessage("system", "Persona"),
-        ModelMessage("user", "看看这张图", listOf(ModelImage("image/png", Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))))),
+        ModelMessage("user", "Inspect this image", listOf(ModelImage("image/png", Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))))),
     )
 
     @Test
@@ -36,13 +36,13 @@ class OpenAICompatibleChatTest {
         val msgs = payload.getAsJsonArray("messages")
         val contentArr = msgs[1].asJsonObject.getAsJsonArray("content")
         assertEquals("text", contentArr[0].asJsonObject["type"].asString)
-        assertEquals("看看这张图", contentArr[0].asJsonObject["text"].asString)
+        assertEquals("Inspect this image", contentArr[0].asJsonObject["text"].asString)
         assertEquals("image_url", contentArr[1].asJsonObject["type"].asString)
         assertTrue(
             contentArr[1].asJsonObject.getAsJsonObject("image_url")["url"].asString.startsWith("data:image/png;base64,"),
         )
 
-        val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"这是图片回复。\"},\"finish_reason\":null}]}\n\n" +
+        val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Image reply.\"},\"finish_reason\":null}]}\n\n" +
             "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}]}\n\n" +
             "data: {\"choices\":[],\"usage\":{\"prompt_tokens\":20,\"completion_tokens\":5,\"total_tokens\":25,\"prompt_tokens_details\":{\"cached_tokens\":8}}}\n\n" +
             "data: [DONE]\n\n"
@@ -61,7 +61,7 @@ class OpenAICompatibleChatTest {
             calls = localClient(),
         )
         val events = runBlocking { model.stream("fixture-key", sampleMessages).toList() }
-        assertEquals(listOf("这是图片回复。"), events.filterIsInstance<ModelEvent.Text>().map { it.value })
+        assertEquals(listOf("Image reply."), events.filterIsInstance<ModelEvent.Text>().map { it.value })
         val finish = events.last() as ModelEvent.Finish
         assertFalse(finish.limited)
         assertEquals(ModelUsage(20, 5, 8), finish.usage)

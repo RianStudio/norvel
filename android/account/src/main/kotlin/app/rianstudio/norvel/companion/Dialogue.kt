@@ -14,11 +14,11 @@ internal const val MAX_COMPANION_TASK_INSTRUCTION_BYTES = 4_096
 internal data class CreatedCompanionTask(val taskId: String, val instructionRevision: Int)
 
 internal enum class CompanionReminderPreset(val label: String, val minutesFromNow: Long?) {
-    NONE("暂不提醒", null),
-    IN_15_MIN("15 分钟后", 15L),
-    IN_1_HOUR("1 小时后", 60L),
-    IN_3_HOURS("3 小时后", 180L),
-    TOMORROW("明天此时", 1_440L),
+    NONE("No reminder", null),
+    IN_15_MIN("In 15 min", 15L),
+    IN_1_HOUR("In 1 hour", 60L),
+    IN_3_HOURS("In 3 hours", 180L),
+    TOMORROW("Same time tomorrow", 1_440L),
 }
 
 private val COMPANION_REMINDER_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)
@@ -48,7 +48,7 @@ internal fun defaultCompanionTaskInstruction(noteContent: String): String {
         val endIndex = firstLine.offsetByCodePoints(0, 48)
         firstLine.substring(0, endIndex) + "…"
     }
-    return "整理：$summary"
+    return "Organize: $summary"
 }
 
 internal fun formatCompanionReminderAt(
@@ -96,8 +96,8 @@ internal data class DialogueUsage(
     val cachedInputTokens: Int? = null,
 ) {
     fun displayText(): String = cachedInputTokens?.let {
-        "本次模型用量 · 输入 $inputTokens（其中缓存命中 $it）、输出 $outputTokens token"
-    } ?: "本次模型用量 · 输入 $inputTokens、输出 $outputTokens token"
+        "Usage · Input $inputTokens ($it cached), Output $outputTokens tokens"
+    } ?: "Usage · Input $inputTokens, Output $outputTokens tokens"
 
     fun toJson() = JsonObject().apply {
         addProperty("input_tokens", inputTokens)

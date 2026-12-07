@@ -34,7 +34,7 @@ internal fun ReminderNoticeSettings() {
     val context = LocalContext.current
     val service = remember(context) { ReminderNotifications(context) }
     var open by remember { mutableStateOf(false) }
-    TextButton(onClick = { open = true }) { Text("系统提醒设置") }
+    TextButton(onClick = { open = true }) { Text("System Reminder Settings") }
     if (!open) return
     val scope = rememberCoroutineScope()
     var policy by remember { mutableStateOf(service.policy()) }
@@ -44,39 +44,39 @@ internal fun ReminderNoticeSettings() {
     val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { permitted = service.permitted() }
     AlertDialog(
         onDismissRequest = { if (!saving) open = false },
-        title = { Text("系统复查提醒") },
+        title = { Text("System Review Reminders") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Row(Modifier.fillMaxWidth().toggleable(value = policy.enabled, enabled = !saving, role = Role.Switch,
                     onValueChange = { policy = policy.copy(enabled = it) }),
                     horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-                    Text("启用设备系统通知")
+                    Text("Enable system notifications")
                     Switch(checked = policy.enabled, onCheckedChange = null)
                 }
                 if (policy.enabled) {
-                    Text("解锁后处理到期提醒，系统省电可能延后通知。")
+                    Text("Due reminders are processed after unlock; system battery policies may delay delivery.")
                     if (!permitted) {
                         if (Build.VERSION.SDK_INT >= 33) TextButton(onClick = {
                             launcher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        }) { Text("请求通知权限") }
+                        }) { Text("Request Notification Permission") }
                         TextButton(onClick = {
                             context.startActivity(Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
                                 .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName))
-                        }) { Text("打开系统通知设置") }
+                        }) { Text("Open System Notification Settings") }
                     }
-                    Text("安静时间")
+                    Text("Quiet hours")
                     for ((start, end) in listOf(22 to 8, 23 to 7, 0 to 0)) {
                         FilterChip(selected = policy.quietStart == start && policy.quietEnd == end,
                             onClick = { policy = policy.copy(quietStart = start, quietEnd = end) },
-                            label = { Text(if (start == end) "关闭安静时段" else "${start}:00 至次日 ${end}:00") })
+                            label = { Text(if (start == end) "Off" else "${start}:00 to ${end}:00") })
                     }
-                    Text("最小通知间隔")
+                    Text("Minimum interval")
                     for (minutes in listOf(15, 60, 180)) {
                         FilterChip(selected = policy.gapMinutes == minutes,
-                            onClick = { policy = policy.copy(gapMinutes = minutes) }, label = { Text("$minutes 分钟") })
+                            onClick = { policy = policy.copy(gapMinutes = minutes) }, label = { Text("$minutes min") })
                     }
                 }
-                if (error) Text("设置未保存，请重试。")
+                if (error) Text("Settings not saved. Please try again.")
             }
         },
         confirmButton = { Button(enabled = !saving && (!policy.enabled || permitted), onClick = {
@@ -89,7 +89,7 @@ internal fun ReminderNoticeSettings() {
                     if (saved) open = false else error = true
                 }
             }
-        }) { Text("保存设置") } },
-        dismissButton = { TextButton(enabled = !saving, onClick = { open = false }) { Text("返回") } },
+        }) { Text("Save Settings") } },
+        dismissButton = { TextButton(enabled = !saving, onClick = { open = false }) { Text("Back") } },
     )
 }

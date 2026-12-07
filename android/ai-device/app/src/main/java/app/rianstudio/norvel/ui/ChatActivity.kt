@@ -174,7 +174,7 @@ internal fun DeviceChatEntry() {
         onClick = { context.startActivity(Intent(context, DeviceAccountActivity::class.java)) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
         colors = RianDefaults.outlinedButtonColors(),
-    ) { Text("返回 Norvel 账号与对话") }
+    ) { Text("Back to Norvel Account & Chat") }
     OutlinedButton(
         onClick = { context.startActivity(Intent(context, LocalVoiceActivity::class.java).setAction(LocalVoiceActivity.LOCAL_TOOLS)) },
         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -232,7 +232,7 @@ internal fun ChatScreen(
                     val providerHeader = if (view.provider == ModelProvider.DEEPSEEK && view.modelId == ModelProvider.DEEPSEEK.defaultModelId) {
                         stringResource(R.string.chat_provider)
                     } else {
-                        "${view.provider.label} · ${view.modelId} · 本次会话"
+                        "${view.provider.label} · ${view.modelId} · This Session"
                     }
                     Text(providerHeader, style = MaterialTheme.typography.titleMedium)
                     ConversationInput(draft, view.generating, voiceBusy)
@@ -315,12 +315,12 @@ private fun Activation(conversation: Conversation, key: TextFieldState) {
     val providerHeader = if (selected == ModelProvider.DEEPSEEK && !isVerified) {
         stringResource(R.string.chat_provider)
     } else {
-        "${selected.label} · $selectedModelId · 本次会话"
+        "${selected.label} · $selectedModelId · This Session"
     }
     val consentText = if (selected == ModelProvider.DEEPSEEK && !isVerified) {
         stringResource(R.string.chat_consent)
     } else {
-        "验证 API Key 并选择模型后，点击发送时 ${selected.label}（$selectedModelId）会收到 Norvel 的人格设定、本条消息和有限的近期已完成对话。启用回想时，只有本轮核对勾选的记忆正文也会发送。调用可能计费。Key 和对话仅保留在本页内存中。长期记忆保存在设备的加密库中。"
+        "Once your API key is verified and a model is selected, tapping Send sends Norvel's persona, this message, and a limited window of recent completed turns to ${selected.label} ($selectedModelId). When recall is enabled, only the notes you select for this turn are included. Standard API charges apply. Keys and chat stay in memory on this page; long-term memories are stored in the device's encrypted database."
     }
     Text(providerHeader, style = MaterialTheme.typography.titleMedium)
     ProviderSelector(selected) {
@@ -367,7 +367,7 @@ private fun Activation(conversation: Conversation, key: TextFieldState) {
                         verifyError = chatIssueMessage(resources, targetProvider, failure.issue) +
                             failure.retryAfterSeconds?.let { " " + resources.getString(R.string.chat_retry_after, it) }.orEmpty()
                     } catch (_: Exception) {
-                        verifyError = "验证 ${targetProvider.label} API Key 失败，请检查网络与密钥。"
+                        verifyError = "Failed to verify ${targetProvider.label} API key. Check your network and key."
                     } finally {
                         verifying = false
                     }
@@ -378,9 +378,9 @@ private fun Activation(conversation: Conversation, key: TextFieldState) {
         ) {
             Text(
                 when {
-                    verifying -> "正在验证…"
-                    isVerified -> "重新验证"
-                    else -> "验证 API Key"
+                    verifying -> "Verifying…"
+                    isVerified -> "Re-verify"
+                    else -> "Verify API Key"
                 },
             )
         }
@@ -450,7 +450,7 @@ internal fun ChatSendButton(
         val label = sendLabel ?: if (view.provider == ModelProvider.DEEPSEEK) {
             stringResource(R.string.chat_send)
         } else {
-            "发送给 ${view.provider.label}"
+            "Send to ${view.provider.label}"
         }
         Button(
             onClick = send,
@@ -471,14 +471,14 @@ internal fun chatIssueMessage(
     if (provider == ModelProvider.DEEPSEEK) {
         if (draft) {
             return when (issue) {
-                ChatIssue.AUTHENTICATION -> "DeepSeek 拒绝了 Key，请停用后重新配置。"
-                ChatIssue.BALANCE -> "DeepSeek 账户余额不足。"
-                ChatIssue.INVALID_RESPONSE -> "草稿不完整或来源标注无效。"
+                ChatIssue.AUTHENTICATION -> "DeepSeek rejected your key. Disable and reconfigure."
+                ChatIssue.BALANCE -> "Insufficient DeepSeek account balance."
+                ChatIssue.INVALID_RESPONSE -> "Draft is incomplete or has invalid source citations."
                 ChatIssue.PROVIDER_INTERRUPTED -> resources.getString(R.string.chat_error_provider_interrupted)
                 ChatIssue.INSUFFICIENT_RESOURCES -> resources.getString(R.string.chat_error_insufficient_resources)
                 ChatIssue.FILTERED -> resources.getString(R.string.draft_error_filtered)
                 ChatIssue.RATE_LIMIT -> resources.getString(R.string.chat_error_rate)
-                else -> "DeepSeek 未能完成此次生成，请稍后重试。"
+                else -> "DeepSeek could not complete this generation. Please try again later."
             }
         }
         return resources.getString(
@@ -497,19 +497,19 @@ internal fun chatIssueMessage(
         )
     }
     return when (issue) {
-        ChatIssue.AUTHENTICATION -> if (draft) "${provider.label} 拒绝了 Key，请停用后重新配置。"
-        else "${provider.label} 拒绝了凭据。请停用后重新输入 Key。"
-        ChatIssue.BALANCE -> "${provider.label} 账户余额或配额不足。"
+        ChatIssue.AUTHENTICATION -> if (draft) "${provider.label} rejected your key. Disable and reconfigure."
+        else "${provider.label} rejected your credentials. Disable and re-enter your API key."
+        ChatIssue.BALANCE -> "Insufficient ${provider.label} balance or quota."
         ChatIssue.RATE_LIMIT -> resources.getString(R.string.chat_error_rate)
-        ChatIssue.NETWORK -> "连接 ${provider.label} 失败，请检查网络。"
-        ChatIssue.TIMEOUT -> "${provider.label} 响应超时。"
-        ChatIssue.INVALID_RESPONSE -> if (draft) "草稿不完整或来源标注无效。" else "${provider.label} 响应不完整或格式无效。"
-        ChatIssue.PROVIDER_INTERRUPTED -> "${provider.label} 已中断本次生成。"
-        ChatIssue.INSUFFICIENT_RESOURCES -> "${provider.label} 推理资源不足，本次生成已结束。"
-        ChatIssue.FILTERED -> if (draft) "${provider.label} 的内容过滤中止了本次草稿生成。"
-        else "${provider.label} 的内容过滤中止了本次回答。"
-        ChatIssue.PROVIDER, null -> if (draft) "${provider.label} 未能完成此次生成，请稍后重试。"
-        else "${provider.label} 暂时无法完成本次回答。"
+        ChatIssue.NETWORK -> "Failed to connect to ${provider.label}. Check your network connection."
+        ChatIssue.TIMEOUT -> "${provider.label} response timed out."
+        ChatIssue.INVALID_RESPONSE -> if (draft) "Draft is incomplete or has invalid source citations." else "${provider.label} returned an incomplete or invalid response."
+        ChatIssue.PROVIDER_INTERRUPTED -> "${provider.label} interrupted this response."
+        ChatIssue.INSUFFICIENT_RESOURCES -> "${provider.label} has insufficient inference capacity; generation ended."
+        ChatIssue.FILTERED -> if (draft) "${provider.label} content filtering stopped this draft."
+        else "${provider.label} content filtering stopped this reply."
+        ChatIssue.PROVIDER, null -> if (draft) "${provider.label} could not complete this generation. Please try again later."
+        else "${provider.label} could not complete this reply right now."
     }
 }
 

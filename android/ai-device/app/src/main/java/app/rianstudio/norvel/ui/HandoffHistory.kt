@@ -23,11 +23,11 @@ private const val PAGE_SIZE = 8
 
 @Composable
 internal fun CalendarHistory(store: DeviceStore, taskId: String, close: () -> Unit) {
-    HandoffHistory(taskId, "日历交接记录", { before, limit -> store.calendarHistory(taskId, before, limit) },
+    HandoffHistory(taskId, "Calendar Handoff History", { before, limit -> store.calendarHistory(taskId, before, limit) },
         { it.position }, close) { row ->
         val receipt = row.receipt
         Text(receipt.outcomeText())
-        Text("批准时间 · " + reviewTime(receipt.approvedAt))
+        Text("Approved: " + reviewTime(receipt.approvedAt))
         Text(receipt.component)
         Text(receipt.title)
         Text(calendarTimeRange(receipt.start, receipt.end))
@@ -35,27 +35,27 @@ internal fun CalendarHistory(store: DeviceStore, taskId: String, close: () -> Un
 }
 
 internal fun MailHandoff.outcomeText(): String = when (outcome) {
-    "preview_expired" -> "打开前批准已过期"
-    "opened" -> "系统已接受打开请求"
-    "unavailable" -> "未能打开邮件应用"
-    else -> "已记录批准，打开状态未知"
+    "preview_expired" -> "Approval expired before opening"
+    "opened" -> "Open request accepted by system"
+    "unavailable" -> "Unable to open mail app"
+    else -> "Approval recorded; open status unknown"
 }
 
 @Composable
 internal fun MailHistory(store: DeviceStore, taskId: String, draft: TaskDraft?, close: () -> Unit) {
     val originalDigest = remember(draft?.draftId, draft?.content) { draft?.let { contentDigest(it.content) } }
-    HandoffHistory(taskId, "邮件交接记录", { before, limit -> store.mailHistory(taskId, before, limit) },
+    HandoffHistory(taskId, "Mail Handoff History", { before, limit -> store.mailHistory(taskId, before, limit) },
         { it.position }, close) { row ->
         val receipt = row.receipt
         Text(receipt.outcomeText())
-        Text("批准时间 · " + reviewTime(receipt.approvedAt))
+        Text("Approved: " + reviewTime(receipt.approvedAt))
         Text(when {
-            receipt.draftId != draft?.draftId -> "原草稿已不可用，无法核对正文"
-            receipt.bodyDigest == originalDigest -> "批准正文与原稿一致"
-            else -> "批准正文与原稿不同"
+            receipt.draftId != draft?.draftId -> "Original draft unavailable for comparison"
+            receipt.bodyDigest == originalDigest -> "Approved body matches original draft"
+            else -> "Approved body differs from original draft"
         })
-        Text("收件人 · " + receipt.address)
-        Text("主题 · " + receipt.subject)
+        Text("To: " + receipt.address)
+        Text("Subject: " + receipt.subject)
         Text(receipt.component)
     }
 }
@@ -79,11 +79,11 @@ private fun <T> HandoffHistory(
             val rows = page
             when {
                 failed -> Column {
-                    Text("无法读取本机交接记录。")
-                    TextButton(onClick = { retry++ }) { Text("重新读取") }
+                    Text("Unable to read local handoff history.")
+                    TextButton(onClick = { retry++ }) { Text("Reload") }
                 }
-                rows == null -> Text("正在读取…")
-                rows.isEmpty() -> Text("没有交接记录。")
+                rows == null -> Text("Loading…")
+                rows.isEmpty() -> Text("No handoff records.")
                 else -> key(before) {
                     LazyColumn(Modifier.heightIn(max = 420.dp)) {
                         items(rows.take(PAGE_SIZE), key = { position(it) }) { row ->
@@ -95,13 +95,13 @@ private fun <T> HandoffHistory(
                     }
                 }
             }
-        }, confirmButton = { TextButton(onClick = close) { Text("关闭记录") } },
+        }, confirmButton = { TextButton(onClick = close) { Text("Close") } },
         dismissButton = {
             FlowRow {
-                if (before != null) TextButton(onClick = { cursors.removeLastOrNull() }) { Text("较新记录") }
+                if (before != null) TextButton(onClick = { cursors.removeLastOrNull() }) { Text("Newer") }
                 page?.takeIf { it.size > PAGE_SIZE }?.let { rows ->
                     val next = position(rows[PAGE_SIZE - 1])
-                    TextButton(onClick = { if (cursors.lastOrNull() != next) cursors.add(next) }) { Text("更早记录") }
+                    TextButton(onClick = { if (cursors.lastOrNull() != next) cursors.add(next) }) { Text("Older") }
                 }
             }
         })

@@ -283,26 +283,26 @@ internal fun formatUptimeDuration(uptimeMs: Long): String {
     val hours = (totalMinutes % (24 * 60)) / 60
     val minutes = totalMinutes % 60
     return when {
-        days > 0 -> "${days}天 ${hours}小时 ${minutes}分"
-        hours > 0 -> "${hours}小时 ${minutes}分"
-        else -> "${minutes}分钟"
+        days > 0 -> "${days}d ${hours}h ${minutes}m"
+        hours > 0 -> "${hours}h ${minutes}m"
+        else -> "${minutes}m"
     }
 }
 
 internal fun formatPowerSource(source: String?, charging: Boolean, status: String?): String {
     val sourceLabel = when (source) {
-        "ac" -> "电源适配器"
-        "usb" -> "USB 供电"
-        "wireless" -> "无线充电"
-        "dock" -> "充电底座"
-        else -> "电池供电"
+        "ac" -> "AC Adapter"
+        "usb" -> "USB Power"
+        "wireless" -> "Wireless"
+        "dock" -> "Charging Dock"
+        else -> "Battery"
     }
     val stateLabel = when (status) {
-        "full" -> "已充满"
-        "charging" -> "充电中"
-        "not_charging" -> if (charging) "已接电源（未充电）" else "使用电池"
-        "discharging" -> "使用电池"
-        else -> if (charging) "充电中" else "使用电池"
+        "full" -> "Fully Charged"
+        "charging" -> "Charging"
+        "not_charging" -> if (charging) "Plugged In (Not Charging)" else "On Battery"
+        "discharging" -> "On Battery"
+        else -> if (charging) "Charging" else "On Battery"
     }
     return if (charging || source in setOf("ac", "usb", "wireless", "dock")) {
         "$stateLabel · $sourceLabel"
@@ -334,33 +334,33 @@ internal fun formatNetworkTitle(network: HostNetworkStatus): String {
             formatWifiStandard(network.wifiStandard) ?: "Wi-Fi",
             formatWifiBand(network.wifiFrequencyMhz),
         ).joinToString(" · ")
-        "cellular" -> network.cellularGeneration?.let { "$it 移动网络" } ?: "移动网络"
-        "ethernet" -> "有线网络"
-        "vpn" -> "VPN 网络"
-        "none" -> "无网络连接"
-        else -> "已联网"
+        "cellular" -> network.cellularGeneration?.let { "$it Cellular" } ?: "Cellular"
+        "ethernet" -> "Ethernet"
+        "vpn" -> "VPN"
+        "none" -> "No Network"
+        else -> "Connected"
     }
     return if (network.vpn && network.type != "vpn" && network.type != "none") "$base + VPN" else base
 }
 
 internal fun formatThermalStatus(status: String?): String = when (status) {
-    "none" -> "正常"
-    "light" -> "轻微升温"
-    "moderate" -> "中度发热"
-    "severe" -> "明显发热"
-    "critical" -> "过热警戒"
-    "emergency" -> "严重过热"
-    "shutdown" -> "即将热保护关机"
-    else -> "未知"
+    "none" -> "Normal"
+    "light" -> "Warm"
+    "moderate" -> "Moderate Heat"
+    "severe" -> "High Heat"
+    "critical" -> "Critical Heat"
+    "emergency" -> "Severe Overheat"
+    "shutdown" -> "Thermal Shutdown Imminent"
+    else -> "Unknown"
 }
 
 internal fun formatBatteryHealth(health: String?): String = when (health) {
-    "good" -> "良好"
-    "overheat" -> "温度过高"
-    "dead" -> "电池老化失效"
-    "over_voltage" -> "电压过高"
-    "cold" -> "温度过低"
-    else -> "未知"
+    "good" -> "Good"
+    "overheat" -> "Overheating"
+    "dead" -> "Dead"
+    "over_voltage" -> "Over Voltage"
+    "cold" -> "Too Cold"
+    else -> "Unknown"
 }
 
 internal fun compactHostStatusSummary(status: HostDeviceStatus): String {
@@ -368,14 +368,14 @@ internal fun compactHostStatusSummary(status: HostDeviceStatus): String {
         status.battery.levelPercent?.let { append("$it%") }
         if (status.battery.charging) {
             if (isNotEmpty()) append(" ")
-            append(if (status.battery.status == "full") "已充满" else "充电中")
+            append(if (status.battery.status == "full") "Full" else "Charging")
         }
     }
     val networkPart = when (status.network.type) {
         "wifi" -> "Wi-Fi"
-        "cellular" -> status.network.cellularGeneration ?: "移动网络"
-        "ethernet" -> "有线"
-        "none" -> "无网"
+        "cellular" -> status.network.cellularGeneration ?: "Cellular"
+        "ethernet" -> "Ethernet"
+        "none" -> "Offline"
         else -> ""
     }
     return listOf(batteryPart, networkPart).filter { it.isNotEmpty() }.joinToString(" · ")

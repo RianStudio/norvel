@@ -84,12 +84,12 @@ class DeviceDatabaseMigrationTest {
                 it.bindText(1, devId)
                 it.step()
             }
-            conn.prepare("INSERT INTO memories VALUES (?, '迁移前保留的笔记', 'device', ?, 1000, 1000, 1)").use {
+            conn.prepare("INSERT INTO memories VALUES (?, 'Pre-migration preserved note', 'device', ?, 1000, 1000, 1)").use {
                 it.bindText(1, memId)
                 it.bindText(2, devId)
                 it.step()
             }
-            conn.prepare("INSERT INTO companion_memory VALUES (1, 'https://acct', ?, 7, '## 关于你\n原有摘要', '[]')").use {
+            conn.prepare("INSERT INTO companion_memory VALUES (1, 'https://acct', ?, 7, '## About You\nOriginal summary', '[]')").use {
                 it.bindText(1, devId)
                 it.step()
             }
@@ -99,27 +99,27 @@ class DeviceDatabaseMigrationTest {
         // Open with Room v13 -> triggers migration12To13 non-destructively
         val migratedDb = openDeviceDatabase(context, dbFile, dbKey)
         try {
-            assertEquals("迁移前保留的笔记", migratedDb.memories().get(memId)?.content)
-            assertEquals("## 关于你\n原有摘要", migratedDb.companionMemory().read()?.summary)
+            assertEquals("Pre-migration preserved note", migratedDb.memories().get(memId)?.content)
+            assertEquals("## About You\nOriginal summary", migratedDb.companionMemory().read()?.summary)
 
             migratedDb.personaProfile().write(
                 PersonaProfile(
                     slot = 1,
-                    coreTrait = "沉稳温柔的 Norvel",
-                    rapport = "周末早聊",
-                    styleAnchorsJson = encodeStyleAnchors(listOf(StyleAnchor("早安", "早，今天天气不错。"))),
+                    coreTrait = "Calm gentle Norvel",
+                    rapport = "Weekend morning chats",
+                    styleAnchorsJson = encodeStyleAnchors(listOf(StyleAnchor("Good morning", "Morning! Nice weather today."))),
                     revision = 1L,
                     updatedAt = 2000L,
                 ),
             )
-            assertEquals("沉稳温柔的 Norvel", migratedDb.personaProfile().read()?.coreTrait)
+            assertEquals("Calm gentle Norvel", migratedDb.personaProfile().read()?.coreTrait)
 
             migratedDb.episodes().upsert(
                 EpisodeMemory(
                     episodeId = "ep-migrated-1",
-                    summary = "周五去公园夜跑 5 公里",
-                    emotion = "开心",
-                    topics = "跑步,运动",
+                    summary = "Friday evening 5km park run",
+                    emotion = "Happy",
+                    topics = "running,exercise",
                     importance = 4,
                     eventAt = 3000L,
                     createdAt = 3000L,
@@ -135,10 +135,10 @@ class DeviceDatabaseMigrationTest {
         // Verify DeviceStore high-level persona, bi-temporal supersede, and Keystore SyncKeyStore on hardware
         val store = DeviceStore(context, directory, keyPrefix)
         store.initialize()
-        val p1 = store.savePersonaProfile("实机人格核心", "坦诚简洁", listOf(StyleAnchor("hi", "你好")))
+        val p1 = store.savePersonaProfile("Real-device persona core", "Candid and concise", listOf(StyleAnchor("hi", "Hello")))
         assertEquals(1L, p1.revision)
-        val epOld = store.saveEpisode("原定周一开会", emotion = "平静", topics = "会议", importance = 3)
-        val epNew = store.saveEpisode("开会改期到周三下午", emotion = "平静", topics = "会议", importance = 4, supersedesId = epOld.episodeId)
+        val epOld = store.saveEpisode("Originally scheduled meeting for Monday", emotion = "Calm", topics = "meeting", importance = 3)
+        val epNew = store.saveEpisode("Rescheduled meeting to Wednesday afternoon", emotion = "Calm", topics = "meeting", importance = 4, supersedesId = epOld.episodeId)
         val active = store.listActiveEpisodes()
         assertEquals(listOf(epNew.episodeId), active.map { it.episodeId })
         assertNotNull(store.listEpisodes(includeSuperseded = true).find { it.episodeId == epOld.episodeId && it.status == EPISODE_STATUS_SUPERSEDED })

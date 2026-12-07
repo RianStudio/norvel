@@ -62,15 +62,15 @@ internal fun CitedDraftText(
     AlertDialog(
         onDismissRequest = { selected = null },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("引用的笔记") },
+        title = { Text("Cited Notes") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
-                    stale -> Text("草稿或来源已变化，请刷新任务。")
-                    failed -> Text("无法核对设备上的引用来源。")
-                    notes == null -> Text("正在核对来源…")
+                    stale -> Text("The draft or sources have changed. Please refresh the task.")
+                    failed -> Text("Could not verify cited sources on the device.")
+                    notes == null -> Text("Verifying sources…")
                     else -> notes?.forEachIndexed { index, note ->
-                        Text("来源 [${citation.numbers[index]}] · 版本 ${note.revision}", style = MaterialTheme.typography.titleSmall)
+                        Text("Source [${citation.numbers[index]}] · v${note.revision}", style = MaterialTheme.typography.titleSmall)
                         Text(note.id, style = MaterialTheme.typography.bodySmall)
                         Text(checkNotNull(note.content))
                     }
@@ -78,9 +78,9 @@ internal fun CitedDraftText(
             }
         },
         confirmButton = {
-            if (stale) TextButton(onClick = { selected = null; refresh() }) { Text("刷新任务") }
-            else if (failed) TextButton(onClick = { attempt++ }) { Text("重新核对") }
+            if (stale) TextButton(onClick = { selected = null; refresh() }) { Text("Refresh Task") }
+            else if (failed) TextButton(onClick = { attempt++ }) { Text("Retry") }
         },
-        dismissButton = { TextButton(onClick = { selected = null }) { Text("关闭") } },
+        dismissButton = { TextButton(onClick = { selected = null }) { Text("Close") } },
     )
 }

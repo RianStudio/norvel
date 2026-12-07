@@ -25,13 +25,13 @@ class DeviceConnectionTest {
     fun acceptsFullWidthSeparatorsFromTheKeyboardWithoutChangingDeviceConstraints() {
         assertEquals(
             "https://192.168.1.8:18443",
-            deviceOrigin("HTTPS：／／192.168.1.8：18443").toString(),
+            deviceOrigin("HTTPS\uFF1A\uFF0F\uFF0F192.168.1.8\uFF1A18443").toString(),
         )
         for (origin in listOf(
-            "HTTP：／／192.168.1.8：18443",
-            "HTTPS：／／8.8.8.8：18443",
-            "HTTPS：／／192.168.1.8：18444",
-            "HTTPS：／／192.168.1.8：18443／path",
+            "HTTP\uFF1A\uFF0F\uFF0F192.168.1.8\uFF1A18443",
+            "HTTPS\uFF1A\uFF0F\uFF0F8.8.8.8\uFF1A18443",
+            "HTTPS\uFF1A\uFF0F\uFF0F192.168.1.8\uFF1A18444",
+            "HTTPS\uFF1A\uFF0F\uFF0F192.168.1.8\uFF1A18443\uFF0Fpath",
         )) {
             assertNull(origin, deviceOrigin(origin))
         }
@@ -126,8 +126,8 @@ class DeviceConnectionTest {
     @Test
     fun mutationDraftRequiresValidUtf8AndFitsTheWireLimit() {
         assertEquals("sample", validMemoryDraft(" sample "))
-        assertEquals("界".repeat(1365), validMemoryDraft("界".repeat(1365)))
-        for (draft in listOf(" ", "界".repeat(1366), "\uD800", "\u0001".repeat(4096))) {
+        assertEquals("\u754c".repeat(1365), validMemoryDraft("\u754c".repeat(1365)))
+        for (draft in listOf(" ", "\u754c".repeat(1366), "\uD800", "\u0001".repeat(4096))) {
             assertNull(validMemoryDraft(draft))
         }
     }
@@ -176,7 +176,7 @@ class DeviceConnectionTest {
     fun validatesTaskSourcePagesAndRejectsMalformedCandidatesOrOffsets() {
         val rows = (1..10).map { index ->
             val id = "00000000-0000-4000-8000-${index.toString().padStart(12, '0')}"
-            """{"memory_id":"$id","revision":$index,"excerpt":"…片段$index","related":${index > 2}}"""
+            """{"memory_id":"$id","revision":$index,"excerpt":"…snippet$index","related":${index > 2}}"""
         }
         val first = taskSourcePage(JsonParser.parseString(
             """{"items":[${rows.joinToString()}],"next_offset":10}""",
@@ -206,7 +206,7 @@ class DeviceConnectionTest {
             // Non-boolean related
             """{"items":[${rows.first().replace("\"related\":false", "\"related\":0")}],"next_offset":null}""",
             // Blank excerpt
-            """{"items":[${rows.first().replace("\"…片段1\"", "\"   \"")}],"next_offset":null}""",
+            """{"items":[${rows.first().replace("\"…snippet1\"", "\"   \"")}],"next_offset":null}""",
             // Invalid revision
             """{"items":[${rows.first().replace("\"revision\":1", "\"revision\":0")}],"next_offset":null}""",
         )

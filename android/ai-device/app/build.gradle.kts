@@ -150,7 +150,7 @@ android {
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
-            resValue("string", "app_name", "Norvel · 开发版")
+            resValue("string", "app_name", "Norvel · Dev")
         }
         release {
             resValue("string", "app_name", "Norvel")

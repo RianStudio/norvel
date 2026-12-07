@@ -185,8 +185,8 @@ private suspend fun AccountMemoryCommands.applyChange(change: ConfirmedChange) {
 @Composable
 private fun TaskActions(row: TaskRow, submit: (ConfirmedChange) -> Unit) {
     var action by remember(row) { mutableStateOf<TaskAction?>(null) }
-    OutlinedButton(onClick = { action = TaskAction.REVISE }) { Text("修改整理要求") }
-    TextButton(onClick = { action = TaskAction.CANCEL }) { Text("取消此任务") }
+    OutlinedButton(onClick = { action = TaskAction.REVISE }) { Text("Edit Instructions") }
+    TextButton(onClick = { action = TaskAction.CANCEL }) { Text("Cancel Task") }
     val selected = action ?: return
     val dismiss = { action = null }
     if (selected == TaskAction.REVISE) {
@@ -316,17 +316,17 @@ internal fun AccountTaskBrowser(
             creating = false
             activeCommands = null
             listView = TaskListView.Failed(when (failure.code) {
-                "NOT_FOUND" -> "当前账号中找不到这项任务。"
-                "CONFLICT" -> "整理要求或任务状态已改变，请刷新后再操作。"
-                "DEVICE_LOCKED" -> "请先解锁设备，再刷新任务。"
-                else -> "设备未能返回任务，请刷新重试。"
+                "NOT_FOUND" -> "Task not found in this account."
+                "CONFLICT" -> "Instructions or task status changed. Refresh and try again."
+                "DEVICE_LOCKED" -> "Unlock the device first, then refresh tasks."
+                else -> "Device did not return tasks. Refresh and retry."
             })
         } catch (_: Exception) {
             searchDraft.clearText()
             query = ""
             creating = false
             activeCommands = null
-            listView = TaskListView.Failed("等待设备。请确认设备在线并已登录后刷新。")
+            listView = TaskListView.Failed("Waiting for device. Confirm it is online and signed in, then refresh.")
         }
     }
 
@@ -368,14 +368,14 @@ internal fun AccountTaskBrowser(
             throw cancelled
         } catch (failure: ProtocolFailure) {
             detailView = TaskDetailView.Failed(when (failure.code) {
-                "NOT_FOUND" -> "当前账号中找不到这项任务。"
-                "CONFLICT" -> "整理要求或任务状态已改变，请刷新后再操作。"
-                "DEVICE_LOCKED" -> "请先解锁设备，再刷新任务。"
-                else -> "设备未能返回任务，请刷新重试。"
+                "NOT_FOUND" -> "Task not found in this account."
+                "CONFLICT" -> "Instructions or task status changed. Refresh and try again."
+                "DEVICE_LOCKED" -> "Unlock the device first, then refresh tasks."
+                else -> "Device did not return task details. Refresh and retry."
             })
         } catch (_: Exception) {
-            detailView = TaskDetailView.Failed(if (submission == null) "等待设备。请确认设备在线并已登录后刷新。"
-                else "未能核对设备上的任务状态。请刷新查看结果。")
+            detailView = TaskDetailView.Failed(if (submission == null) "Waiting for device. Confirm it is online and signed in, then refresh."
+                else "Could not verify task status on the device. Refresh to check the result.")
         }
     }
 
@@ -408,20 +408,20 @@ internal fun AccountTaskBrowser(
                     is TaskListView.Reviews -> lv.items.size.toString()
                     else -> "—"
                 }
-                val heroTitle = if (reviewsOnly) "待复查任务" else "整理任务"
+                val heroTitle = if (reviewsOnly) "Due Reviews" else "Tasks"
                 val heroSupporting = when (val lv = listView) {
                     is TaskListView.Reviews -> {
                         val dueCount = lv.items.count { reviewDue(it.due) }
-                        "当前页有 $dueCount 项已到复查时间；打开可设置时间或审阅草稿。"
+                        "$dueCount due on this page; open a task to reschedule or review its draft."
                     }
-                    else -> "勾选已保存的加密笔记，整理草稿并设置复查提醒。"
+                    else -> "Select saved encrypted notes to generate a draft and set review reminders."
                 }
                 NorvelHeroCard(
                     title = heroTitle,
                     metricValue = heroCount,
-                    metricUnit = if (heroCount == "—") null else "项",
+                    metricUnit = if (heroCount == "—") null else "items",
                     supporting = heroSupporting,
-                    actionLabel = "从笔记创建整理任务",
+                    actionLabel = "Create Task from Notes",
                     actionEnabled = commands != null,
                     onAction = { creating = true },
                 )
@@ -440,7 +440,7 @@ internal fun AccountTaskBrowser(
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(row.instruction, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             Text(
-                                                (if (reviewDue(row.due)) "已到期 · " else "待复查 · ") + reviewTime(row.due),
+                                                (if (reviewDue(row.due)) "Due · " else "Review · ") + reviewTime(row.due),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = if (reviewDue(row.due)) MaterialTheme.colorScheme.error
                                                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -476,18 +476,18 @@ internal fun AccountTaskBrowser(
                     is TaskListView.Failed -> NorvelStatusBanner(
                         current.message,
                         isError = true,
-                        actionLabel = "刷新",
+                        actionLabel = "Refresh",
                         onAction = refreshAll,
                     )
                     is TaskListView.Reviews -> {
                         if (reviewCursor != null) {
                             TextButton(onClick = { reviewPages.removeLastOrNull() }, colors = RianDefaults.textButtonColors()) {
-                                Text("上一页复查")
+                                Text("Previous Reviews")
                             }
                         }
                         if (current.items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (reviewCursor == null) "此账号没有待复查的任务。" else "本页已没有待复查的任务。",
+                                if (reviewCursor == null) "No tasks pending review in this account." else "No more tasks on this review page.",
                                 isError = false,
                             )
                         } else {
@@ -504,7 +504,7 @@ internal fun AccountTaskBrowser(
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             Text(row.instruction, maxLines = 2, overflow = TextOverflow.Ellipsis)
                                             Text(
-                                                (if (reviewDue(row.due)) "已到期 · " else "待复查 · ") + reviewTime(row.due),
+                                                (if (reviewDue(row.due)) "Due · " else "Review · ") + reviewTime(row.due),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = if (reviewDue(row.due)) MaterialTheme.colorScheme.error
                                                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -519,19 +519,19 @@ internal fun AccountTaskBrowser(
                                 onClick = { if (reviewPages.lastOrNull() != next) reviewPages.add(next) },
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("下一页复查") }
+                            ) { Text("Next Reviews") }
                         }
                     }
                     is TaskListView.Page -> {
                         if (taskPages.size > 1) {
                             TextButton(onClick = { taskPages.clear() }, colors = RianDefaults.textButtonColors()) {
-                                Text("返回任务首页")
+                                Text("Back to Task Home")
                             }
                         }
                         if (current.supportsSearch) {
                             TextSearchField(
                                 searchDraft, query, true,
-                                if (current.supportsIdSearch) "搜索整理要求或完整任务编号" else "搜索整理要求", "搜索任务",
+                                if (current.supportsIdSearch) "Search instructions or full task ID" else "Search instructions", "Search Tasks",
                             ) {
                                 query = it
                                 taskPages.clear()
@@ -541,9 +541,9 @@ internal fun AccountTaskBrowser(
                         if (current.items.isEmpty()) {
                             NorvelStatusBanner(
                                 when {
-                                    cursor != null -> "本页已没有整理任务"
-                                    query.isEmpty() -> "此账号还没有已归入的任务"
-                                    else -> "没有匹配的任务"
+                                    cursor != null -> "No more tasks on this page"
+                                    query.isEmpty() -> "No tasks in this account yet"
+                                    else -> "No matching tasks"
                                 },
                                 isError = false,
                             )
@@ -562,7 +562,7 @@ internal fun AccountTaskBrowser(
                                             Text(task.instruction, maxLines = 3, overflow = TextOverflow.Ellipsis)
                                             if (task.generating) {
                                                 Text(
-                                                    "读取时正在生成草稿",
+                                                    "Generating draft",
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = RianDefaults.progress,
                                                 )
@@ -584,7 +584,7 @@ internal fun AccountTaskBrowser(
                                 onClick = { if (taskPages.lastOrNull() != next) taskPages.add(next) },
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("下一页任务") }
+                            ) { Text("Next Tasks Page") }
                         }
                     }
                 }
@@ -601,7 +601,7 @@ internal fun AccountTaskBrowser(
                     is TaskDetailView.Failed -> NorvelStatusBanner(
                         current.message,
                         isError = true,
-                        actionLabel = "刷新任务",
+                        actionLabel = "Refresh Task",
                         onAction = { detailRetry++ },
                     )
                     is TaskDetailView.Detail -> {
@@ -616,20 +616,20 @@ internal fun AccountTaskBrowser(
                                 }
                                 Text(
                                     when {
-                                        current.row.state == "cancelled" -> "已取消"
-                                        current.progress == "source_changed" -> "所选来源已变化"
-                                        current.progress == "generating" -> "设备正在生成草稿"
+                                        current.row.state == "cancelled" -> "Cancelled"
+                                        current.progress == "source_changed" -> "Selected Sources Changed"
+                                        current.progress == "generating" -> "Generating Draft on Device"
                                         current.draft?.savedMemoryDeleted == true -> SAVED_MEMORY_DELETED
-                                        current.draft?.savedId != null -> "草稿已存为记忆"
-                                        current.draft != null -> "草稿待审阅"
-                                        else -> "待整理"
+                                        current.draft?.savedId != null -> "Saved as Memory"
+                                        current.draft != null -> "Draft Ready for Review"
+                                        else -> "Pending"
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (current.progress == "generating") RianDefaults.progress
                                         else MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 SelectionContainer {
-                                    Text("任务编号 ${current.row.id}", style = RianType.mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Task ID ${current.row.id}", style = RianType.mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                 }
                             }
                         }
@@ -662,7 +662,7 @@ internal fun AccountTaskBrowser(
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
                             ) {
                                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                                    Text("生成的草稿", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    Text("Generated Draft", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                                     if (commands == null) {
                                         SelectionContainer { Text(draft.content) }
                                     } else {
@@ -707,12 +707,12 @@ internal fun AccountTaskBrowser(
                                 ) {
                                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                         Text(
-                                            "[${index + 1}] 来源 ${source.id} · 版本 ${source.revision}",
+                                            "[${index + 1}] Source ${source.id} · v${source.revision}",
                                             style = RianType.mono,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                         SelectionContainer {
-                                            Text(source.content ?: source.current?.let { "来源已改为版本 $it" } ?: "来源已删除")
+                                            Text(source.content ?: source.current?.let { "Source updated to v$it" } ?: "Source deleted")
                                         }
                                     }
                                 }
@@ -722,7 +722,7 @@ internal fun AccountTaskBrowser(
                             onClick = { detailRetry++ },
                             colors = RianDefaults.outlinedButtonColors(),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text("刷新任务") }
+                        ) { Text("Refresh Task") }
                     }
                 }
             }
@@ -734,7 +734,7 @@ internal fun AccountTaskBrowser(
 @Composable
 private fun ReviewAccountDraft(taskId: String, draft: GeneratedDraft, commands: AccountMemoryCommands, refresh: () -> Unit) {
     var reviewing by remember(draft.id) { mutableStateOf(false) }
-    OutlinedButton(onClick = { reviewing = true }) { Text("审阅并保存为记忆") }
+    OutlinedButton(onClick = { reviewing = true }) { Text("Review & Save as Memory") }
     if (!reviewing) return
     val scope = rememberCoroutineScope()
     val field = remember(draft.id) { TextFieldState(draft.content) }
@@ -746,10 +746,10 @@ private fun ReviewAccountDraft(taskId: String, draft: GeneratedDraft, commands: 
     AlertDialog(
         onDismissRequest = close,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("保存为设备长期记忆") },
+        title = { Text("Save as Host Memory") },
         text = {
             Column {
-                if (!needsRefresh) OutlinedTextField(state = field, enabled = submitted == null, label = { Text("最终正文") },
+                if (!needsRefresh) OutlinedTextField(state = field, enabled = submitted == null, label = { Text("Final Content") },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     inputTransformation = InputTransformation { if (length > 4096) revertAllChanges() })
                 if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -775,9 +775,9 @@ private fun ReviewAccountDraft(taskId: String, draft: GeneratedDraft, commands: 
                             throw cancelled
                         } catch (failure: ProtocolFailure) {
                             val reason = when (failure.code) {
-                                "CONFLICT" -> "此次保存与设备上的记录冲突。"
-                                "NOT_FOUND" -> "设备已找不到此次保存对应的记录。"
-                                "REQUEST_EXPIRED" -> "此次保存的回执已过期。"
+                                "CONFLICT" -> "This save conflicts with a record on the device."
+                                "NOT_FOUND" -> "The matching record was not found on the device."
+                                "REQUEST_EXPIRED" -> "The save receipt has expired."
                                 else -> null
                             }
                             if (reason != null) {
@@ -785,16 +785,16 @@ private fun ReviewAccountDraft(taskId: String, draft: GeneratedDraft, commands: 
                                 submitted = null
                                 field.clearText()
                             }
-                            error = reason ?: "未能核对保存结果，可用原请求重试。"
+                            error = reason ?: "Could not verify save result. Retry with the original request."
                         } catch (_: Exception) {
-                            error = "未收到保存回执，可用原请求重试。"
+                            error = "No save receipt received. Retry with the original request."
                         } finally {
                             sending = false
                         }
                     }
                 }
-            }) { Text(if (submitted == null) "确认写入记忆" else "核对保存结果") }
+            }) { Text(if (submitted == null) "Confirm Save Memory" else "Verify Save Result") }
         },
-        dismissButton = { TextButton(onClick = close) { Text(if (needsRefresh) "返回详情核对" else "返回详情") } },
+        dismissButton = { TextButton(onClick = close) { Text(if (needsRefresh) "Back & Verify" else "Back to Details") } },
     )
 }

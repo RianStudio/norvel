@@ -111,9 +111,9 @@ internal fun E2eeSyncDialog(
             withContext(Dispatchers.IO) { refreshLocalSnapshot() }
         }.onFailure { err ->
             notice = if (err is AccountFailure && err.status == 401) {
-                "当前账号登录状态已失效，请重新登录后使用云同步。"
+                "Your account session expired. Sign in again to use cloud sync."
             } else {
-                "无法连接账号服务获取同步状态，请检查网络后重试。"
+                "Could not reach the account service for sync status. Check your network and retry."
             }
             noticeError = true
         }
@@ -122,7 +122,7 @@ internal fun E2eeSyncDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("E2EE 加密云同步") },
+        title = { Text("E2EE Cloud Sync") },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -135,7 +135,7 @@ internal fun E2eeSyncDialog(
                     )
                 }
                 NorvelStatusBanner(
-                    "恢复口令仅在本机派生加密密钥，服务端只存储密文与版本号；遗失口令无法由服务器找回。",
+                    "Your sync passphrase derives encryption keys locally. The server stores only ciphertext and version numbers and cannot recover a lost passphrase.",
                     isError = false,
                 )
                 if (notice.isNotEmpty()) {
@@ -147,12 +147,12 @@ internal fun E2eeSyncDialog(
                     currentVault == null -> Unit
                     !currentVault.initialized -> {
                         Text(
-                            "为账号「$username」初始化端到端加密云同步库（至少 $MIN_SYNC_PASSPHRASE_CHARS 位口令）。",
+                            "Initialize an end-to-end encrypted sync vault for \"$username\" (at least $MIN_SYNC_PASSPHRASE_CHARS characters).",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         OutlinedSecureTextField(
                             state = passphraseField,
-                            label = { Text("设置同步口令") },
+                            label = { Text("Create sync passphrase") },
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -161,7 +161,7 @@ internal fun E2eeSyncDialog(
                         )
                         OutlinedSecureTextField(
                             state = confirmPassphraseField,
-                            label = { Text("确认同步口令") },
+                            label = { Text("Confirm sync passphrase") },
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -172,12 +172,12 @@ internal fun E2eeSyncDialog(
 
                     !localUnlocked -> {
                         Text(
-                            "服务端已有加密同步库（版本 v${currentVault.latestVersion}），输入同步口令在本机解锁并拉取记忆。",
+                            "An encrypted sync vault exists on the server (v${currentVault.latestVersion}). Enter your passphrase to unlock on this device and pull memories.",
                             style = MaterialTheme.typography.bodySmall,
                         )
                         OutlinedSecureTextField(
                             state = passphraseField,
-                            label = { Text("输入同步口令") },
+                            label = { Text("Enter sync passphrase") },
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -192,16 +192,16 @@ internal fun E2eeSyncDialog(
                                 Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Text("本机同步库已解锁", style = MaterialTheme.typography.titleSmall)
+                                Text("Local sync vault unlocked", style = MaterialTheme.typography.titleSmall)
                                 Text(
-                                    "本机版本 v$lastSyncedVersion · 云端版本 v${currentVault.latestVersion}",
+                                    "Local v$lastSyncedVersion · Cloud v${currentVault.latestVersion}",
                                     style = RianType.mono,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 val syncedText = if (lastSyncedAtMs > 0L) {
-                                    "最近同步：" + DateFormat.getDateTimeInstance().format(Date(lastSyncedAtMs))
+                                    "Last synced: " + DateFormat.getDateTimeInstance().format(Date(lastSyncedAtMs))
                                 } else {
-                                    "尚未完成首次全量同步"
+                                    "Initial full sync not completed yet"
                                 }
                                 Text(
                                     syncedText,
@@ -220,7 +220,7 @@ internal fun E2eeSyncDialog(
                                     localUnlocked = false
                                     passphraseField.clearText()
                                     confirmPassphraseField.clearText()
-                                    notice = "已在本机清除同步密钥缓存，服务端密文保留不变。"
+                                    notice = "Cleared cached sync key on this device. Cloud ciphertext remains untouched."
                                     noticeError = false
                                     onSyncStateChanged()
                                 },
@@ -228,7 +228,7 @@ internal fun E2eeSyncDialog(
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("锁定并清除本机缓存密钥")
+                                Text("Lock & Clear Cached Key")
                             }
                         }
                     }
@@ -238,7 +238,7 @@ internal fun E2eeSyncDialog(
         confirmButton = {
             val currentVault = status
             when {
-                currentVault == null -> TextButton(onClick = onDismiss) { Text("关闭") }
+                currentVault == null -> TextButton(onClick = onDismiss) { Text("Close") }
                 !currentVault.initialized -> {
                     val pass = passphraseField.text.toString()
                     val confirm = confirmPassphraseField.text.toString()
@@ -257,7 +257,7 @@ internal fun E2eeSyncDialog(
                                     confirmPassphraseField.clearText()
                                     status = withContext(Dispatchers.IO) { api.syncVaultStatus() }
                                     withContext(Dispatchers.IO) { refreshLocalSnapshot() }
-                                    notice = "同步库已初始化：上传 ${summary.pushedCount} 项（v${summary.latestVersion}）。"
+                                    notice = "Vault initialized: uploaded ${summary.pushedCount} items (v${summary.latestVersion})."
                                     noticeError = false
                                     onSyncStateChanged()
                                 }.onFailure { err ->
@@ -269,7 +269,7 @@ internal fun E2eeSyncDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                        Text("初始化并同步")
+                        Text("Initialize & Sync")
                     }
                 }
 
@@ -289,7 +289,7 @@ internal fun E2eeSyncDialog(
                                     passphraseField.clearText()
                                     status = withContext(Dispatchers.IO) { api.syncVaultStatus() }
                                     withContext(Dispatchers.IO) { refreshLocalSnapshot() }
-                                    notice = "已解锁并同步：拉取 ${summary.pulledCount} 项，上传 ${summary.pushedCount} 项（v${summary.latestVersion}）。"
+                                    notice = "Unlocked and synced: pulled ${summary.pulledCount}, uploaded ${summary.pushedCount} (v${summary.latestVersion})."
                                     noticeError = false
                                     onSyncStateChanged()
                                 }.onFailure { err ->
@@ -301,7 +301,7 @@ internal fun E2eeSyncDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                        Text("解锁并同步")
+                        Text("Unlock & Sync")
                     }
                 }
 
@@ -317,7 +317,7 @@ internal fun E2eeSyncDialog(
                                 }.onSuccess { summary ->
                                     status = withContext(Dispatchers.IO) { api.syncVaultStatus() }
                                     withContext(Dispatchers.IO) { refreshLocalSnapshot() }
-                                    notice = "同步完成：拉取 ${summary.pulledCount} 项，上传 ${summary.pushedCount} 项，冲突处理 ${summary.conflictCount} 项（v${summary.latestVersion}）。"
+                                    notice = "Sync complete: pulled ${summary.pulledCount}, uploaded ${summary.pushedCount}, resolved ${summary.conflictCount} conflicts (v${summary.latestVersion})."
                                     noticeError = false
                                     onSyncStateChanged()
                                 }.onFailure { err ->
@@ -329,7 +329,7 @@ internal fun E2eeSyncDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                        Text("立即同步")
+                        Text("Sync Now")
                     }
                 }
             }
@@ -340,7 +340,7 @@ internal fun E2eeSyncDialog(
                 enabled = !busy,
                 colors = RianDefaults.textButtonColors(),
             ) {
-                Text("关闭")
+                Text("Close")
             }
         },
     )
@@ -348,17 +348,17 @@ internal fun E2eeSyncDialog(
 
 private fun formatSyncError(err: Throwable): String = when (err) {
     is SyncFailure -> when (err.issue) {
-        SyncIssue.PASSPHRASE_TOO_SHORT -> "同步口令至少需要 $MIN_SYNC_PASSPHRASE_CHARS 个字符。"
-        SyncIssue.WRONG_PASSPHRASE -> "同步口令不正确，未修改本机任何记忆。"
-        SyncIssue.VAULT_NOT_INITIALIZED -> "服务端同步库尚未初始化。"
-        SyncIssue.VAULT_LOCKED_ON_DEVICE -> "本机同步密钥已锁定，请重新输入口令解锁。"
-        SyncIssue.UNSUPPORTED_VAULT_FORMAT -> "云端同步库格式不受当前版本支持。"
+        SyncIssue.PASSPHRASE_TOO_SHORT -> "Sync passphrase must be at least $MIN_SYNC_PASSPHRASE_CHARS characters."
+        SyncIssue.WRONG_PASSPHRASE -> "Incorrect sync passphrase. No local memories were modified."
+        SyncIssue.VAULT_NOT_INITIALIZED -> "Cloud sync vault has not been initialized yet."
+        SyncIssue.VAULT_LOCKED_ON_DEVICE -> "Local sync key is locked. Enter your passphrase to unlock."
+        SyncIssue.UNSUPPORTED_VAULT_FORMAT -> "Cloud sync vault format is not supported by this version."
     }
 
     is AccountFailure -> when (err.errorCode) {
-        "VAULT_ALREADY_INITIALIZED" -> "云端同步库已存在，请刷新后使用原有口令解锁。"
-        else -> "同步请求失败（HTTP ${err.status}），请稍后重试。"
+        "VAULT_ALREADY_INITIALIZED" -> "Cloud sync vault already exists. Refresh and unlock with your existing passphrase."
+        else -> "Sync request failed (HTTP ${err.status}). Please try again later."
     }
 
-    else -> "同步过程中发生异常，请确认设备已解锁且网络可用。"
+    else -> "Sync failed. Ensure the device is unlocked and connected to the network."
 }

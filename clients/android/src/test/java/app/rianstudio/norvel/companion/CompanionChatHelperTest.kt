@@ -26,23 +26,23 @@ class CompanionChatHelperTest {
         assertTrue(companionDraftTooLong(overAscii))
         assertFalse(validCompanionDraft(overAscii))
 
-        val exactChinese = "测".repeat(682) + "ab"
+        val exactChinese = "\u6d4b".repeat(682) + "ab"
         assertFalse(companionDraftTooLong(" $exactChinese "))
         assertTrue(validCompanionDraft(" $exactChinese "))
 
-        val overChinese = "测".repeat(683)
+        val overChinese = "\u6d4b".repeat(683)
         assertTrue(companionDraftTooLong(overChinese))
         assertFalse(validCompanionDraft(overChinese))
     }
 
     @Test
     fun monotonicProgressRejectsTruncatedOrDivergedUpdates() {
-        assertTrue(isMonotonicProgress("", "第一段。"))
-        assertTrue(isMonotonicProgress("第一段。", "第一段。"))
-        assertTrue(isMonotonicProgress("第一段。", "第一段。第二段。"))
-        assertFalse(isMonotonicProgress("第一段。", ""))
-        assertFalse(isMonotonicProgress("第一段。", "第一"))
-        assertFalse(isMonotonicProgress("第一段。", "别的回复。"))
+        assertTrue(isMonotonicProgress("", "First sentence."))
+        assertTrue(isMonotonicProgress("First sentence.", "First sentence."))
+        assertTrue(isMonotonicProgress("First sentence.", "First sentence. Second sentence."))
+        assertFalse(isMonotonicProgress("First sentence.", ""))
+        assertFalse(isMonotonicProgress("First sentence.", "First"))
+        assertFalse(isMonotonicProgress("First sentence.", "Other reply."))
     }
 
     @Test
@@ -51,11 +51,11 @@ class CompanionChatHelperTest {
         assertTrue(validCompanionSummary(""))
         assertTrue(validCompanionSummary("   \n\t "))
 
-        val exactSummary = "测".repeat(1365) + "a"
+        val exactSummary = "\u6d4b".repeat(1365) + "a"
         assertFalse(companionSummaryTooLong("  $exactSummary  "))
         assertTrue(validCompanionSummary("  $exactSummary  "))
 
-        val overChinese = "测".repeat(1366)
+        val overChinese = "\u6d4b".repeat(1366)
         assertTrue(companionSummaryTooLong(overChinese))
         assertFalse(validCompanionSummary(overChinese))
 
@@ -68,7 +68,7 @@ class CompanionChatHelperTest {
 
     @Test
     fun dialogueJsonRoundTripsSummaryAndDefaultsLegacyOmittedField() {
-        val full = Dialogue(7L, listOf(Exchange("1", "问", "答")), enabled = false, summary = "共同经历原文")
+        val full = Dialogue(7L, listOf(Exchange("1", "Q", "A")), enabled = false, summary = "Shared memory raw text")
         assertEquals(full, full.toJson().dialogue())
 
         val legacy = JsonObject().apply {
@@ -150,11 +150,11 @@ class CompanionChatHelperTest {
                 assertTrue("$action / $code should differ from generic fallback", mapped != fallback)
             }
         }
-        assertEquals("本轮未收到完整回答。已重新核对宿主会话。", companionFailureMessage(null, CompanionAction.SEND))
-        assertEquals("概述未保存，已同步宿主最新状态。请核对后重试。", companionFailureMessage(null, CompanionAction.UPDATE_SUMMARY))
-        assertEquals("未收到压缩结果，已同步宿主最新状态。请核对后决定是否重试。", companionFailureMessage(null, CompanionAction.COMPRESS))
-        assertEquals("保存未收到明确回执，请点重试保存以核对，避免重复写入。", companionFailureMessage(null, CompanionAction.SAVE_MEMORY))
-        assertEquals("无法读取这段对话。请确认宿主在线、已解锁，再点刷新。", companionFailureMessage(null, CompanionAction.READ))
+        assertEquals("Did not receive a complete reply. Host conversation has been synced.", companionFailureMessage(null, CompanionAction.SEND))
+        assertEquals("Summary was not saved. Latest host state synced; review and retry.", companionFailureMessage(null, CompanionAction.UPDATE_SUMMARY))
+        assertEquals("No compression result received. Latest host state synced; check before retrying.", companionFailureMessage(null, CompanionAction.COMPRESS))
+        assertEquals("No save confirmation received. Tap Retry Save to verify without duplicating.", companionFailureMessage(null, CompanionAction.SAVE_MEMORY))
+        assertEquals("Unable to read this conversation. Ensure the host is online and unlocked, then tap Refresh.", companionFailureMessage(null, CompanionAction.READ))
     }
 
     @Test
@@ -163,28 +163,28 @@ class CompanionChatHelperTest {
             compressionCommittedDuringReconnect(
                 beforeRevision = 4L,
                 beforeRecentCount = 2,
-                after = Dialogue(6L, emptyList(), true, "已合并概述"),
+                after = Dialogue(6L, emptyList(), true, "Merged summary"),
             ),
         )
         assertFalse(
             compressionCommittedDuringReconnect(
                 beforeRevision = 4L,
                 beforeRecentCount = 0,
-                after = Dialogue(6L, emptyList(), true, "已合并概述"),
+                after = Dialogue(6L, emptyList(), true, "Merged summary"),
             ),
         )
         assertFalse(
             compressionCommittedDuringReconnect(
                 beforeRevision = 4L,
                 beforeRecentCount = 2,
-                after = Dialogue(5L, emptyList(), true, "已合并概述"),
+                after = Dialogue(5L, emptyList(), true, "Merged summary"),
             ),
         )
         assertFalse(
             compressionCommittedDuringReconnect(
                 beforeRevision = 4L,
                 beforeRecentCount = 2,
-                after = Dialogue(6L, listOf(Exchange("1", "q", "a")), true, "已合并概述"),
+                after = Dialogue(6L, listOf(Exchange("1", "q", "a")), true, "Merged summary"),
             ),
         )
         assertFalse(
@@ -200,19 +200,19 @@ class CompanionChatHelperTest {
     fun dialogueJsonRoundTripsProviderLabelAndUsageAndRejectsMalformedFields() {
         val full = Dialogue(
             revision = 9L,
-            recent = listOf(Exchange("1", "问", "答")),
+            recent = listOf(Exchange("1", "Q", "A")),
             enabled = true,
-            summary = "共同经历",
-            providerLabel = "Google AI Studio（gemini-3.8-flash）",
+            summary = "Shared memory",
+            providerLabel = "Google AI Studio (gemini-3.8-flash)",
             lastUsage = DialogueUsage(139, 37, 12),
         )
         assertEquals(full, full.toJson().dialogue())
         assertEquals(
-            "本次模型用量 · 输入 139（其中缓存命中 12）、输出 37 token",
+            "Usage · Input 139 (12 cached), Output 37 tokens",
             full.lastUsage!!.displayText(),
         )
         assertEquals(
-            "本次模型用量 · 输入 80、输出 15 token",
+            "Usage · Input 80, Output 15 tokens",
             DialogueUsage(80, 15, null).displayText(),
         )
 
@@ -262,11 +262,11 @@ class CompanionChatHelperTest {
         assertFalse(validCompanionNote("   \n\t "))
         assertFalse(companionNoteTooLong("   "))
 
-        val exactChinese = "测".repeat(1365) + "a"
+        val exactChinese = "\u6d4b".repeat(1365) + "a"
         assertFalse(companionNoteTooLong("  $exactChinese  "))
         assertTrue(validCompanionNote("  $exactChinese  "))
 
-        val overChinese = "测".repeat(1366)
+        val overChinese = "\u6d4b".repeat(1366)
         assertTrue(companionNoteTooLong(overChinese))
         assertFalse(validCompanionNote(overChinese))
 
@@ -286,8 +286,8 @@ class CompanionChatHelperTest {
         assertTrue(CompanionSpeechState(turnId = "t1", phase = CompanionSpeechPhase.PREPARING).active)
         assertTrue(CompanionSpeechState(turnId = "t1", phase = CompanionSpeechPhase.READING).active)
 
-        val chunks = speechChunks("价格12.50元。还有灯泡！", limit = 16)
-        assertEquals(listOf("价格12.50元。", "还有灯泡！"), chunks)
+        val chunks = speechChunks("Price is $12.50. Need a lamp!", limit = 20)
+        assertEquals(listOf("Price is $12.50. ", "Need a lamp!"), chunks)
 
         var generation = 1L
         val queued = mutableListOf<Triple<String, Boolean, String>>()
@@ -308,11 +308,11 @@ class CompanionChatHelperTest {
                 }
             },
         )
-        assertEquals(chunks, runner.submit("价格12.50元。还有灯泡！", 16))
+        assertEquals(chunks, runner.submit("Price is $12.50. Need a lamp!", 20))
         assertEquals(
             listOf(
-                Triple("价格12.50元。", true, "1-0"),
-                Triple("还有灯泡！", false, "1-1"),
+                Triple("Price is $12.50. ", true, "1-0"),
+                Triple("Need a lamp!", false, "1-1"),
             ),
             queued,
         )
@@ -325,14 +325,14 @@ class CompanionChatHelperTest {
 
     @Test
     fun modelSwitchedNoticeEmitsOnlyWhenProviderChangesBetweenConfiguredModels() {
-        assertNull(modelSwitchedNotice(null, "Google AI Studio（gemini-3.8-flash）"))
-        assertNull(modelSwitchedNotice("   ", "Google AI Studio（gemini-3.8-flash）"))
-        assertNull(modelSwitchedNotice("DeepSeek（deepseek-flash）", null))
-        assertNull(modelSwitchedNotice("DeepSeek（deepseek-flash）", "  "))
-        assertNull(modelSwitchedNotice("DeepSeek（deepseek-flash）", "DeepSeek（deepseek-flash）"))
+        assertNull(modelSwitchedNotice(null, "Google AI Studio (gemini-3.8-flash)"))
+        assertNull(modelSwitchedNotice("   ", "Google AI Studio (gemini-3.8-flash)"))
+        assertNull(modelSwitchedNotice("DeepSeek (deepseek-flash)", null))
+        assertNull(modelSwitchedNotice("DeepSeek (deepseek-flash)", "  "))
+        assertNull(modelSwitchedNotice("DeepSeek (deepseek-flash)", "DeepSeek (deepseek-flash)"))
         assertEquals(
-            "已切换至 Google AI Studio（gemini-3.8-flash），继续同一段对话并继承全部记忆。",
-            modelSwitchedNotice("DeepSeek（deepseek-flash）", "Google AI Studio（gemini-3.8-flash）"),
+            "Switched to Google AI Studio (gemini-3.8-flash). Continuing the same conversation with all memories preserved.",
+            modelSwitchedNotice("DeepSeek (deepseek-flash)", "Google AI Studio (gemini-3.8-flash)"),
         )
     }
 
@@ -340,7 +340,7 @@ class CompanionChatHelperTest {
     fun exchangeJsonRoundTripsOptionalTimestampAndRejectsInvalidValues() {
         val withAt = Dialogue(
             revision = 3L,
-            recent = listOf(Exchange("t1", "早安", "早上好。", at = 1_764_030_600_000L)),
+            recent = listOf(Exchange("t1", "Good morning", "Morning!", at = 1_764_030_600_000L)),
             enabled = true,
         )
         assertEquals(withAt, withAt.toJson().dialogue())
@@ -374,11 +374,40 @@ class CompanionChatHelperTest {
         assertTrue(empty.isEmpty())
         assertEquals("", empty.toMarkdown())
 
-        val legacy = parseCompanionProfile("原定周五回信，后来改为下周一。")
+        val legacy = parseCompanionProfile("Originally set for Friday, moved to next Monday.")
         assertFalse(legacy.structured)
-        assertEquals("原定周五回信，后来改为下周一。", legacy.toMarkdown())
+        assertEquals("Originally set for Friday, moved to next Monday.", legacy.toMarkdown())
 
         val structuredInput = """
+            ## About You
+            Prefers unsweetened Americano and quiet window seats.
+
+            ## Rapport
+            Call me Alex; keep replies concise and direct.
+
+            ## Shared Episodes & Emotions
+            Nov 24 evening walk to unwind.
+
+            ## Current Commitments
+            2026-11-30 morning reply to Jordan's email.
+
+            ## Custom Notes
+            Buy coffee beans this weekend.
+        """.trimIndent()
+        val parsed = parseCompanionProfile(structuredInput)
+        assertTrue(parsed.structured)
+        assertEquals("Prefers unsweetened Americano and quiet window seats.", parsed.aboutYou)
+        assertEquals("Call me Alex; keep replies concise and direct.", parsed.rapport)
+        assertEquals("Nov 24 evening walk to unwind.", parsed.experiences)
+        assertEquals("2026-11-30 morning reply to Jordan's email.", parsed.commitments)
+        assertEquals("## Custom Notes\nBuy coffee beans this weekend.", parsed.extra)
+        assertEquals(structuredInput, parsed.toMarkdown())
+
+        val partial = parseCompanionProfile("## About You\nEarly to bed, early to rise").copy(commitments = "Buy bulbs before Friday")
+        assertEquals("## About You\nEarly to bed, early to rise\n\n## Current Commitments\nBuy bulbs before Friday", partial.toMarkdown())
+
+        // Backward-compatibility: legacy Chinese archive headings still parse cleanly into canonical buckets.
+        val legacyChineseInput = """
             ## 关于你
             喜欢无糖美式，偏爱靠窗安静座位。
 
@@ -390,21 +419,15 @@ class CompanionChatHelperTest {
 
             ## 当前约定与未决事项
             2026-11-30 上午回复青梧邮件。
-
-            ## 自定义补充
-            周末买咖啡豆。
         """.trimIndent()
-        val parsed = parseCompanionProfile(structuredInput)
-        assertTrue(parsed.structured)
-        assertEquals("喜欢无糖美式，偏爱靠窗安静座位。", parsed.aboutYou)
-        assertEquals("叫我小宇，回答简明直接。", parsed.rapport)
-        assertEquals("11 月 24 日散步放松。", parsed.experiences)
-        assertEquals("2026-11-30 上午回复青梧邮件。", parsed.commitments)
-        assertEquals("## 自定义补充\n周末买咖啡豆。", parsed.extra)
-        assertEquals(structuredInput, parsed.toMarkdown())
-
-        val partial = parseCompanionProfile("## 关于你\n早睡早起").copy(commitments = "周五前买灯泡")
-        assertEquals("## 关于你\n早睡早起\n\n## 当前约定与未决事项\n周五前买灯泡", partial.toMarkdown())
+        val parsedLegacy = parseCompanionProfile(legacyChineseInput)
+        assertTrue(parsedLegacy.structured)
+        assertEquals("喜欢无糖美式，偏爱靠窗安静座位。", parsedLegacy.aboutYou)
+        assertEquals("叫我小宇，回答简明直接。", parsedLegacy.rapport)
+        assertEquals("11 月 24 日散步放松。", parsedLegacy.experiences)
+        assertEquals("2026-11-30 上午回复青梧邮件。", parsedLegacy.commitments)
+        assertTrue(parsedLegacy.toMarkdown().contains("## About You"))
+        assertTrue(parsedLegacy.toMarkdown().contains("## Current Commitments"))
 
         val zone = java.time.ZoneId.of("Asia/Shanghai")
         val now = java.time.ZonedDateTime.of(2026, 11, 25, 15, 20, 0, 0, zone).toInstant().toEpochMilli()
@@ -415,12 +438,12 @@ class CompanionChatHelperTest {
 
         assertNull(formatExchangeTime(null, now, zone))
         assertNull(formatExchangeTime(-1L, now, zone))
-        assertEquals("今天 08:05", formatExchangeTime(sameDay, now, zone))
-        assertEquals("昨天 21:30", formatExchangeTime(yesterday, now, zone))
+        assertEquals("Today 08:05", formatExchangeTime(sameDay, now, zone))
+        assertEquals("Yesterday 21:30", formatExchangeTime(yesterday, now, zone))
         assertEquals("10-03 09:15", formatExchangeTime(sameYear, now, zone))
         assertEquals("2025-12-31 23:59", formatExchangeTime(lastYear, now, zone))
 
-        assertEquals(21, companionRecentBytes(listOf(Exchange("1", "你好", "世界，再见"))))
+        assertEquals(11, companionRecentBytes(listOf(Exchange("1", "Hello", "World!"))))
         assertEquals("512 B", formatKiB(512))
         assertEquals("1.5 KiB", formatKiB(1536))
     }
@@ -442,10 +465,10 @@ class CompanionChatHelperTest {
         ).asJsonObject.dialogue()
         assertFalse(legacyJson.supportsReferences)
 
-        val d1 = CompanionReferenceDetail("id-1", 1, "筒灯单价 25 元", "device")
-        val d2 = CompanionReferenceDetail("id-2", 2, "吸顶灯预算 800 元", "client")
-        val d3 = CompanionReferenceDetail("id-3", 1, "玄关感应灯 90 元", "device")
-        val d4 = CompanionReferenceDetail("id-4", 1, "阳台灯 120 元", "device")
+        val d1 = CompanionReferenceDetail("id-1", 1, "Downlight $25 each", "device")
+        val d2 = CompanionReferenceDetail("id-2", 2, "Ceiling lamp budget $800", "client")
+        val d3 = CompanionReferenceDetail("id-3", 1, "Entry sensor light $90", "device")
+        val d4 = CompanionReferenceDetail("id-4", 1, "Balcony light $120", "device")
         assertTrue(validCompanionReferences(emptyList()))
         assertTrue(validCompanionReferences(listOf(d1, d2, d3)))
         assertFalse(validCompanionReferences(listOf(d1, d2, d3, d4)))
@@ -457,7 +480,7 @@ class CompanionChatHelperTest {
         assertFalse(validCompanionReferences(listOf(large)))
         assertEquals(MAX_COMPANION_REFERENCE_BYTES + 1, companionReferenceBytes(listOf(large)))
 
-        assertTrue(companionFailureMessage("REFERENCE_STALE", CompanionAction.SEND).contains("修改或删除"))
+        assertTrue(companionFailureMessage("REFERENCE_STALE", CompanionAction.SEND).contains("modified or deleted"))
         assertTrue(companionFailureMessage("REFERENCE_TOO_LARGE", CompanionAction.SEND).contains("6,144"))
     }
 
@@ -480,16 +503,16 @@ class CompanionChatHelperTest {
         ).asJsonObject.dialogue()
         assertEquals(0, negativeDue.dueReviewCount)
 
-        assertEquals("5 秒", formatRetryWaitSeconds(5))
-        assertEquals("1 分钟", formatRetryWaitSeconds(60))
-        assertEquals("1 分 30 秒", formatRetryWaitSeconds(90))
-        assertEquals("2 分 5 秒", formatRetryWaitSeconds(125))
+        assertEquals("5 s", formatRetryWaitSeconds(5))
+        assertEquals("1 min", formatRetryWaitSeconds(60))
+        assertEquals("1 min 30 s", formatRetryWaitSeconds(90))
+        assertEquals("2 min 5 s", formatRetryWaitSeconds(125))
         assertEquals(
-            "云端模型请求过于频繁，建议约 45 秒后再试。",
+            "Cloud model rate limit reached. Try again in about 45 s.",
             companionFailureMessage("MODEL_RATE_LIMIT", CompanionAction.SEND, 45),
         )
         assertEquals(
-            "云端模型当前推理资源不足，建议约 2 分钟后再试。",
+            "Cloud model has insufficient capacity right now. Try again in about 2 min.",
             companionFailureMessage("MODEL_INSUFFICIENT_RESOURCES", CompanionAction.COMPRESS, 120),
         )
 
@@ -513,11 +536,11 @@ class CompanionChatHelperTest {
         assertFalse(validCompanionTaskInstruction("   \n\t "))
         assertFalse(companionTaskInstructionTooLong("   "))
 
-        val exactChinese = "测".repeat(1365) + "a"
+        val exactChinese = "\u6d4b".repeat(1365) + "a"
         assertFalse(companionTaskInstructionTooLong("  $exactChinese  "))
         assertTrue(validCompanionTaskInstruction("  $exactChinese  "))
 
-        val overChinese = "测".repeat(1366)
+        val overChinese = "\u6d4b".repeat(1366)
         assertTrue(companionTaskInstructionTooLong(overChinese))
         assertFalse(validCompanionTaskInstruction(overChinese))
 
@@ -528,10 +551,10 @@ class CompanionChatHelperTest {
         assertFalse(validCompanionTaskInstruction("\uD800"))
 
         assertEquals("", defaultCompanionTaskInstruction("  \n  "))
-        assertEquals("整理：周五前确认交期 邮件草稿", defaultCompanionTaskInstruction("\n  周五前确认交期   邮件草稿  \n第二行详情"))
-        val longLine = "一".repeat(55)
+        assertEquals("Organize: Confirm delivery date email draft", defaultCompanionTaskInstruction("\n  Confirm delivery date   email draft  \nSecond line details"))
+        val longLine = "w".repeat(55)
         val defaulted = defaultCompanionTaskInstruction(longLine)
-        assertEquals("整理：" + "一".repeat(48) + "…", defaulted)
+        assertEquals("Organize: " + "w".repeat(48) + "…", defaulted)
 
         assertEquals(
             "2026-11-25 18:30 (UTC+08:00)",
@@ -542,15 +565,15 @@ class CompanionChatHelperTest {
             formatCompanionReminderAt(1795602600_000L, java.time.ZoneOffset.UTC),
         )
 
-        assertTrue(companionFailureMessage("NOT_FOUND", CompanionAction.CREATE_TASK).contains("来源笔记"))
-        assertTrue(companionFailureMessage("CONFLICT", CompanionAction.CREATE_TASK).contains("变更"))
+        assertTrue(companionFailureMessage("NOT_FOUND", CompanionAction.CREATE_TASK).contains("Source note"))
+        assertTrue(companionFailureMessage("CONFLICT", CompanionAction.CREATE_TASK).contains("changed"))
         assertTrue(companionFailureMessage("INVALID_REQUEST", CompanionAction.CREATE_TASK).contains("4,096"))
-        assertTrue(companionFailureMessage(null, CompanionAction.CREATE_TASK).contains("避免重复创建"))
+        assertTrue(companionFailureMessage(null, CompanionAction.CREATE_TASK).contains("same ID"))
 
-        assertTrue(companionFailureMessage("NOT_FOUND", CompanionAction.SET_REMINDER).contains("整理任务"))
-        assertTrue(companionFailureMessage("CONFLICT", CompanionAction.SET_REMINDER).contains("复查时间"))
-        assertTrue(companionFailureMessage("INVALID_REQUEST", CompanionAction.SET_REMINDER).contains("复查时间无效"))
-        assertTrue(companionFailureMessage(null, CompanionAction.SET_REMINDER).contains("整理任务已保留"))
+        assertTrue(companionFailureMessage("NOT_FOUND", CompanionAction.SET_REMINDER).contains("Tasks"))
+        assertTrue(companionFailureMessage("CONFLICT", CompanionAction.SET_REMINDER).contains("Review time"))
+        assertTrue(companionFailureMessage("INVALID_REQUEST", CompanionAction.SET_REMINDER).contains("Invalid review time"))
+        assertTrue(companionFailureMessage(null, CompanionAction.SET_REMINDER).contains("task was kept"))
 
         val withTz = Dialogue(
             revision = 4L,
@@ -573,7 +596,7 @@ class CompanionChatHelperTest {
             companionFailureMessage("MODEL_IMAGE_UNSUPPORTED", CompanionAction.SEND).contains("Google AI Studio"),
         )
         assertTrue(
-            companionFailureMessage("IMAGE_TOO_LARGE", CompanionAction.SEND).contains("超出传输上限"),
+            companionFailureMessage("IMAGE_TOO_LARGE", CompanionAction.SEND).contains("exceeds the transfer limit"),
         )
     }
 }

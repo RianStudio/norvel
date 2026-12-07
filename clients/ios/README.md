@@ -1,14 +1,14 @@
 # Norvel for iOS
 
-iOS 18 及以上。原生入口使用 Norvel 账号登录，展示该账号的设备、在线状态及最近联系时间。点选设备可查看编号并刷新状态。退出或应用失去前台时清理本次会话。
+iOS 18 and later. The native entry point signs in with a Norvel account and lists the account's devices, online status, and last contact time. Select a device to inspect its ID and refresh status. Signing out or losing foreground clears the current session.
 
-设备在线时可在详情页请求设备确认，详情页会自动显示设备的响应时间或超时结果。
+When a device is online, request device confirmation from the detail screen; the detail view automatically displays the device's response latency or timeout result.
 
-在在线设备详情中打开「查看设备记忆」，可以浏览正文和版本、新增及确认删除。若设备已提交却未收到回执，点「使用原请求确认」。失去前台后仅保留按设备区分的待核对标记。
+From an online device's detail page, open "View Device Memories" to browse content and revisions, create entries, and confirm deletions. If the device committed a mutation without returning a receipt, tap "Confirm with Original Request". After leaving the foreground, only a per-device verification-needed marker is retained.
 
-## 构建
+## Building
 
-在 Xcode 打开 `clients/ios/Norvel.xcodeproj`，选择 `Norvel` 方案和 iPhone 模拟器。也可以在仓库根目录运行。
+Open `clients/ios/Norvel.xcodeproj` in Xcode and choose the `Norvel` scheme and an iPhone Simulator, or run from the repository root:
 
 ```sh
 xcodebuild -project clients/ios/Norvel.xcodeproj -scheme Norvel \
@@ -16,19 +16,19 @@ xcodebuild -project clients/ios/Norvel.xcodeproj -scheme Norvel \
   -destination 'generic/platform=iOS Simulator' build
 ```
 
-将示例地址换成实际账号服务的 HTTPS 源，构建会将地址写入 Info.plist。首次构建会下载锁定的 Swift Packages。模拟器使用 Xcode 的开发构建，实体 iPhone 需要相应的开发签名。
+Replace the example origin with your actual account service HTTPS origin; the build writes it into `Info.plist`. First build downloads locked Swift Packages. Simulators use Xcode development builds; physical iPhones require appropriate development signing.
 
-## 历史局域网开发验收
+## Historical LAN Dev Verification
 
-Swift 编译条件 `NORVEL_LEGACY_WORKSPACE` 供原有工作区回归使用。
+Use Swift compilation condition `NORVEL_LEGACY_WORKSPACE` for legacy workspace regression testing.
 
-1. 在 Android 开启局域网配对，取得设备显示的 HTTPS 地址、公开叶证书及 SHA-256 指纹。
-2. 在 iOS 输入地址，从系统「文件」选取公开证书，核对指纹并勾选确认。输入一次性配对码。
-3. 配对时核对两端的六位数字，由设备所有者批准。iOS 首次连接实体设备时会询问本地网络权限。
-4. 设备授予记忆读取权限后，可分页浏览设备存储的记忆。应用进入后台、设备撤销授权或连接断开时，客户端会清除当前会话和记忆。
-5. 获准写入时，填写正文并点击「保存到设备」。获准删除时，打开记录详情，核对正文后确认删除。界面收到设备回执后会显示结果。
-6. 回执未到达时，可在原会话手动重试。退出原会话之后，在原 Android 设备上核对结果，再于 iOS 确认已核对。
+1. Enable LAN pairing on Android and obtain the displayed HTTPS origin, public leaf certificate, and SHA-256 fingerprint.
+2. On iOS, enter the origin, select the public certificate via the system Files picker, verify the fingerprint and check confirmation, and enter the one-time pairing code.
+3. Verify the 6-digit code on both sides and have the device owner approve access. iOS prompts for Local Network permission on first connection to a physical device.
+4. Once the device grants `memory:read`, page through device-stored memories. Backgrounding the app, device revocation, or disconnection clears the current session and memories.
+5. When write access is granted, enter text and tap "Save to Device". When delete access is granted, open a record's details, inspect its content, and confirm deletion. The UI updates upon receiving the device receipt.
+6. If a receipt does not arrive, retry manually within the same session. After leaving the session, inspect the result on the original Android device before confirming resolution on iOS.
 
-连接失败时，界面会区分设备不可达、证书校验失败和原因未明的 TLS 失败。 [连接失败验收](../../docs/verification/P2-18.md)
+On connection failure, the UI distinguishes unreachable device, certificate validation failure, and unspecified TLS failure. [Connection Failure Verification](../../docs/VERIFICATION.md)
 
-[P2-07 配对验收](../../docs/verification/P2-07.md) · [P2-08 写删验收](../../docs/verification/P2-08.md)
+[P2-07 Pairing Verification](../../docs/VERIFICATION.md) · [P2-08 Write/Delete Verification](../../docs/VERIFICATION.md)

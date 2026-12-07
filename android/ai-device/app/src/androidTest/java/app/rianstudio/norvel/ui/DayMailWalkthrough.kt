@@ -27,10 +27,10 @@ import app.rianstudio.norvel.storage.listLocalTasks
 import app.rianstudio.norvel.core.tasks.citationAtLineEnd
 
 class DayMailWalkthrough {
-    private val morning = "早上的决定：答复客户前先核对交期。"
-    private val bulletin = "白天的网页摘录：青梧批次预计周五下午发货，运单号待补。"
-    private val unrelated = "午饭资料：红枫餐厅有荔枝冰茶。"
-    private val instruction = "写两行给客户的回复，先说明已核对交期，再给出青梧批次的发货时间。每行末尾标注对应来源。"
+    private val morning = "Morning decision: check delivery date before replying to client."
+    private val bulletin = "Daytime web excerpt: Azure batch estimated to ship Friday afternoon, tracking number pending."
+    private val unrelated = "Lunch note: Maple Bistro has lychee iced tea."
+    private val instruction = "Write a two-line reply to the client: first confirm delivery date is checked, then give Azure batch shipping time. Cite the matching source at the end of each line."
     private val runner = InstrumentationRegistry.getInstrumentation()
     private val context = runner.targetContext
     private val ui by lazy { ForegroundControls(runner.uiAutomation) }
@@ -65,21 +65,21 @@ class DayMailWalkthrough {
     @Test fun prepareFromLauncher() {
         assumeTrue(context.packageName == "app.rianstudio.norvel.daymail")
         launch()
-        enter("打开本机工作区")
-        enter("初始化设备")
+        enter("Open Local Workspace")
+        enter("Initialize Device")
         for (note in listOf(morning, bulletin, unrelated)) {
-            ui.scrollTo("记忆内容", false)
-            fill("记忆内容", note)
-            enter("保存记忆")
+            ui.scrollTo("Memory content", false)
+            fill("Memory content", note)
+            enter("Save Memory")
             ui.scrollTo(note, true)
         }
-        enter("管理记忆")
-        enter("整理任务")
-        enter("新建整理任务")
-        fill("整理要求", instruction)
+        enter("Manage Memories")
+        enter("Tasks")
+        enter("New Task")
+        fill("Instructions", instruction)
         enter(morning)
         enter(bulletin, false)
-        enter("确认创建任务", false)
+        enter("Create Task", false)
         ui.visible(instruction)
         val task = runBlocking { store.listLocalTasks(null, 10).single() }
         val detail = runBlocking { store.localTaskDetail(task.taskId) }
@@ -90,21 +90,21 @@ class DayMailWalkthrough {
     @Test fun pasteBulletinIntoWorkspace() {
         assumeTrue(context.packageName == "app.rianstudio.norvel.daymail")
         launch()
-        enter("打开本机工作区")
-        ui.scrollTo("记忆内容", false)
-        var field: AccessibilityNodeInfo? = ui.visible("记忆内容")
+        enter("Open Local Workspace")
+        ui.scrollTo("Memory content", false)
+        var field: AccessibilityNodeInfo? = ui.visible("Memory content")
         while (field != null && !field.isEditable) field = field.parent
         val input = checkNotNull(field)
         assertTrue(input.performAction(AccessibilityNodeInfo.ACTION_FOCUS))
         val clipboard = context.getSystemService(ClipboardManager::class.java)
         assumeTrue("Preserve the device owner's clipboard", !clipboard.hasPrimaryClip())
         val label = "daymail-" + UUID.randomUUID()
-        val text = "交期更新：第二批改为下周一发货。"
+        val text = "Delivery update: second batch moved to next Monday."
         try {
             clipboard.setPrimaryClip(ClipData.newPlainText(label, text))
             assertTrue(input.performAction(AccessibilityNodeInfo.ACTION_PASTE))
             ui.visible(text)
-            enter("保存记忆")
+            enter("Save Memory")
             ui.scrollTo(text, true)
             assertEquals(text, runBlocking { store.listLocalMemories(null, 2, text).items.single().content })
             runner.sendStatus(1, Bundle().apply { putString("dayMailPaste", "verified") })
@@ -117,41 +117,41 @@ class DayMailWalkthrough {
         assumeTrue(context.packageName == "app.rianstudio.norvel.daymail" &&
             InstrumentationRegistry.getArguments().getString("liveDraft") == "yes")
         launch()
-        fill("用户名", secret("day-user"))
-        fill("密码", secret("day-password"))
-        enter("登录并登记本机")
-        enter("归入本机整理任务")
+        fill("Username", secret("day-user"))
+        fill("Password", secret("day-password"))
+        enter("Sign In & Register Device")
+        enter("Assign Local Task")
         enter(instruction)
-        enter("确认归入")
-        ui.visible("所选任务已归入当前账号")
-        enter("生成整理草稿")
+        enter("Assign")
+        ui.visible("Selected task assigned to this account")
+        enter("Generate Draft")
         fill("DeepSeek API Key", secret("day-key"))
-        enter("启用本次会话")
+        enter("Enable Session")
         enter(instruction)
-        ui.visible("草稿已保存，可在任务详情查看", 110_000)
+        ui.visible("Draft saved. View it in task details.", 110_000)
         val task = runBlocking { store.listLocalTasks(null, 10).single() }
         val detail = runBlocking { store.localTaskDetail(task.taskId) }
         val draft = checkNotNull(detail.draft)
-        val line = draft.content.lines().first { it.contains("周五下午") || it.contains("星期五下午") }
+        val line = draft.content.lines().first { it.contains("Friday afternoon", ignoreCase = true) }
         val sources = checkNotNull(citationAtLineEnd(line, detail.sources.size)).numbers.map { detail.sources[it - 1] }
         assertTrue(sources.any { it.content == bulletin && it.revision == 1 })
-        assertFalse(draft.content.contains("红枫") || draft.content.contains("荔枝"))
+        assertFalse(draft.content.contains("Maple") || draft.content.contains("lychee"))
         assertNull(draft.savedMemoryId)
-        enter("查看这份草稿")
-        ui.visible("任务编号 ${task.taskId}")
+        enter("View Draft")
+        ui.visible("Task ID ${task.taskId}")
         ui.scrollTo(draft.content, true)
         val citationOffset = draft.content.indexOf(line) + line.lastIndexOf('[') + 1
         tapCharacter(draft.content, citationOffset)
-        ui.visible("引用的笔记")
+        ui.visible("Cited Notes")
         ui.visible(bulletin)
         val sourceNumber = detail.sources.indexOfFirst { it.content == bulletin } + 1
-        ui.visible("来源 [$sourceNumber] · 版本 1")
-        ui.click("关闭")
-        val decision = "青梧批次预计周五下午发货，等运单号确认后再回复客户。"
-        enter("审阅并保存为记忆")
-        fill("记忆内容", decision)
-        ui.click("确认保存")
-        ui.scrollTo("草稿已存为记忆", false)
+        ui.visible("Source [$sourceNumber] · v1")
+        ui.click("Close")
+        val decision = "Azure batch estimated to ship Friday afternoon; will reply to client after confirming tracking number."
+        enter("Review & Save as Memory")
+        fill("Memory content", decision)
+        ui.click("Save")
+        ui.scrollTo("Draft saved as memory", false)
         val saved = runBlocking { store.localTaskDetail(task.taskId).draft?.savedMemoryId }
         assertEquals(decision, runBlocking { store.getMemory(UUID.fromString(saved)) {}.content })
         verifyMailHandoff(task.taskId, draft.content)
@@ -161,24 +161,24 @@ class DayMailWalkthrough {
         val editor = "net.thunderbird.android/com.fsck.k9.activity.MessageCompose"
         val address = "approved@example.invalid"
         val edited = original.lines().filter { it.isNotBlank() }
-            .joinToString("\n") { it.substringBeforeLast('[').trimEnd() } + "\n运单号确认后再告知您。"
-        enter("用邮件打开草稿")
-        fill("收件人邮箱", address)
-        enter("编辑此次邮件正文")
-        fill("此次邮件正文", edited)
+            .joinToString("\n") { it.substringBeforeLast('[').trimEnd() } + "\nTracking number will follow once confirmed."
+        enter("Open Draft in Mail")
+        fill("Recipient email", address)
+        enter("Edit Email Body")
+        fill("Email body", edited)
         enter(editor)
-        ui.visible("收件人 · $address")
+        ui.visible("To: $address")
         ui.visible(edited)
-        ui.click("取消")
+        ui.click("Cancel")
         assertNull(runBlocking { store.lastMailHandoff(taskId) })
-        enter("用邮件打开草稿")
-        fill("收件人邮箱", address)
-        enter("编辑此次邮件正文")
-        fill("此次邮件正文", edited)
+        enter("Open Draft in Mail")
+        fill("Recipient email", address)
+        enter("Edit Email Body")
+        fill("Email body", edited)
         enter(editor)
-        ui.visible("主题 · 整理草稿")
+        ui.visible("Subject: Task Draft")
         ui.visible(edited)
-        ui.click("确认打开邮件编辑器")
+        ui.click("Open Mail Composer")
         acceptOneTimeEditorPrompt(edited)
         val automation = runner.uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply {
@@ -188,12 +188,12 @@ class DayMailWalkthrough {
         val root = checkNotNull(automation.rootInActiveWindow)
         fun field(id: String) = root.findAccessibilityNodeInfosByViewId("net.thunderbird.android:id/$id").single().text.toString()
         assertEquals(address, field("to").trimEnd().removeSuffix(","))
-        assertEquals("整理草稿", field("subject"))
+        assertEquals("Task Draft", field("subject"))
         assertEquals(edited, field("message_content"))
         assertTrue(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
         ui.visible("Discard message?")
         ui.click("Discard")
-        ui.visible("任务编号 $taskId")
+        ui.visible("Task ID $taskId")
         val receipt = checkNotNull(runBlocking { store.lastMailHandoff(taskId) })
         assertEquals("opened", receipt.outcome)
         assertEquals(address, receipt.address)
@@ -206,10 +206,13 @@ class DayMailWalkthrough {
         while (SystemClock.elapsedRealtime() < until) {
             val root = runner.uiAutomation.rootInActiveWindow
             if (root?.packageName == "net.thunderbird.android" && ui.find(root, edited) != null) return
-            if (root?.packageName == "android" && ui.find(root, "总是允许") != null &&
-                ui.find(root, "打开") != null && ui.find(root, "取消") != null) {
-                ui.click("打开")
-                return
+            if (root?.packageName == "android") {
+                val open = ui.find(root, "Open") ?: ui.find(root, "\u6253\u5f00")
+                val hasAlways = ui.find(root, "Always allow") ?: ui.find(root, "\u603b\u662f\u5141\u8bb8")
+                if (hasAlways != null && open != null && (ui.find(root, "Cancel") ?: ui.find(root, "\u53d6\u6d88")) != null) {
+                    ui.click(if (ui.find(root, "Open") != null) "Open" else "\u6253\u5f00")
+                    return
+                }
             }
             SystemClock.sleep(200)
         }

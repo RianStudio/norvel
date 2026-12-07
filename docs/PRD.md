@@ -1,95 +1,95 @@
-# 产品需求文档
+# Product Requirements Document
 
-状态：Phase 0 已结项。P0-06 在 Android 测试手机 和桌面 Chrome 上完成 A01–A11 全量验收。 [P0-06 验收记录](VERIFICATION.md#P0-06.md)
+Status: Phase 0 is closed. P0-06 completed full A01-A11 acceptance on the Android test phone and desktop Chrome. [P0-06 Verification](VERIFICATION.md)
 
-## 用户与场景
+## Users and Scenarios
 
-单个所有者把一部闲置 Android 手机作为 AI 设备，在日常使用的 Android 手机上安装独立客户端。两端登录同一 Norvel 账号，从自己的设备中选择目标，保存和查询个人记忆。市场验证期间，对话、家庭语音和受控任务均按 Android 两端规划。其他平台的设备端和客户端推迟到市场验证完成后。共享家庭、多用户隔离和多主节点不在 Phase 0 内。
+A single owner uses a spare Android phone as the AI Device and installs a standalone client on their daily Android phone. Both ends sign in to the same Norvel account, select the target device, and save or query personal memories. During market validation, dialogue, home voice, and controlled tasks are all scoped to the two Android endpoints. Device hosts and clients for other platforms are deferred until market validation completes. Shared households, multi-user isolation, and multiple primary nodes are out of scope for Phase 0.
 
-日常入口只有一段持续对话。早上交代一件事，下午从同一入口更正它，晚上还能接着问。用户可从平板回看近期原话，在三星停用云端对话。较早的原话经压缩后只保留概述，摘要可能遗漏细节。邮件、日历和提醒仍需各自的操作授权。
+The daily entry point is a single continuous conversation. State something in the morning, amend it from the same entry point in the afternoon, and follow up in the evening. Users can review recent turns from the tablet or disable cloud dialogue on the host. Older turns are compacted into a summary only, which may omit minor details. Email, calendar, and reminders still require separate action-level authorizations.
 
-## 需求优先级
+## Requirement Priorities
 
-| ID | 需求 | 阶段 |
+| ID | Requirement | Phase |
 | --- | --- | --- |
-| R01 | 首次初始化身份、后续启动保持一致 | 0 |
-| R02 | 本地加密记忆写入、读取、删除，来源可追踪 | 0 |
-| R03 | 一次性配对、设备端确认、授权和撤销 | 0 |
-| R04 | Web 最小页面：连接、保存、读取、删除、错误状态 | 0 |
-| R05 | 重启持久化、离线提示、重复请求幂等 | 0 |
-| R06 | 稳定人格、文字对话、可选模型、记忆确认与纠错 | 1 |
-| R07 | 加密导出、可选云备份、独立恢复密钥与恢复演练 | 1 |
-| R08 | Android 客户端通过中央服务器登录同一账号，选择 Android 设备并访问其记忆 | 2 |
-| R09 | 实时语音、可选唤醒词、显式视觉会话 | 3 |
-| R10 | 受审批的外部工具与主动提醒 | 4 |
-| R11 | Advanced 独立发行及隔离适配器 | 5 |
+| R01 | First-time identity initialization remaining consistent across launches | 0 |
+| R02 | Locally encrypted memory write, read, and delete with traceable source | 0 |
+| R03 | One-time pairing, device-side confirmation, authorization, and revocation | 0 |
+| R04 | Minimal Web UI: connect, save, read, delete, and error states | 0 |
+| R05 | Persistence across restarts, offline indicators, idempotent retries | 0 |
+| R06 | Stable persona, text dialogue, optional models, memory confirmation & amendment | 1 |
+| R07 | Encrypted export, optional cloud backup, independent recovery key & restore drill | 1 |
+| R08 | Android client signs in via central server, selects Android device, and accesses memories | 2 |
+| R09 | Real-time voice, optional wake word, explicit visual sessions | 3 |
+| R10 | Approved external tools and proactive reminders | 4 |
+| R11 | Standalone Advanced distribution and isolated adapters | 5 |
 
-## 当前产品登录流程
+## Current Product Login Flow
 
-中央服务器验证 Norvel 自有账号。设备端登记本机，客户端只列出该账号的设备；用户无需填写地址、导入证书或输入配对码。设备列表中的登记状态与实时在线状态分别呈现。同账号客户端默认可读取、写入和删除所选设备的记忆。工具操作仍按各自的审批规则执行。历史 Phase 0 配对流程保留作技术回归。
+The central server authenticates Norvel accounts. The device registers itself, and clients list only devices belonging to that account—eliminating manual IP entry, certificate import, or pairing codes. Registration status and live online presence are displayed separately in the device list. Same-account clients can read, write, and delete memories on the selected device by default. Tool actions still obey individual approval rules. The historical Phase 0 pairing flow is retained for technical regression.
 
-## Phase 0 用户流程
+## Phase 0 User Flow
 
-1. 所有者在 Android 设备手动启动初始化，生成身份与设备密钥，创建加密数据库。
-2. 设备显示短期、一次性配对入口。Web 连接后两端核对设备信息，在 Android 端确认客户端授权。
-3. Web 输入“我喜欢无糖咖啡”，明确点击保存记忆；设备提交事务后返回 memory_id 与 revision。
-4. Web 查询并展示这条记忆的正文、来源和时间。关闭并重启 Android 应用，重新连接后仍得到相同 device_id 与记录。
-5. 用户可删除该条记忆；在 Android 撤销 Web 授权后，既有连接和新请求均被拒绝。
+1. The owner manually initiates initialization on the Android device, generating identity and device keys and creating the encrypted database.
+2. The device opens a short-lived, one-time pairing window. After Web connects, both sides compare device info and the Android side confirms client authorization.
+3. Web enters "I prefer unsweetened coffee" and explicitly clicks save; the device commits the transaction and returns `memory_id` and `revision`.
+4. Web queries and displays the memory's content, source, and timestamp. Force-closing and restarting the Android app and reconnecting still returns the same `device_id` and record.
+5. The user can delete the memory; once Web authorization is revoked on Android, existing connections and new requests are rejected.
 
-## Phase 0 集成验收
+## Phase 0 Integration Acceptance
 
-| 编号 | 操作 | 必须观察到的结果 |
+| ID | Action | Required Observable Outcome |
 | --- | --- | --- |
-| A01 | 清洁安装、初始化、重启应用 | 身份只生成一次，正常重启不改变 |
-| A02 | 在已记录的真机和桌面浏览器安全配对 | 配对需设备确认；过期、复用与错误配对信息失败 |
-| A03 | 保存示例文本、查询、重启后查询 | 设备持久化后才确认；返回同一 ID、正文与版本 |
-| A04 | 提交同一 request_id 两次 | 只创建一条记录，返回相同结果 |
-| A05 | 未配对、错误凭据、撤销中的活动连接 | 拒绝读写；撤销立即关闭会话并阻断重连 |
-| A06 | 断网和设备停止服务 | 客户端显示离线；未获确认的操作标记待确认，不假报成功 |
-| A07 | 模拟提交失败、密钥不可用、错误解密密钥 | 无成功响应、无明文降级、无静默重建数据库 |
-| A08 | 检查测试数据库与辅助文件、日志、浏览器存储 | 数据库不能被无密钥工具打开；无业务明文泄漏；Web 不持久保存记忆 |
-| A09 | 删除记录并再次查询、重启后查询 | 不再返回记录，派生索引同步删除；不声称闪存物理擦除 |
-| A10 | 未知协议版本、越权操作、超限负载 | 结构化拒绝；服务继续可用 |
-| A11 | 不配置模型、云端账户和传感器权限 | 以上闭环仍成立，无外部模型/云服务请求 |
+| A01 | Clean install, initialize, restart app | Identity is generated only once and does not change across normal restarts |
+| A02 | Secure pairing between recorded physical device and desktop browser | Pairing requires device confirmation; expired, reused, and wrong pairing data fail |
+| A03 | Save sample text, query, restart and re-query | Confirmed only after device persistence; returns the same ID, content, and revision |
+| A04 | Submit the same `request_id` twice | Only one record is created; returns the identical result |
+| A05 | Unpaired, wrong credentials, or active connection during revocation | Reads/writes rejected; revocation immediately closes sessions and blocks reconnection |
+| A06 | Network drop and device service stop | Client shows offline; unconfirmed mutations marked pending, never falsely reported as succeeded |
+| A07 | Simulated commit failure, unavailable key, wrong decryption key | No success response, no plaintext downgrade, no silent database recreation |
+| A08 | Inspect test database, auxiliary files, logs, and browser storage | Database unreadable without key; zero business plaintext leaks; Web does not persist memories |
+| A09 | Delete record, re-query, restart and re-query | Record no longer returned; derived indexes cleaned; no claim of physical flash erasure |
+| A10 | Unknown protocol version, unauthorized op, oversized payload | Structured rejection; service remains operational |
+| A11 | No model, cloud account, or sensor permissions configured | Closed loop above still holds with zero external model or cloud requests |
 
-验证数据仅用合成样例。A08 除字符串检查外还需确认数据库加密配置、WAL/临时文件行为及错误密钥测试，不能仅凭搜索不到明文认定安全。
+Verification data uses synthetic samples only. Beyond string scanning, A08 requires verifying database encryption configuration, WAL/temp file behavior, and wrong-key tests; absence of plaintext in grep alone does not prove security.
 
-## 范围与体验
+## Scope and Experience
 
-Phase 0 仅局域网、单设备单所有者、一个 Web 客户端，可前台手动启动。文字响应为确定性回执；不需要 LLM、Agent Runtime、后台常驻、云备份、外部账户和传感器。
+Phase 0 covers LAN only, single device, single owner, and one Web client launched manually in the foreground. Text responses are deterministic receipts; LLMs, Agent Runtimes, background daemons, cloud backups, external accounts, and sensors are not required.
 
-状态至少区分未配对、等待设备确认、已连接、离线、已撤销、密钥不可用。失败不得丢失或伪造成功状态；重试沿用 request_id，结果不确定时先查询状态。
+States must at least distinguish unpaired, awaiting device confirmation, connected, offline, revoked, and key unavailable. Failures must never lose or fabricate success states; retries reuse `request_id`, and uncertain outcomes query state first.
 
-P1-01 覆盖 R06 的人格与可取消文字对话。Android 开发版的设备所有者可单独启用 DeepSeek，在发送前看到外发范围，在生成时随时停止，或停用并清除整次会话。 [P1-01 验证记录](VERIFICATION.md#P1-01.md)
+P1-01 covers R06 persona and cancellable text dialogue. The device owner in the Android debug build can opt in to DeepSeek, inspect outbound scope before sending, stop generation at any time, or disable and clear the session. [P1-01 Verification](VERIFICATION.md)
 
-P1-02 允许所有者从自己发送的消息生成本地草稿，在确认写入前修改或取消。所有者也可从设备主页进入「管理记忆」查看来源和版本，逐条纠正或取消。纠正保留记录 ID 与原始来源，提交后才显示成功。 [P1-02 验证记录](VERIFICATION.md#P1-02.md)
+P1-02 allows the owner to generate local drafts from their own messages and edit or cancel before confirming write. From the device home screen, the owner can also enter "Manage Memories" to inspect source and revision and amend or cancel entries individually. Amendments preserve `memory_id` and original source, reporting success only after commit. [P1-02 Verification](VERIFICATION.md)
 
-P1-03 允许所有者在「管理记忆」按正文中的字面子串查找记录。搜索覆盖中文单字、双字与英文混写，ASCII 字母大小写等价。结果显示原记录来源和版本，可分页、纠正和清除筛选。同账号 Android 客户端可在设备记忆列表中搜索，再打开匹配项核对来源和版本。 [P1-03 验证记录](VERIFICATION.md#P1-03.md)
+P1-03 allows the owner to search records in "Manage Memories" by literal substring in content. Search covers single-character and two-character CJK queries as well as mixed English, case-insensitive for ASCII letters. Results show original source and revision, with pagination, amendment, and filter clearing. Same-account Android clients can search in the device memory list and open matches to inspect source and revision. [P1-03 Verification](VERIFICATION.md)
 
-P1-04 允许所有者从 Android 设备导出加密的记忆快照。应用为每份备份生成独立恢复密钥，用户分开保存密钥与文件。恢复演练在临时隔离库中核对原记录内容、来源、时间和版本，向用户显示快照时间和读回数。原设备继续保有权威库。 [P1-04 验证记录](VERIFICATION.md#P1-04.md)
+P1-04 allows the owner to export an encrypted memory snapshot from the Android device. The app generates a separate recovery key per backup, stored separately from the file by the user. The restore drill verifies original content, source, timestamp, and revision in a temporary isolated database and displays snapshot time and read-back counts. The original device retains the authoritative database. [P1-04 Verification](VERIFICATION.md)
 
-P2-01 提供独立 Android 原生客户端。用户核对设备证书指纹和配对数字后，由设备所有者批准访问；客户端显示真实设备 ID、授予的权限和连接状态。 [P2-01 技术决策](decisions/P2-01.md)
+P2-01 provides a standalone Android native client. After verifying the device certificate fingerprint and pairing digits, the device owner approves access; the client shows real `device_id`, granted scopes, and connection status. [P2-01 Decision](decisions/P2-01.md)
 
-P2-02 允许原生客户端在设备授予 `memory:read` 后分页查看记忆，打开详情核对来源、更新时间和版本。 [P2-02 技术决策](decisions/P2-02.md)
+P2-02 allows the native client to page through memories after the device grants `memory:read` and open details to inspect source, update time, and revision. [P2-02 Decision](decisions/P2-02.md)
 
-P2-03 允许原生客户端持对应权限写入或确认删除记忆。客户端在收到设备回执后显示结果，回执缺失时提示使用原请求确认或核对设备记录。 [P2-03 技术决策](decisions/P2-03.md)
+P2-03 allows the native client to write or confirm-delete memories with matching permissions. The client displays mutation outcomes after receiving the device receipt, or prompts to confirm with the original request or inspect device records if the receipt is missing. [P2-03 Decision](decisions/P2-03.md)
 
-P2-05 提供 macOS 开发版原生客户端，用户可以核对设备证书和配对数字，在获准后查看设备状态、分页读取记忆及其来源。撤销、离线和进入后台会清除客户端会话及已读取内容。 [P2-05 技术决策](decisions/P2-05.md)
+P2-05 provides the macOS debug native client, allowing users to verify the device certificate and pairing digits and view device status, paged memories, and sources once approved. Revocation, offline state, and backgrounding clear the client session and loaded content. [P2-05 Decision](decisions/P2-05.md)
 
-P2-06 增加经设备授权的明确写入和删除确认。回执未到达时，用户可在当前会话重试原请求，或者在重新配对后先到设备核对结果。 [P2-06 技术决策](decisions/P2-06.md)
+P2-06 adds device-authorized explicit writes and delete confirmations on macOS. When receipts do not arrive, users can retry the original request in the current session or inspect the device first after re-pairing. [P2-06 Decision](decisions/P2-06.md)
 
-P2-07 提供 iOS 开发版的配对、设备状态和只读记忆。系统文件选择器导入叶证书，设备所有者完成本次授权。 [P2-07 技术决策](decisions/P2-07.md)
+P2-07 provides pairing, device status, and read-only memory access in the iOS debug client. Leaf certificates are imported via the system Files picker, with authorization completed by the device owner. [P2-07 Decision](decisions/P2-07.md)
 
-P2-08 增加 iOS 授权写入、删除确认与回执恢复。用户收到设备回执后看到变更结果，中断后可重试原请求或到原设备核对。 [P2-08 技术决策](decisions/P2-08.md)
+P2-08 adds iOS authorized writes, delete confirmation, and receipt recovery. Users see mutation results upon receiving the device receipt and can retry the original request or check the original device after interruptions. [P2-08 Decision](decisions/P2-08.md)
 
-P2-09 提供 Linux 桌面开发版配对、设备状态与只读记忆。用户核对叶证书指纹和配对数字，经设备所有者批准后按权限查看数据。 [P2-09 技术决策](decisions/P2-09.md)
+P2-09 provides pairing, device status, and read-only memory access in the Linux desktop debug build. Users verify the leaf certificate fingerprint and pairing digits before viewing data per granted scopes. [P2-09 Decision](decisions/P2-09.md)
 
-P2-10 提供 Windows 桌面的配对、状态和只读记忆开发版。用户解压便携分发包后通过批处理脚本启动。 [P2-10 技术决策](decisions/P2-10.md)
+P2-10 provides a Windows desktop debug build for pairing, status, and read-only memory access. Users extract the portable distribution and launch via the batch script. [P2-10 Decision](decisions/P2-10.md)
 
-P2-11 增加 Linux 与 Windows 的授权写入、详情内删除确认和回执核对。会话内可手动重试原请求，重启后须核对原设备。 [P2-11 技术决策](decisions/P2-11.md)
+P2-11 adds authorized writes, in-detail delete confirmation, and receipt verification for Linux and Windows. Original requests can be retried within the session; after restart, the original device must be checked. [P2-11 Decision](decisions/P2-11.md)
 
-后续语音的监听与采集指示持续可见，可一键停止。视觉会话单独授权，停止、超时或退出即关闭摄像头。各平台权限变化时及时降级并解释限制。
+Subsequent voice listening and capture indicators remain continuously visible with one-tap stop. Visual sessions require separate authorization and close the camera immediately on stop, timeout, or exit. All platforms degrade gracefully and explain limitations when permissions change.
 
-## 非功能要求
+## Non-Functional Requirements
 
-明文凭据和个人内容不得进入日志；请求有大小、频率和超时限制；存储操作有事务、版本和迁移策略；错误可解释。性能、功耗与后台可用性在明确机型和环境上测量，不先给出未经测试的 SLA。
+Plaintext credentials and personal content must never enter logs; requests enforce size, rate, and timeout bounds; storage operations enforce transactions, versioning, and migration policies; errors must be explainable. Performance, power draw, and background availability are measured on named devices and environments—never promised via untested SLAs.

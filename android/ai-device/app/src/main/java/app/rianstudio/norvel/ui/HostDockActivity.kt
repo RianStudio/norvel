@@ -119,22 +119,22 @@ internal fun evaluateDockAlert(
     val highBatteryTemp = health.batteryTempC != null && health.batteryTempC >= DOCK_OVERHEAT_TEMP_C
     if (severeThermal || highBatteryTemp) {
         val tempHint = health.batteryTempC?.let {
-            String.format(Locale.US, "（当前 %.1f °C）", it)
+            String.format(Locale.US, " (%.1f °C)", it)
         }.orEmpty()
-        return DockAlert("宿主机身温度偏高${tempHint}，建议改善散热或暂停充电。", isError = true)
+        return DockAlert("Host temperature is high$tempHint. Improve ventilation or pause charging.", isError = true)
     }
-    if (health.networkLabel == "无网络") {
-        return DockAlert("宿主当前无网络连接，远端客户端暂无法访问。", isError = true)
+    if (health.networkLabel == "No network") {
+        return DockAlert("Host has no network connection. Remote clients cannot reach it.", isError = true)
     }
     if (!standbyActive) {
-        return DockAlert("未开启「锁屏保持连接」，离开本页后可能离线。", isError = true)
+        return DockAlert("\"Keep connected while locked\" is off. Leaving this screen may disconnect the host.", isError = true)
     }
     if (presenceIssue) {
-        return DockAlert("在线状态重连中，请检查网络连接。", isError = false)
+        return DockAlert("Reconnecting online status. Check your network connection.", isError = false)
     }
     val level = health.batteryLevel
     if (!health.charging && level != null && level <= DOCK_LOW_BATTERY_PERCENT) {
-        return DockAlert("未插电且电量较低（$level%），请连接电源。", isError = true)
+        return DockAlert("Unplugged and battery is low ($level%). Please connect power.", isError = true)
     }
     return null
 }
@@ -142,14 +142,14 @@ internal fun evaluateDockAlert(
 internal fun formatDockHealthLine(health: HostDockSummary): String {
     val parts = buildList {
         health.batteryTempC?.let { add(String.format(Locale.US, "%.1f °C", it)) }
-        if (health.networkLabel != "未知" && health.networkLabel.isNotBlank()) {
+        if (health.networkLabel != "Unknown" && health.networkLabel.isNotBlank()) {
             add(health.networkLabel)
         }
         health.storageAvailableBytes?.let { free ->
             val gb = free / (1024.0 * 1024.0 * 1024.0)
-            add(String.format(Locale.US, "余 %.1f GB", gb))
+            add(String.format(Locale.US, "%.1f GB free", gb))
         }
-        health.memoryUsedPercent?.let { add("内存 $it%") }
+        health.memoryUsedPercent?.let { add("RAM $it%") }
     }
     return parts.joinToString(" · ")
 }
@@ -236,8 +236,8 @@ class HostDockActivity : ComponentActivity() {
 }
 
 private val CLOCK_FORMATTER = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
-private val DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy年M月d日", Locale.ROOT)
-private val WEEKDAYS_ZH = arrayOf("周一", "周二", "周三", "周四", "周五", "周六", "周日")
+private val DATE_FORMATTER = DateTimeFormatter.ofPattern("MMM d, yyyy", Locale.US)
+private val HOST_WEEKDAYS = arrayOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
 private val SHIFT_OFFSETS = listOf(
     0 to 0,
     8 to -6,
@@ -365,7 +365,7 @@ private fun HostDockScreen(
     }
     val clockText = remember(zdt) { zdt.format(CLOCK_FORMATTER) }
     val dateText = remember(zdt) {
-        "${zdt.format(DATE_FORMATTER)} · ${WEEKDAYS_ZH[zdt.dayOfWeek.value - 1]}"
+        "${zdt.format(DATE_FORMATTER)} · ${HOST_WEEKDAYS[zdt.dayOfWeek.value - 1]}"
     }
     val (offsetX, offsetY) = SHIFT_OFFSETS[shiftStep]
     val activeModelLabel = remember(standbyState.active) {
@@ -410,9 +410,9 @@ private fun HostDockScreen(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     val nightStatus = buildList {
-                        add(if (standbyState.active) "在线待命" else "待命未开启")
+                        add(if (standbyState.active) "Online standby" else "Standby off")
                         health.batteryLevel?.let {
-                            add(if (health.charging) "充电中 $it%" else "电量 $it%")
+                            add(if (health.charging) "Charging $it%" else "Battery $it%")
                         }
                         if (healthLine.isNotEmpty()) add(healthLine)
                     }.joinToString(" · ")
@@ -423,7 +423,7 @@ private fun HostDockScreen(
                         textAlign = TextAlign.Center,
                     )
                     Text(
-                        "轻触屏幕或挥手唤醒",
+                        "Tap screen or wave hand to wake",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -445,7 +445,7 @@ private fun HostDockScreen(
                     ) {
                         NorvelBrandMark(size = 28.dp, shape = CircleShape)
                         Text(
-                            standbyState.deviceName.ifBlank { "Norvel 宿主底座" },
+                            standbyState.deviceName.ifBlank { "Norvel Host Dock" },
                             style = MaterialTheme.typography.titleMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -493,9 +493,9 @@ private fun HostDockScreen(
                                     }
                                     Text(
                                         when {
-                                            !standbyState.active -> "未开启「锁屏保持连接」"
-                                            standbyState.presenceIssue -> "在线状态重连中"
-                                            else -> "在线待命中"
+                                            !standbyState.active -> "\"Keep connected while locked\" off"
+                                            standbyState.presenceIssue -> "Reconnecting online status"
+                                            else -> "Online & on standby"
                                         },
                                         style = MaterialTheme.typography.titleSmall,
                                         color = if (standbyState.active) {
@@ -507,10 +507,10 @@ private fun HostDockScreen(
                                 }
                                 NorvelStatusPill(
                                     text = when {
-                                        health.charging && health.batteryLevel != null -> "充电中 ${health.batteryLevel}%"
-                                        health.charging -> "充电中"
-                                        health.batteryLevel != null -> "未插电 ${health.batteryLevel}%"
-                                        else -> "未插电"
+                                        health.charging && health.batteryLevel != null -> "Charging ${health.batteryLevel}%"
+                                        health.charging -> "Charging"
+                                        health.batteryLevel != null -> "Unplugged ${health.batteryLevel}%"
+                                        else -> "Unplugged"
                                     },
                                     showDot = health.charging,
                                 )
@@ -526,9 +526,9 @@ private fun HostDockScreen(
 
                             Text(
                                 if (activeModelLabel == null || activeModelLabel.isBlank()) {
-                                    "云端对话：尚未在宿主启用模型"
+                                    "Cloud chat: No model enabled on host"
                                 } else {
-                                    "当前模型：$activeModelLabel"
+                                    "Active model: $activeModelLabel"
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -540,18 +540,18 @@ private fun HostDockScreen(
                             ) {
                                 Text(
                                     if (standbyState.pushWakeReady) {
-                                        "GMS 远程唤醒：已注册"
+                                        "GMS remote wake: Registered"
                                     } else {
-                                        "保活：常亮防休眠 + 后台待命"
+                                        "Keep-alive: Screen awake + background standby"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                                 Text(
                                     when {
-                                        manualBright -> "常亮"
-                                        resolvedMode == DockDisplayMode.DIM -> "微光防烧屏"
-                                        else -> "30 秒后自动微光"
+                                        manualBright -> "Full brightness"
+                                        resolvedMode == DockDisplayMode.DIM -> "Dimmed (burn-in guard)"
+                                        else -> "Auto-dim after 30s"
                                     },
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -573,14 +573,14 @@ private fun HostDockScreen(
                             colors = RianDefaults.outlinedButtonColors(),
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            Text(if (manualBright) "恢复自动微光" else "保持屏幕常亮")
+                            Text(if (manualBright) "Resume Auto-Dim" else "Keep Screen Bright")
                         }
                         TextButton(
                             onClick = onExitDock,
                             colors = RianDefaults.textButtonColors(),
                             modifier = Modifier.heightIn(min = 48.dp),
                         ) {
-                            Text("退出底座模式")
+                            Text("Exit Dock Mode")
                         }
                     }
                 }

@@ -64,11 +64,11 @@ internal fun HostDeviceStatusScreen(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "宿主设备状态",
+                title = "Host Device Status",
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefresh, enabled = !busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "刷新设备状态")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh device status")
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -107,14 +107,14 @@ internal fun HostDeviceStatusScreen(
                             status?.sampledAt?.takeIf { it > 0L }?.let { ts ->
                                 val formatted = remember(ts) { DateFormat.getDateTimeInstance().format(Date(ts)) }
                                 Text(
-                                    "采集时间：$formatted",
+                                    "Collected: $formatted",
                                     style = MaterialTheme.typography.bodySmall.copy(fontFeatureSettings = "tnum"),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                         }
                         NorvelStatusPill(
-                            text = if (online) "在线" else "离线",
+                            text = if (online) "Online" else "Offline",
                             showDot = online,
                         )
                     }
@@ -152,7 +152,7 @@ internal fun HostDeviceStatusCards(
         }
         if (unsupported) {
             NorvelStatusBanner(
-                "当前宿主版本暂不支持硬件状态上报，升级宿主到最新版后即可查看电池、网络、存储与内存信息。",
+                "This host version does not report hardware telemetry yet. Update the host app to view battery, network, storage, and memory metrics.",
                 isError = false,
             )
         }
@@ -160,15 +160,15 @@ internal fun HostDeviceStatusCards(
             NorvelStatusBanner(
                 error,
                 isError = true,
-                actionLabel = if (online && !busy) "重试" else null,
+                actionLabel = if (online && !busy) "Retry" else null,
                 onAction = if (online && !busy) onRefresh else null,
             )
         }
         if (!online && status != null) {
             NorvelStatusBanner(
-                "宿主当前离线，以下为上次在线时保存的本机加密缓存状态。",
+                "Host is currently offline. Showing the last cached hardware status encrypted on this device.",
                 isError = false,
-                actionLabel = if (!busy) "刷新状态" else null,
+                actionLabel = if (!busy) "Refresh Status" else null,
                 onAction = if (!busy) onRefresh else null,
             )
         }
@@ -176,11 +176,11 @@ internal fun HostDeviceStatusCards(
         if (status == null) {
             if (!busy && !unsupported && error.isEmpty()) {
                 NorvelEmptyStateCard(
-                    title = if (online) "正在读取宿主设备状态" else "暂无宿主设备状态缓存",
+                    title = if (online) "Loading host device status" else "No cached host status yet",
                     description = if (online) {
-                        "将通过端到端加密通道采集宿主的电池、网络、存储、内存与温度信息。"
+                        "Collecting battery, network, storage, memory, and thermal metrics over an end-to-end encrypted channel."
                     } else {
-                        "宿主上线并解锁后刷新一次即可查看详细硬件状态并缓存在本机。"
+                        "Refresh once after the host is online and unlocked to view and cache detailed hardware metrics locally."
                     },
                     icon = DesignR.drawable.ic_rs_info,
                 )
@@ -203,7 +203,7 @@ private fun BatteryStatusCard(battery: HostBatteryStatus) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "电池与电源",
+                        "Battery & Power",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -219,21 +219,21 @@ private fun BatteryStatusCard(battery: HostBatteryStatus) {
                 RianSegmentMeter(
                     fraction = level / 100f,
                     cells = 10,
-                    label = "电池电量 $level%",
+                    label = "Battery Level $level%",
                 )
             }
-            TelemetryRow("健康状态", formatBatteryHealth(battery.health))
+            TelemetryRow("Health", formatBatteryHealth(battery.health))
             battery.temperatureC?.let { temp ->
-                TelemetryRow("电池温度", String.format(Locale.US, "%.1f °C", temp), mono = true)
+                TelemetryRow("Battery Temp", String.format(Locale.US, "%.1f °C", temp), mono = true)
             }
             battery.voltageMv?.let { mv ->
-                TelemetryRow("电池电压", "$mv mV", mono = true)
+                TelemetryRow("Battery Voltage", "$mv mV", mono = true)
             }
             battery.powerSaveMode?.let { save ->
-                TelemetryRow("系统省电模式", if (save) "已开启" else "未开启")
+                TelemetryRow("Battery Saver", if (save) "On" else "Off")
             }
             battery.ignoringBatteryOptimizations?.let { ignored ->
-                TelemetryRow("后台电池白名单", if (ignored) "已放行" else "受系统限制")
+                TelemetryRow("Battery Exemption", if (ignored) "Allowed" else "Restricted")
             }
         }
     }
@@ -246,7 +246,7 @@ private fun NetworkStatusCard(network: HostNetworkStatus) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        "网络与网速",
+                        "Network & Speed",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -258,10 +258,10 @@ private fun NetworkStatusCard(network: HostNetworkStatus) {
                 }
                 NorvelStatusPill(
                     text = when {
-                        network.type == "none" -> "断开"
-                        network.metered == true -> "计费网络"
-                        network.metered == false -> "不计费"
-                        else -> "已连接"
+                        network.type == "none" -> "Disconnected"
+                        network.metered == true -> "Metered"
+                        network.metered == false -> "Unmetered"
+                        else -> "Connected"
                     },
                     showDot = network.type != "none",
                 )
@@ -269,24 +269,24 @@ private fun NetworkStatusCard(network: HostNetworkStatus) {
             if (network.rxBytesPerSec != null || network.txBytesPerSec != null) {
                 val down = network.rxBytesPerSec?.let(::formatTransferRate) ?: "—"
                 val up = network.txBytesPerSec?.let(::formatTransferRate) ?: "—"
-                TelemetryRow("实时网速", "↓ $down   ↑ $up", mono = true)
+                TelemetryRow("Live Throughput", "↓ $down   ↑ $up", mono = true)
             }
             if (network.wifiRxLinkSpeedMbps != null || network.wifiTxLinkSpeedMbps != null) {
                 val rx = network.wifiRxLinkSpeedMbps?.let { "$it Mbps" } ?: "—"
                 val tx = network.wifiTxLinkSpeedMbps?.let { "$it Mbps" } ?: "—"
-                TelemetryRow("Wi-Fi 协商速率", "收 $rx / 发 $tx", mono = true)
+                TelemetryRow("Wi-Fi Link Rx / Tx", "$rx / $tx", mono = true)
             } else if (network.wifiLinkSpeedMbps != null) {
-                TelemetryRow("Wi-Fi 链路速率", "${network.wifiLinkSpeedMbps} Mbps", mono = true)
+                TelemetryRow("Wi-Fi Link Speed", "${network.wifiLinkSpeedMbps} Mbps", mono = true)
             }
             if (network.downstreamKbps != null || network.upstreamKbps != null) {
                 val down = network.downstreamKbps?.let(::formatBandwidthKbps) ?: "—"
                 val up = network.upstreamKbps?.let(::formatBandwidthKbps) ?: "—"
-                TelemetryRow("系统估计带宽", "下行 $down / 上行 $up", mono = true)
+                TelemetryRow("Estimated Bandwidth", "Down $down / Up $up", mono = true)
             }
             network.wifiRssiDbm?.let { rssi ->
                 val band = formatWifiBand(network.wifiFrequencyMhz)
-                val value = if (band != null) "$rssi dBm（$band · ${network.wifiFrequencyMhz} MHz）" else "$rssi dBm"
-                TelemetryRow("Wi-Fi 信号强度", value, mono = true)
+                val value = if (band != null) "$rssi dBm ($band · ${network.wifiFrequencyMhz} MHz)" else "$rssi dBm"
+                TelemetryRow("Wi-Fi Signal", value, mono = true)
             }
         }
     }
@@ -299,12 +299,12 @@ private fun StorageStatusCard(storage: HostStorageStatus) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "本机存储空间",
+                        "Device Storage",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     val freeLabel = storage.availableBytes?.let(::formatBytes) ?: "—"
-                    RianMetric(value = freeLabel, unit = "剩余", compact = true)
+                    RianMetric(value = freeLabel, unit = "Free", compact = true)
                 }
             }
             val total = storage.totalBytes
@@ -315,12 +315,12 @@ private fun StorageStatusCard(storage: HostStorageStatus) {
                 RianSegmentMeter(
                     fraction = fraction,
                     cells = 10,
-                    label = "存储已用 $pct%",
+                    label = "Storage Used $pct%",
                 )
-                TelemetryRow("已用 / 总容量", "${formatBytes(used)} / ${formatBytes(total)}（$pct%）", mono = true)
+                TelemetryRow("Used / Total", "${formatBytes(used)} / ${formatBytes(total)} ($pct%)", mono = true)
             } else {
-                storage.availableBytes?.let { TelemetryRow("剩余可用", formatBytes(it), mono = true) }
-                storage.totalBytes?.let { TelemetryRow("总容量", formatBytes(it), mono = true) }
+                storage.availableBytes?.let { TelemetryRow("Available", formatBytes(it), mono = true) }
+                storage.totalBytes?.let { TelemetryRow("Total Capacity", formatBytes(it), mono = true) }
             }
         }
     }
@@ -333,16 +333,16 @@ private fun MemoryStatusCard(memory: HostMemoryStatus) {
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                     Text(
-                        "运行内存占用",
+                        "Memory (RAM)",
                         style = MaterialTheme.typography.titleSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     val availLabel = memory.availableBytes?.let(::formatBytes) ?: "—"
-                    RianMetric(value = availLabel, unit = "可用", compact = true)
+                    RianMetric(value = availLabel, unit = "Available", compact = true)
                 }
                 memory.lowMemory?.let { low ->
                     NorvelStatusPill(
-                        text = if (low) "内存吃紧" else "内存充裕",
+                        text = if (low) "Low Memory" else "Healthy",
                         icon = if (low) DesignR.drawable.ic_rs_warning else DesignR.drawable.ic_rs_check,
                         accentIcon = low,
                     )
@@ -356,17 +356,17 @@ private fun MemoryStatusCard(memory: HostMemoryStatus) {
                 RianSegmentMeter(
                     fraction = fraction,
                     cells = 10,
-                    label = "内存已用 $pct%",
+                    label = "RAM Used $pct%",
                 )
-                TelemetryRow("系统已用 / 总内存", "${formatBytes(used)} / ${formatBytes(total)}（$pct%）", mono = true)
+                TelemetryRow("System Used / Total", "${formatBytes(used)} / ${formatBytes(total)} ($pct%)", mono = true)
             }
             memory.thresholdBytes?.let { threshold ->
-                TelemetryRow("低内存阈值", formatBytes(threshold), mono = true)
+                TelemetryRow("Low Memory Threshold", formatBytes(threshold), mono = true)
             }
             val heapUsed = memory.appHeapUsedBytes
             val heapMax = memory.appHeapMaxBytes
             if (heapUsed != null && heapMax != null) {
-                TelemetryRow("Norvel 进程堆内存", "${formatBytes(heapUsed)} / ${formatBytes(heapMax)}", mono = true)
+                TelemetryRow("Norvel Heap", "${formatBytes(heapUsed)} / ${formatBytes(heapMax)}", mono = true)
             }
         }
     }
@@ -377,15 +377,15 @@ private fun ThermalAndRuntimeCard(thermal: HostThermalStatus, system: HostSystem
     NorvelCard(Modifier.fillMaxWidth()) {
         Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(
-                "温度与运行环境",
+                "Thermal & Runtime",
                 style = MaterialTheme.typography.titleSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            TelemetryRow("系统热状态", formatThermalStatus(thermal.status))
+            TelemetryRow("Thermal State", formatThermalStatus(thermal.status))
             thermal.batteryTempC?.let { temp ->
-                TelemetryRow("机身 / 电池温度", String.format(Locale.US, "%.1f °C", temp), mono = true)
+                TelemetryRow("Device / Battery Temp", String.format(Locale.US, "%.1f °C", temp), mono = true)
             }
-            system.model?.let { TelemetryRow("设备型号", it) }
+            system.model?.let { TelemetryRow("Model", it) }
             val osVersion = buildString {
                 system.androidVersion?.let { append("Android $it") }
                 system.sdkInt?.let {
@@ -393,27 +393,27 @@ private fun ThermalAndRuntimeCard(thermal: HostThermalStatus, system: HostSystem
                     append("API $it")
                 }
             }
-            if (osVersion.isNotEmpty()) TelemetryRow("系统版本", osVersion, mono = true)
-            system.cpuCores?.let { TelemetryRow("CPU 核心数", "$it 核", mono = true) }
-            system.uptimeMs?.let { TelemetryRow("开机持续运行", formatUptimeDuration(it), mono = true) }
+            if (osVersion.isNotEmpty()) TelemetryRow("OS Version", osVersion, mono = true)
+            system.cpuCores?.let { TelemetryRow("CPU Cores", "$it cores", mono = true) }
+            system.uptimeMs?.let { TelemetryRow("Uptime", formatUptimeDuration(it), mono = true) }
             val screenAndLock = buildString {
-                system.screenOn?.let { append(if (it) "亮屏" else "息屏") }
+                system.screenOn?.let { append(if (it) "Screen On" else "Screen Off") }
                 system.deviceLocked?.let {
                     if (isNotEmpty()) append(" · ")
-                    append(if (it) "已锁屏" else "已解锁")
+                    append(if (it) "Locked" else "Unlocked")
                 }
             }
-            if (screenAndLock.isNotEmpty()) TelemetryRow("屏幕与锁屏状态", screenAndLock)
+            if (screenAndLock.isNotEmpty()) TelemetryRow("Screen & Lock", screenAndLock)
             val guards = buildList {
-                if (system.standbyActive) add("后台待命")
-                if (system.chargingKeepAlive) add("插电常连")
-                if (system.dockMode) add("底座模式")
-                if (system.pushWakeReady) add("FCM 远程唤醒")
-                if (system.wifiLockHeld) add("Wi-Fi 锁")
-                if (system.wakeLockHeld) add("唤醒锁")
+                if (system.standbyActive) add("Standby")
+                if (system.chargingKeepAlive) add("Charging Keep-Alive")
+                if (system.dockMode) add("Dock Mode")
+                if (system.pushWakeReady) add("FCM Wake Ready")
+                if (system.wifiLockHeld) add("Wi-Fi Lock")
+                if (system.wakeLockHeld) add("Wake Lock")
             }
-            TelemetryRow("宿主运行守卫", if (guards.isEmpty()) "未开启后台待命" else guards.joinToString(" · "))
-            system.cloudModel?.let { TelemetryRow("当前云端模型", it) }
+            TelemetryRow("Host Guards", if (guards.isEmpty()) "Standby Disabled" else guards.joinToString(" · "))
+            system.cloudModel?.let { TelemetryRow("Active Cloud Model", it) }
         }
     }
 }

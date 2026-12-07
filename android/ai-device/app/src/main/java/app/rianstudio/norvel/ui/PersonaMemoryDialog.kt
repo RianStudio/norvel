@@ -110,7 +110,7 @@ internal fun PersonaMemoryDialog(
     LaunchedEffect(Unit) {
         loading = true
         runCatching { reload() }.onFailure {
-            notice = "请先解锁设备后查看人格与情景记忆。"
+            notice = "Unlock the device first to view persona and episodic memory."
             noticeError = true
         }
         loading = false
@@ -125,7 +125,7 @@ internal fun PersonaMemoryDialog(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             topBar = {
                 NorvelTopBar(
-                    title = "人格与情景记忆",
+                    title = "Persona & Episodic Memory",
                     onBack = onDismiss,
                     scrollBehavior = scrollBehavior,
                 )
@@ -152,21 +152,21 @@ internal fun PersonaMemoryDialog(
                         NorvelStatusBanner(notice, isError = noticeError)
                     }
 
-                    NorvelSectionHeader("人格核心与跨模型锚点")
+                    NorvelSectionHeader("Core Persona & Cross-Model Anchors")
                     NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                         Column(
                             Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             Text(
-                                "固定人格设定与说话示范会随每轮对话注入，在 Gemini / DeepSeek / Claude 之间切换时保持一致语气（修订 v$personaRevision）。",
+                                "Your core persona and style anchors are injected into each turn so Norvel keeps a consistent voice when switching between Gemini, DeepSeek, and Claude (rev v$personaRevision).",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             OutlinedTextField(
                                 value = coreTrait,
                                 onValueChange = { if (it.length <= 400) coreTrait = it },
-                                label = { Text("人格核心设定") },
+                                label = { Text("Core Persona") },
                                 minLines = 3,
                                 enabled = !loading && !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -176,7 +176,7 @@ internal fun PersonaMemoryDialog(
                             OutlinedTextField(
                                 value = rapport,
                                 onValueChange = { if (it.length <= 400) rapport = it },
-                                label = { Text("相处默契偏好（可选）") },
+                                label = { Text("Rapport & Preferences (optional)") },
                                 minLines = 2,
                                 enabled = !loading && !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -185,7 +185,7 @@ internal fun PersonaMemoryDialog(
                             )
 
                             Text(
-                                "说话语气锚点（${anchors.size}/$MAX_STYLE_ANCHORS）",
+                                "Style Anchors (${anchors.size}/$MAX_STYLE_ANCHORS)",
                                 style = MaterialTheme.typography.titleSmall,
                             )
                             anchors.forEachIndexed { index, pair ->
@@ -197,9 +197,9 @@ internal fun PersonaMemoryDialog(
                                         Modifier.padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
-                                        Text("用户：${pair.user}", style = MaterialTheme.typography.bodySmall)
+                                        Text("User: ${pair.user}", style = MaterialTheme.typography.bodySmall)
                                         Text(
-                                            "Norvel：${pair.assistant}",
+                                            "Norvel: ${pair.assistant}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -211,7 +211,7 @@ internal fun PersonaMemoryDialog(
                                                 enabled = !busy,
                                                 colors = RianDefaults.textButtonColors(),
                                             ) {
-                                                Text("移除")
+                                                Text("Remove")
                                             }
                                         }
                                     }
@@ -221,7 +221,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newAnchorUser,
                                     onValueChange = { if (it.length <= 120) newAnchorUser = it },
-                                    label = { Text("新增示范 · 用户口吻") },
+                                    label = { Text("New example · User prompt") },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),
@@ -231,7 +231,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newAnchorAssistant,
                                     onValueChange = { if (it.length <= 120) newAnchorAssistant = it },
-                                    label = { Text("新增示范 · Norvel 回应") },
+                                    label = { Text("New example · Norvel reply") },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),
@@ -251,7 +251,7 @@ internal fun PersonaMemoryDialog(
                                     enabled = !busy && newAnchorUser.isNotBlank() && newAnchorAssistant.isNotBlank(),
                                     shapes = ButtonDefaults.shapes(),
                                 ) {
-                                    Text("添加风格锚点")
+                                    Text("Add Style Anchor")
                                 }
                             }
                             Button(
@@ -265,10 +265,10 @@ internal fun PersonaMemoryDialog(
                                             }
                                         }.onSuccess { saved ->
                                             personaRevision = saved.revision
-                                            notice = "已保存人格设定与语气锚点（v${saved.revision}）。"
+                                            notice = "Saved persona and style anchors (v${saved.revision})."
                                             noticeError = false
                                         }.onFailure {
-                                            notice = "保存人格设定失败，请确认内容长度有效。"
+                                            notice = "Failed to save persona. Check field lengths and try again."
                                             noticeError = true
                                         }
                                         busy = false
@@ -278,23 +278,23 @@ internal fun PersonaMemoryDialog(
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("保存人格设定")
+                                Text("Save Persona")
                             }
                         }
                     }
 
-                    NorvelSectionHeader("情景记忆时间轴")
+                    NorvelSectionHeader("Episodic Timeline")
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !showAllEpisodes,
                             onClick = { showAllEpisodes = false },
-                            label = { Text("仅看有效") },
+                            label = { Text("Active Only") },
                             modifier = Modifier.heightIn(min = 48.dp),
                         )
                         FilterChip(
                             selected = showAllEpisodes,
                             onClick = { showAllEpisodes = true },
-                            label = { Text("全部（含已过时）") },
+                            label = { Text("All (incl. Superseded)") },
                             modifier = Modifier.heightIn(min = 48.dp),
                         )
                     }
@@ -304,11 +304,11 @@ internal fun PersonaMemoryDialog(
                             Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("手动记录一条情景记忆", style = MaterialTheme.typography.titleSmall)
+                            Text("Record an Episodic Memory", style = MaterialTheme.typography.titleSmall)
                             OutlinedTextField(
                                 value = newEpSummary,
                                 onValueChange = { if (it.length <= 360) newEpSummary = it },
-                                label = { Text("事件或状态摘要") },
+                                label = { Text("Event or status summary") },
                                 minLines = 2,
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -322,7 +322,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newEpEmotion,
                                     onValueChange = { if (it.length <= 24) newEpEmotion = it },
-                                    label = { Text("情绪（如 平静）") },
+                                    label = { Text("Emotion (e.g. calm)") },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.weight(1f),
@@ -332,7 +332,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newEpTopics,
                                     onValueChange = { if (it.length <= 80) newEpTopics = it },
-                                    label = { Text("关键词") },
+                                    label = { Text("Keywords") },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.weight(1f),
@@ -345,7 +345,7 @@ internal fun PersonaMemoryDialog(
                                     FilterChip(
                                         selected = newEpImportance == level,
                                         onClick = { newEpImportance = level },
-                                        label = { Text("重要度 $level") },
+                                        label = { Text("Importance $level") },
                                     )
                                 }
                             }
@@ -368,10 +368,10 @@ internal fun PersonaMemoryDialog(
                                             newEpSummary = ""
                                             newEpEmotion = ""
                                             newEpTopics = ""
-                                            notice = "已添加一条情景记忆。"
+                                            notice = "Added episodic memory."
                                             noticeError = false
                                         }.onFailure {
-                                            notice = "添加情景记忆失败，请检查内容。"
+                                            notice = "Failed to add episodic memory. Check your input."
                                             noticeError = true
                                         }
                                         busy = false
@@ -380,7 +380,7 @@ internal fun PersonaMemoryDialog(
                                 enabled = !busy && newEpSummary.isNotBlank(),
                                 shapes = ButtonDefaults.shapes(),
                             ) {
-                                Text("添加情景记忆")
+                                Text("Add Episode")
                             }
                         }
                     }
@@ -388,8 +388,8 @@ internal fun PersonaMemoryDialog(
                     val displayed = episodes.filter { showAllEpisodes || it.status == EPISODE_STATUS_ACTIVE }
                     if (displayed.isEmpty() && !loading) {
                         NorvelEmptyStateCard(
-                            title = "暂无情景记忆",
-                            description = "对话压缩总结时会自动提炼关键经历，你也可以在上方手动记录。",
+                            title = "No episodic memories yet",
+                            description = "Key episodes are extracted automatically when compressing chats, or you can add one above.",
                         )
                     } else {
                         displayed.forEach { ep ->
@@ -404,19 +404,20 @@ internal fun PersonaMemoryDialog(
                                     Modifier.padding(14.dp),
                                     verticalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Row(
+                                    FlowRow(
                                         Modifier.fillMaxWidth(),
                                         horizontalArrangement = Arrangement.SpaceBetween,
-                                        verticalAlignment = Alignment.CenterVertically,
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
                                     ) {
                                         Text(
                                             buildString {
                                                 append(dateStr)
-                                                append(if (active) " · 有效" else " · 已过时")
-                                                append(" · 重要度 ${ep.importance}")
+                                                append(if (active) " · Active" else " · Superseded")
+                                                append(" · Imp ${ep.importance}")
                                             },
                                             style = RianType.mono,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.padding(end = 8.dp),
                                         )
                                         if (ep.emotion.isNotBlank()) {
                                             Text(
@@ -429,7 +430,7 @@ internal fun PersonaMemoryDialog(
                                     Text(ep.summary, style = MaterialTheme.typography.bodyMedium)
                                     if (ep.topics.isNotBlank()) {
                                         Text(
-                                            "关键词：${ep.topics}",
+                                            "Keywords: ${ep.topics}",
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -452,7 +453,7 @@ internal fun PersonaMemoryDialog(
                                                 enabled = !busy,
                                                 colors = RianDefaults.textButtonColors(),
                                             ) {
-                                                Text("标记为已过时")
+                                                Text("Mark Superseded")
                                             }
                                         }
                                         TextButton(
@@ -471,7 +472,7 @@ internal fun PersonaMemoryDialog(
                                             enabled = !busy,
                                             colors = RianDefaults.textButtonColors(),
                                         ) {
-                                            Text("删除")
+                                            Text("Delete")
                                         }
                                     }
                                 }

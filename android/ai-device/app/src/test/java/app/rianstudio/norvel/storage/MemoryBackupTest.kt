@@ -18,16 +18,16 @@ import org.junit.Test
 
 class MemoryBackupTest {
     private val record = Memory(
-        UUID.randomUUID().toString(), "合成记忆 hello 🔑", "client", UUID.randomUUID().toString(),
+        UUID.randomUUID().toString(), "Synthetic memory hello 🔑", "client", UUID.randomUUID().toString(),
         100, 200, 2,
     )
     private val snapshot = BackupSnapshot(300, listOf(record))
     private val companion = CompanionBackup(
         revision = 14L,
-        summary = "概述：\"周五\"取消，改为\\周一回信。\n带上水瓶 🔑",
+        summary = "Summary: \"Friday\" cancelled, moved\\to Monday.\nBring water bottle 🔑",
         turns = listOf(
-            CompanionTurn(UUID.randomUUID().toString(), "带水瓶\t吗？", "好的，\"记住\"\\带上。", at = 1_764_050_400_000L),
-            CompanionTurn(UUID.randomUUID().toString(), "最后定在哪天？", "下周一。/休息"),
+            CompanionTurn(UUID.randomUUID().toString(), "Bring water\tbottle?", "Sure, \"remember\"\\to bring it.", at = 1_764_050_400_000L),
+            CompanionTurn(UUID.randomUUID().toString(), "Which day finally?", "Next Monday. /rest"),
         ),
     )
 
@@ -53,9 +53,9 @@ class MemoryBackupTest {
         val full = snapshot.copy(companion = companion)
         val archive = MemoryBackup.prepare(full)
         val rawText = archive.encrypted.decodeToString()
-        assertFalse(rawText.contains("改为"))
-        assertFalse(rawText.contains("带水瓶"))
-        assertFalse(rawText.contains("下周一"))
+        assertFalse(rawText.contains("moved"))
+        assertFalse(rawText.contains("water"))
+        assertFalse(rawText.contains("Next Monday"))
         assertFalse(rawText.contains(archive.recoveryCode))
         assertEquals(full, MemoryBackup.restore(archive.encrypted, archive.recoveryCode))
 
@@ -105,17 +105,17 @@ class MemoryBackupTest {
                 out.writeInt(0)
                 out.writeByte(1)
                 out.writeLong(9L)
-                out.putText("旧 V2 摘要。")
+                out.putText("Legacy V2 summary.")
                 out.writeInt(1)
                 out.putText(v2TurnId)
-                out.putText("早上好")
-                out.putText("早安，我在。")
+                out.putText("Good morning")
+                out.putText("Morning, I am here.")
             }
         }.toByteArray()
         val (encrypted, code) = encryptArchive(version = 2, plaintext = v2Payload)
         val restored = MemoryBackup.restore(encrypted, code)
         assertEquals(
-            CompanionBackup(9L, "旧 V2 摘要。", listOf(CompanionTurn(v2TurnId, "早上好", "早安，我在。", at = null))),
+            CompanionBackup(9L, "Legacy V2 summary.", listOf(CompanionTurn(v2TurnId, "Good morning", "Morning, I am here.", at = null))),
             restored.companion,
         )
     }
@@ -146,7 +146,7 @@ class MemoryBackupTest {
         reject(BackupIssue.LIMIT) { readBackupBytes(ByteArrayInputStream(ByteArray(MAX_BACKUP_BYTES + 1))) {} }
         reject(BackupIssue.INVALID_FILE) { MemoryBackup.prepare(BackupSnapshot(11, listOf(record, record))) }
         reject(BackupIssue.INVALID_FILE) {
-            MemoryBackup.prepare(BackupSnapshot(12, listOf(record.copy(content = "测".repeat(1366)))))
+            MemoryBackup.prepare(BackupSnapshot(12, listOf(record.copy(content = "\u6d4b".repeat(1366)))))
         }
         reject(BackupIssue.INVALID_FILE) { MemoryBackup.prepare(BackupSnapshot(13, listOf(record.copy(sourceKind = "model")))) }
 
@@ -167,7 +167,7 @@ class MemoryBackupTest {
             MemoryBackup.prepare(snapshot.copy(companion = companion.copy(turns = listOf(turn.copy(answer = "   ")))))
         }
         reject(BackupIssue.INVALID_FILE) {
-            MemoryBackup.prepare(snapshot.copy(companion = companion.copy(summary = "测".repeat(1366))))
+            MemoryBackup.prepare(snapshot.copy(companion = companion.copy(summary = "\u6d4b".repeat(1366))))
         }
         reject(BackupIssue.INVALID_FILE) {
             MemoryBackup.prepare(snapshot.copy(companion = companion.copy(turns = listOf(turn.copy(question = "a".repeat(MAX_COMPANION_QUESTION_BYTES + 1))))))
@@ -224,18 +224,18 @@ class MemoryBackupTest {
         val complex = listOf(
             CompanionTurn(
                 UUID.randomUUID().toString(),
-                "问：\"引号\"、\\反斜杠/\b\u000C\n\r\t\u0001 和中文",
-                "答：emoji 🔑 👨‍👩‍👧",
+                "Question: \"quotes\", \\backslash/\b\u000C\n\r\t\u0001 and Unicode \u4e2d\u6587",
+                "Answer: emoji 🔑 👨‍👩‍👧",
                 at = 1_764_050_400_123L,
             ),
-            CompanionTurn(UUID.randomUUID().toString(), "第二句", "收到。"),
+            CompanionTurn(UUID.randomUUID().toString(), "Second sentence", "Got it."),
         )
         val encoded = encodeCompanionTurns(complex)
         assertEquals(complex, parseCompanionTurns(encoded))
 
-        val escapedAndReordered = """[{"answer":"\/答\u4e2d\uD83D\uDD11","at":42,"id":"1","question":"问"}]"""
+        val escapedAndReordered = """[{"answer":"\/\u7b54\u4e2d\uD83D\uDD11","at":42,"id":"1","question":"\u95ee"}]"""
         assertEquals(
-            listOf(CompanionTurn("1", "问", "/答中🔑", at = 42L)),
+            listOf(CompanionTurn("1", "\u95ee", "/\u7b54\u4e2d🔑", at = 42L)),
             parseCompanionTurns(escapedAndReordered),
         )
 

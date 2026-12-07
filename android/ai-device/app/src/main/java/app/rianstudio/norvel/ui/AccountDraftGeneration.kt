@@ -148,18 +148,18 @@ internal fun AccountDraftGeneration(store: DeviceStore, api: AccountApi, openTas
             selectedProvider = initial
             applySavedFor(initial, loaded)
         }
-    }) { Text("生成整理草稿") }
+    }) { Text("Generate Draft") }
     savedTask?.let { id ->
-        Text("草稿已保存，可在任务详情查看")
-        TextButton(onClick = { openTask(id) }) { Text("查看这份草稿") }
+        Text("Draft saved. View it in task details.")
+        TextButton(onClick = { openTask(id) }) { Text("View Draft") }
         usage?.let { Text(it.displayText()) }
     }
     val secret = sessionKey
     val activeProvider = sessionProvider ?: ModelProvider.DEEPSEEK
     val activeModelId = sessionModelId ?: activeProvider.defaultModelId
     if (secret != null) {
-        sessionProvider?.let { Text("草稿云推理已启用：${it.label}（$activeModelId）") }
-        TextButton(onClick = { sessionKey = null; sessionProvider = null; sessionModelId = null; open = false }) { Text("停用草稿云推理") }
+        sessionProvider?.let { Text("Draft cloud inference enabled: ${it.label} ($activeModelId)") }
+        TextButton(onClick = { sessionKey = null; sessionProvider = null; sessionModelId = null; open = false }) { Text("Disable Draft Cloud Inference") }
     }
     if (!open) return
     if (secret == null) {
@@ -185,7 +185,7 @@ internal fun AccountDraftGeneration(store: DeviceStore, api: AccountApi, openTas
         AlertDialog(
             onDismissRequest = dismiss,
             properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-            title = { Text("启用 ${selectedProvider.label} 草稿生成") },
+            title = { Text("Enable ${selectedProvider.label} Draft Generation") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ProviderSelector(selectedProvider) { target ->
@@ -200,10 +200,10 @@ internal fun AccountDraftGeneration(store: DeviceStore, api: AccountApi, openTas
                             applySavedFor(target, savedConfig)
                         }
                     }
-                    Text("选择任务后，设备会自动把整理要求和所选笔记正文发给 ${selectedProvider.label}（$selectedModelId），可能计费。验证 API Key 后可选择具体模型，Key 仅在当前前台会话使用。")
+                    Text("After you pick a task, the device sends the instructions and selected note text to ${selectedProvider.label} ($selectedModelId). Standard API charges apply. Verify your API key to choose a model; the key stays in this foreground session only.")
                     if (savedKeyForSelected != null) {
                         Text(
-                            "本机已加密保存 ${selectedProvider.label} 密钥；可直接点「验证」或输入新密钥。",
+                            "A ${selectedProvider.label} key is saved locally. Tap \"Verify\" or enter a new key.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -236,7 +236,7 @@ internal fun AccountDraftGeneration(store: DeviceStore, api: AccountApi, openTas
                                         verifyError = chatIssueMessage(resources, targetProvider, failure.issue) +
                                             failure.retryAfterSeconds?.let { " " + resources.getString(R.string.chat_retry_after, it) }.orEmpty()
                                     } catch (_: Exception) {
-                                        verifyError = "验证 ${targetProvider.label} API Key 失败，请检查网络与密钥。"
+                                        verifyError = "Failed to verify ${targetProvider.label} API key. Check your network and key."
                                     } finally {
                                         verifying = false
                                     }
@@ -246,9 +246,9 @@ internal fun AccountDraftGeneration(store: DeviceStore, api: AccountApi, openTas
                         ) {
                             Text(
                                 when {
-                                    verifying -> "正在验证…"
-                                    isVerified -> "重新验证"
-                                    else -> "验证 API Key"
+                                    verifying -> "Verifying…"
+                                    isVerified -> "Re-verify"
+                                    else -> "Verify API Key"
                                 },
                             )
                         }
@@ -273,9 +273,9 @@ internal fun AccountDraftGeneration(store: DeviceStore, api: AccountApi, openTas
                     sessionKey = effectiveKey
                     input.clearText()
                     searchInput.clearText()
-                }) { Text("启用本次会话") }
+                }) { Text("Enable Session") }
             },
-            dismissButton = { TextButton(onClick = dismiss) { Text("关闭") } },
+            dismissButton = { TextButton(onClick = dismiss) { Text("Close") } },
         )
     } else {
         var reload by remember { mutableIntStateOf(0) }
@@ -323,7 +323,7 @@ private fun DraftTaskPicker(
             throw cancelled
         } catch (_: Exception) {
             rows = emptyList()
-            error = "无法核对当前账号的任务，请重新读取。"
+            error = "Could not verify tasks for this account. Reload to try again."
         } finally {
             loading = false
         }
@@ -332,21 +332,21 @@ private fun DraftTaskPicker(
     AlertDialog(
         onDismissRequest = close,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("选择要生成草稿的任务") },
+        title = { Text("Select Task for Draft") },
         text = {
             Column(Modifier.heightIn(max = 460.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 when {
                     error.isNotEmpty() -> {
                         Text(error, color = MaterialTheme.colorScheme.error)
-                        TextButton(onClick = refresh) { Text("重新读取任务") }
+                        TextButton(onClick = refresh) { Text("Reload Tasks") }
                     }
-                    generating -> Text("${provider.label} 正在生成草稿…")
+                    generating -> Text("${provider.label} is generating draft…")
                     else -> {
-                        TextSearchField(searchDraft, query, !loading, "搜索整理要求或完整任务编号", "搜索任务", search)
-                        if (stoppedByClient) Text("本次生成已由客户端停止。")
-                        if (loading) Text("正在读取…")
-                        if (!loading && rows.isEmpty() && nextCursor == null) Text(if (query.isEmpty()) "没有可生成草稿的任务" else "没有匹配的可生成任务")
+                        TextSearchField(searchDraft, query, !loading, "Search instructions or full task ID", "Search Tasks", search)
+                        if (stoppedByClient) Text("Generation stopped by client.")
+                        if (loading) Text("Loading…")
+                        if (!loading && rows.isEmpty() && nextCursor == null) Text(if (query.isEmpty()) "No tasks ready for draft generation" else "No matching tasks")
                         if (target != null) rows.forEach { choice ->
                             TextButton(enabled = !loading, onClick = {
                                 if (!generating && active.get()) {
@@ -366,9 +366,9 @@ private fun DraftTaskPicker(
                                             error = chatIssueMessage(resources, provider, failure.issue, draft = true) +
                                                 failure.retryAfterSeconds?.let { " " + resources.getString(R.string.chat_retry_after, it) }.orEmpty()
                                         } catch (_: MemoryFailure) {
-                                            error = "任务、来源或草稿已变化，请重新读取任务。"
+                                            error = "Task, sources, or draft changed. Reload tasks."
                                         } catch (_: Exception) {
-                                            error = "请检查账号连接、任务和来源版本后重试。"
+                                            error = "Check your account connection, task, and source versions, then try again."
                                         } finally {
                                             generating = false
                                         }
@@ -378,11 +378,11 @@ private fun DraftTaskPicker(
                                 Column {
                                     Text(choice.task.currentInstruction)
                                     Text(stringResource(R.string.task_id, choice.task.taskId), style = MaterialTheme.typography.bodySmall)
-                                    Text("已选 ${choice.sourceCount} 条来源", style = MaterialTheme.typography.bodySmall)
+                                    Text("${choice.sourceCount} source${if (choice.sourceCount == 1) "" else "s"} selected", style = MaterialTheme.typography.bodySmall)
                                     Text(when {
-                                        choice.savedMemoryId != null -> "重新生成 · 原草稿已存为记忆"
-                                        choice.draftId != null -> "重新生成 · 替换待审阅草稿"
-                                        else -> "首次生成"
+                                        choice.savedMemoryId != null -> "Regenerate · Previous draft saved as memory"
+                                        choice.draftId != null -> "Regenerate · Replaces draft pending review"
+                                        else -> "First generation"
                                     }, style = MaterialTheme.typography.bodySmall)
                                 }
                             }
@@ -390,13 +390,13 @@ private fun DraftTaskPicker(
                         if (nextCursor != null) TextButton(enabled = !loading, onClick = {
                             loading = true
                             cursor = nextCursor
-                        }) { Text("加载更多") }
+                        }) { Text("Load More") }
                     }
                 }
             }
         },
         confirmButton = {},
-        dismissButton = { TextButton(onClick = close) { Text(if (generating) "停止生成" else "关闭") } },
+        dismissButton = { TextButton(onClick = close) { Text(if (generating) "Stop" else "Close") } },
     )
 }
 

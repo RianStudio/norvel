@@ -63,23 +63,23 @@ class MemoryStoreTest {
             now++
             return checkNotNull(store.save(text).latest)
         }
-        val lighting = note("包装说明".repeat(60) + "客厅筒灯报价，未选标记。")
-        val tiles = note("浴室瓷砖")
-        val exact = note("客厅照明预算")
-        val others = (1..21).map { note("客厅沙发第${it}版") }
+        val lighting = note("packaging note ".repeat(20) + "living downlight quote, unselected marker.")
+        val tiles = note("bathroom tiles")
+        val exact = note("living lighting budget")
+        val others = (1..21).map { note("living sofa v$it") }
         val expected = listOf(exact.memoryId) + others.reversed().map { it.memoryId } + lighting.memoryId
         repeat(2) {
-            val first = store.localTaskSources("客厅照明", 0, 20)
-            val rest = store.localTaskSources("客厅照明", 20, 20)
+            val first = store.localTaskSources("living lighting", 0, 20)
+            val rest = store.localTaskSources("living lighting", 20, 20)
             assertEquals(expected, (first + rest).map { it.memoryId })
             assertFalse(first.first().related)
             assertTrue(rest.last().related)
-            assertTrue(rest.last().excerpt.contains("客厅筒灯报价"))
+            assertTrue(rest.last().excerpt.contains("living downlight quote"))
         }
-        assertEquals(listOf(lighting.memoryId), store.localTaskSources("灯", 0, 20).map { it.memoryId })
-        assertEquals(listOf(tiles.memoryId), store.localTaskSources("瓷砖", 0, 20).map { it.memoryId })
+        assertEquals(listOf(lighting.memoryId), store.localTaskSources("downlight", 0, 20).map { it.memoryId })
+        assertEquals(listOf(tiles.memoryId), store.localTaskSources("tiles", 0, 20).map { it.memoryId })
         val selected = listOf(SelectedVersion(exact.memoryId, exact.revision), SelectedVersion(others[0].memoryId, 1))
-        val task = store.createLocalTask(UUID.randomUUID(), "整理所选笔记", selected)
+        val task = store.createLocalTask(UUID.randomUUID(), "Organize selected notes", selected)
         val detail = reopen().localTaskDetail(task.taskId)
         assertEquals(selected.map { it.memoryId }.toSet(), detail.sources.map { it.memoryId }.toSet())
         val owner = AccountTaskOwner("https://accounts.invalid/", client.toString())
@@ -90,7 +90,7 @@ class MemoryStoreTest {
             val request = chain.request()
             val body = okio.Buffer().also { checkNotNull(request.body).writeTo(it) }.readUtf8()
             received += body
-            val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"整理完成 [1,2]\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+            val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Organized draft [1,2]\"},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
             okhttp3.Response.Builder()
                 .request(request)
                 .protocol(okhttp3.Protocol.HTTP_1_1)
@@ -102,12 +102,12 @@ class MemoryStoreTest {
         assertEquals(0, received.size)
         val model = app.rianstudio.norvel.chat.DeepSeekChat(http)
         val generated = generateTaskDraft(model, "sk-local-fixture", draftPreview(accountDetail)) {}
-        assertEquals("整理完成 [1,2]", generated.content)
+        assertEquals("Organized draft [1,2]", generated.content)
         val sent = received.single()
-        assertTrue(sent.contains("整理所选笔记"))
+        assertTrue(sent.contains("Organize selected notes"))
         assertTrue(sent.contains(exact.content))
         assertTrue(sent.contains(others[0].content))
-        assertFalse(sent.contains("未选标记"))
+        assertFalse(sent.contains("unselected marker"))
         assertFalse(sent.contains(tiles.content))
     }
 
@@ -152,7 +152,7 @@ class MemoryStoreTest {
             assertTrue(idsOf(response(list("""{"query":"$term"}""")).getAsJsonObject("result")).isEmpty())
         }
         assertEquals(14, store.listLocalTasks(null, 20, "room_%").size)
-        for (invalid in listOf("{}", "null", "42", "\"\"", "\"  \"", "\"" + "一".repeat(86) + "\"")) {
+        for (invalid in listOf("{}", "null", "42", "\"\"", "\"  \"", "\"" + "\u4e00".repeat(86) + "\"")) {
             assertEquals(400, list("""{"query":$invalid}""").status)
         }
         val denied = api.handle(request(UUID.randomUUID(), "task.list", """{"query":"room"}"""),
@@ -259,14 +259,14 @@ class MemoryStoreTest {
         val cursor = first[9].task.let { MemoryCursor(it.createdAt, UUID.fromString(it.taskId)) }
         assertEquals(expected.drop(10), store.generationChoices(owner, cursor, 11) {}.map { it.task })
         val oldest = expected.last()
-        store.changeLocalTask(UUID.fromString(oldest.taskId), 1, TaskChange.Revise("已改为 100%_采购")) {}
-        task("unrelated 100XX采购")
-        task("不可见 100%_采购", account = owner.copy(registration = UUID.randomUUID().toString()))
-        assertEquals(listOf(oldest.taskId), store.generationChoices(owner, null, 1, "%_采购") {}.map { it.task.taskId })
+        store.changeLocalTask(UUID.fromString(oldest.taskId), 1, TaskChange.Revise("Changed to 100%_procurement")) {}
+        task("unrelated 100XXprocurement")
+        task("hidden 100%_procurement", account = owner.copy(registration = UUID.randomUUID().toString()))
+        assertEquals(listOf(oldest.taskId), store.generationChoices(owner, null, 1, "%_procurement") {}.map { it.task.taskId })
         assertEquals(expected.dropLast(1).map { it.taskId },
             store.generationChoices(owner, null, 11, "CANDIDATE") {}.map { it.task.taskId })
         try {
-            store.generationChoices(owner, null, 1, "采".repeat(86)) {}
+            store.generationChoices(owner, null, 1, "\u91c7".repeat(86)) {}
             throw AssertionError("Oversized picker search was accepted")
         } catch (failure: StoreFailure) { assertEquals(StoreIssue.INVALID_TEXT, failure.issue) }
         val choice = first.first()
@@ -453,14 +453,14 @@ class MemoryStoreTest {
         for (invalid in listOf("", "x@y.invalid,z@y.invalid", "a@b.invalid?bcc=x", "a@b.invalid\r\nBcc:x")) {
             assertTrue(runCatching { open(request, to = invalid) }.exceptionOrNull() is IllegalArgumentException)
         }
-        for (invalid in listOf(" ", "a\u0000b", "\uD800", "采".repeat(1366))) {
+        for (invalid in listOf(" ", "a\u0000b", "\uD800", "\u91c7".repeat(1366))) {
             assertTrue(runCatching {
                 store.openMailDraft(request, detail, address, "fixture/Mail", "signer", EditorPreviewTime(now), invalid) { _, _ ->
                     throw AssertionError("Dispatched invalid mail")
                 }
             }.exceptionOrNull() is IllegalArgumentException)
         }
-        val boundary = "采".repeat(1365) + " "
+        val boundary = "\u91c7".repeat(1365) + " "
         assertTrue(validMailBody(boundary))
         val boundaryReceipt = store.openMailDraft(UUID.randomUUID(), detail, address, "fixture/Mail", "signer", EditorPreviewTime(now),
             boundary) { _, body -> assertEquals(boundary, body); false }
@@ -530,8 +530,8 @@ class MemoryStoreTest {
         expect(MemoryIssue.CONFLICT) { calendar(calendarId) }
         val mailHistory = reopen().mailHistory(task.taskId, null, 8)
         val calendarHistory = reopen().calendarHistory(task.taskId, null, 8)
-        assertEquals("打开前批准已过期", mailHistory.single().receipt.outcomeText())
-        assertEquals(listOf("打开前已到复查时间", "打开前批准已过期"), calendarHistory.map { it.receipt.outcomeText() })
+        assertEquals("Approval expired before opening", mailHistory.single().receipt.outcomeText())
+        assertEquals(listOf("Review time already reached before opening", "Approval expired before opening"), calendarHistory.map { it.receipt.outcomeText() })
     }
 
     @Test fun calendarHandoffConsumesOnceAndRechecksTaskAndReminder() = runBlocking {
@@ -689,26 +689,26 @@ class MemoryStoreTest {
     @Test
     fun localSearchMatchesLiteralChineseMixedCaseAndPunctuationAcrossPages() = runBlocking {
         store.initialize()
-        val mixed = checkNotNull(store.save("上海DeepSeek 100%_完工").latest)
-        val chinese = checkNotNull(store.save("我在海边读书").latest)
-        val spaced = checkNotNull(store.save("上海 live DeepSeek 记录").latest)
-        store.save("备用 100xy '项目'")
+        val mixed = checkNotNull(store.save("\u4e0a\u6d77DeepSeek 100%_\u5b8c\u5de5").latest)
+        val chinese = checkNotNull(store.save("\u6211\u5728\u6d77\u8fb9\u8bfb\u4e66").latest)
+        val spaced = checkNotNull(store.save("\u4e0a\u6d77 live DeepSeek \u8bb0\u5f55").latest)
+        store.save("\u5907\u7528 100xy '\u9879\u76ee'")
 
-        assertEquals(listOf(mixed), store.listLocalMemories(null, 20, "  海deepseek ").items)
+        assertEquals(listOf(mixed), store.listLocalMemories(null, 20, "  \u6d77deepseek ").items)
         assertEquals(listOf(mixed), store.listLocalMemories(null, 20, "%_").items)
-        assertEquals(1, store.listLocalMemories(null, 20, "'项目'").items.size)
-        assertEquals(setOf(mixed, spaced), store.listLocalMemories(null, 20, "上海").items.toSet())
-        val first = store.listLocalMemories(null, 2, "海")
-        val second = reopen().listLocalMemories(checkNotNull(first.next), 2, "海")
+        assertEquals(1, store.listLocalMemories(null, 20, "'\u9879\u76ee'").items.size)
+        assertEquals(setOf(mixed, spaced), store.listLocalMemories(null, 20, "\u4e0a\u6d77").items.toSet())
+        val first = store.listLocalMemories(null, 2, "\u6d77")
+        val second = reopen().listLocalMemories(checkNotNull(first.next), 2, "\u6d77")
         assertEquals(2, first.items.size)
         assertEquals(1, second.items.size)
         assertEquals(setOf(mixed, chinese, spaced), (first.items + second.items).toSet())
         assertEquals((first.items + second.items).sortedByDescending { it.memoryId }, first.items + second.items)
         assertNull(second.next)
-        assertTrue(store.listLocalMemories(null, 20, "未收录").items.isEmpty())
+        assertTrue(store.listLocalMemories(null, 20, "\u672a\u6536\u5f55").items.isEmpty())
         assertEquals(store.listLocalMemories(null, 20), store.listLocalMemories(null, 20, "  "))
         try {
-            store.listLocalMemories(null, 20, "海".repeat(86))
+            store.listLocalMemories(null, 20, "\u6d77".repeat(86))
             throw AssertionError("Expected the UTF-8 query limit")
         } catch (failure: StoreFailure) {
             assertEquals(StoreIssue.INVALID_TEXT, failure.issue)
@@ -718,13 +718,13 @@ class MemoryStoreTest {
     @Test
     fun accountSourceSearchFiltersBeforePagingAndRechecksReadAccess() = runBlocking {
         store.initialize()
-        val matching = listOf("海Room%_一", "海ROOM%_二", "海room%_三").map { checkNotNull(store.save(it).latest) }
-        store.save("海roomXY")
+        val matching = listOf("\u6d77Room%_\u4e00", "\u6d77ROOM%_\u4e8c", "\u6d77room%_\u4e09").map { checkNotNull(store.save(it).latest) }
+        store.save("\u6d77roomXY")
         val account = MemoryApi(store, AccountTaskOwner("https://accounts.invalid/", client.toString()))
         val allowed = MemorySession(client) {}
         suspend fun list(data: String, endpoint: MemoryApi = account, session: MemorySession = allowed) =
             endpoint.handle(request(UUID.randomUUID(), "memory.list", data), session)
-        val filter = """"query":"海room%_","limit":2"""
+        val filter = """"query":"\u6d77room%_","limit":2"""
         val first = response(list("{$filter}")).getAsJsonObject("result")
         assertTrue(first.get("supports_search").asBoolean)
         val cursor = first.get("next_cursor").asString
@@ -735,7 +735,7 @@ class MemoryStoreTest {
         val direct = MemoryApi(store)
         assertFalse(response(list("{}", direct)).getAsJsonObject("result").has("supports_search"))
         assertEquals(400, list("{$filter}", direct).status)
-        for (invalid in listOf("null", "1", "\"  \"", "\"\\u0000\"", "\"" + "海".repeat(86) + "\"")) {
+        for (invalid in listOf("null", "1", "\"  \"", "\"\\u0000\"", "\"" + "\u6d77".repeat(86) + "\"")) {
             assertEquals(400, list("""{"query":$invalid}""").status)
         }
         var checks = 0
@@ -757,10 +757,10 @@ class MemoryStoreTest {
             now++
             return checkNotNull(store.save(text).latest)
         }
-        val lighting = note("包装说明".repeat(60) + "客厅筒灯报价，未选标记。")
-        val tiles = note("浴室瓷砖")
-        val exact = note("客厅照明预算")
-        val others = (1..10).map { note("客厅沙发第${it}版") }
+        val lighting = note("packaging note ".repeat(20) + "living downlight quote, unselected marker.")
+        val tiles = note("bathroom tiles")
+        val exact = note("living lighting budget")
+        val others = (1..10).map { note("living sofa v$it") }
         val expected = listOf(exact.memoryId) + others.reversed().map { it.memoryId } + lighting.memoryId
         val owner = AccountTaskOwner("https://accounts.invalid/", client.toString())
         val account = MemoryApi(store, owner)
@@ -775,31 +775,31 @@ class MemoryStoreTest {
         val direct = MemoryApi(store)
         val directCaps = response(call("memory.list", "{}", endpoint = direct)).getAsJsonObject("result")
         assertFalse(directCaps.has("supports_source_search"))
-        val directReply = call("task.source.search", """{"query":"客厅照明","offset":0,"limit":10}""", endpoint = direct)
+        val directReply = call("task.source.search", """{"query":"living lighting","offset":0,"limit":10}""", endpoint = direct)
         assertEquals(400, directReply.status)
         assertEquals("UNKNOWN_OPERATION", response(directReply).getAsJsonObject("error").get("code").asString)
 
-        val first = response(call("task.source.search", """{"query":"客厅照明","offset":0,"limit":10}""")).getAsJsonObject("result")
+        val first = response(call("task.source.search", """{"query":"living lighting","offset":0,"limit":10}""")).getAsJsonObject("result")
         assertEquals(10, first.get("next_offset").asInt)
-        val second = response(call("task.source.search", """{"query":"客厅照明","offset":10,"limit":10}""")).getAsJsonObject("result")
+        val second = response(call("task.source.search", """{"query":"living lighting","offset":10,"limit":10}""")).getAsJsonObject("result")
         assertTrue(second.get("next_offset").isJsonNull)
         val items = listOf(first, second).flatMap { page -> page.getAsJsonArray("items").map { it.asJsonObject } }
         assertEquals(expected, items.map { it.get("memory_id").asString })
         assertFalse(items.first().get("related").asBoolean)
         assertTrue(items.last().get("related").asBoolean)
-        assertTrue(items.last().get("excerpt").asString.contains("客厅筒灯报价"))
+        assertTrue(items.last().get("excerpt").asString.contains("living downlight quote"))
         assertFalse(items.any { it.get("memory_id").asString == tiles.memoryId })
 
-        val singleChar = response(call("task.source.search", """{"query":"灯"}""")).getAsJsonObject("result").getAsJsonArray("items")
+        val singleChar = response(call("task.source.search", """{"query":"downlight"}""")).getAsJsonObject("result").getAsJsonArray("items")
         assertEquals(listOf(lighting.memoryId), singleChar.map { it.asJsonObject.get("memory_id").asString })
         assertFalse(singleChar.single().asJsonObject.get("related").asBoolean)
-        val tileHit = response(call("task.source.search", """{"query":"瓷砖"}""")).getAsJsonObject("result").getAsJsonArray("items")
+        val tileHit = response(call("task.source.search", """{"query":"tiles"}""")).getAsJsonObject("result").getAsJsonArray("items")
         assertEquals(listOf(tiles.memoryId), tileHit.map { it.asJsonObject.get("memory_id").asString })
 
         for (invalid in listOf(
             """{"query":"  "}""",
             """{"query":"\u0000"}""",
-            """{"query":"${"海".repeat(86)}"}""",
+            """{"query":"${"\u6d77".repeat(86)}"}""",
             """{"offset":-1}""",
             """{"offset":2147483647}""",
             """{"limit":0}""",
@@ -810,7 +810,7 @@ class MemoryStoreTest {
         }
 
         val noRead = MemorySession(client) { if (it == Scope.MEMORY_READ) throw AccessFailure(AccessError.FORBIDDEN) }
-        val forbidden = call("task.source.search", """{"query":"客厅照明"}""", session = noRead)
+        val forbidden = call("task.source.search", """{"query":"living lighting"}""", session = noRead)
         assertEquals(403, forbidden.status)
         assertFalse(response(forbidden).has("result"))
 
@@ -818,27 +818,27 @@ class MemoryStoreTest {
         val revokedAfterRead = MemorySession(client) {
             if (it == Scope.MEMORY_READ && ++checks == 4) throw AccessFailure(AccessError.REVOKED)
         }
-        val revoked = call("task.source.search", """{"query":"客厅照明"}""", session = revokedAfterRead)
+        val revoked = call("task.source.search", """{"query":"living lighting"}""", session = revokedAfterRead)
         assertEquals(403, revoked.status)
         assertFalse(response(revoked).has("result"))
 
         now++
-        store.correctMemory(exact.memoryId, exact.revision, "客厅照明预算修订确认")
-        val rankedUpdated = response(call("task.source.search", """{"query":"客厅照明预算修订确认"}""")).getAsJsonObject("result")
+        store.correctMemory(exact.memoryId, exact.revision, "living lighting budget revision confirmed")
+        val rankedUpdated = response(call("task.source.search", """{"query":"living lighting budget revision confirmed"}""")).getAsJsonObject("result")
             .getAsJsonArray("items").first().asJsonObject
         assertEquals(exact.memoryId, rankedUpdated.get("memory_id").asString)
         assertEquals(2, rankedUpdated.get("revision").asInt)
         assertFalse(rankedUpdated.get("related").asBoolean)
-        assertTrue(rankedUpdated.get("excerpt").asString.contains("修订确认"))
-        val updated = response(call("task.source.search", """{"query":"修订确认"}""")).getAsJsonObject("result")
+        assertTrue(rankedUpdated.get("excerpt").asString.contains("revision confirmed"))
+        val updated = response(call("task.source.search", """{"query":"revision confirmed"}""")).getAsJsonObject("result")
             .getAsJsonArray("items").single().asJsonObject
         assertEquals(exact.memoryId, updated.get("memory_id").asString)
         assertEquals(2, updated.get("revision").asInt)
-        assertTrue(updated.get("excerpt").asString.contains("修订确认"))
+        assertTrue(updated.get("excerpt").asString.contains("revision confirmed"))
 
         val deleteTicket = prepare(MutationKind.DELETE)
         store.mutateMemory(client, deleteTicket, MemoryMutation.Delete(UUID.fromString(lighting.memoryId)), authorize)
-        val afterDelete = response(call("task.source.search", """{"query":"灯"}""")).getAsJsonObject("result").getAsJsonArray("items")
+        val afterDelete = response(call("task.source.search", """{"query":"downlight"}""")).getAsJsonObject("result").getAsJsonArray("items")
         assertEquals(0, afterDelete.size())
     }
 
@@ -846,20 +846,20 @@ class MemoryStoreTest {
     fun localSearchReadsCommittedTextAndFailsClosedWithAMissingKey() = runBlocking {
         store.initialize()
         val draft = MemoryReviewTicket(issuedAt = now)
-        val record = store.confirmMemory(draft, "预约下午三点")
-        assertEquals(listOf(record), store.listLocalMemories(null, 20, "三点").items)
-        val corrected = reopen().correctMemory(record.memoryId, record.revision, "预约下午五点")
-        assertTrue(store.listLocalMemories(null, 20, "三点").items.isEmpty())
-        assertEquals(listOf(corrected), store.listLocalMemories(null, 20, "五点").items)
+        val record = store.confirmMemory(draft, "Appointment at 3 PM")
+        assertEquals(listOf(record), store.listLocalMemories(null, 20, "3 PM").items)
+        val corrected = reopen().correctMemory(record.memoryId, record.revision, "Appointment at 5 PM")
+        assertTrue(store.listLocalMemories(null, 20, "3 PM").items.isEmpty())
+        assertEquals(listOf(corrected), store.listLocalMemories(null, 20, "5 PM").items)
         val delete = prepare(MutationKind.DELETE)
         store.mutateMemory(client, delete, MemoryMutation.Delete(UUID.fromString(record.memoryId)), authorize)
-        assertTrue(reopen().listLocalMemories(null, 20, "预约").items.isEmpty())
+        assertTrue(reopen().listLocalMemories(null, 20, "Appointment").items.isEmpty())
 
-        store.save("仍在加密库中")
+        store.save("Still in encrypted vault")
         val encrypted = store.databaseFile.readBytes()
         keys.keystore.deleteEntry(keys.wrappingAlias)
         try {
-            reopen().listLocalMemories(null, 20, "加密")
+            reopen().listLocalMemories(null, 20, "encrypted")
             throw AssertionError("Expected the key to be unavailable")
         } catch (failure: StoreFailure) {
             assertEquals(StoreIssue.KEY_UNAVAILABLE, failure.issue)
@@ -924,7 +924,7 @@ class MemoryStoreTest {
             throw AssertionError("Locked local search returned a page")
         } catch (failure: StoreFailure) { assertEquals(StoreIssue.LOCKED, failure.issue) }
         try {
-            store.localTaskSources("客厅照明", 0, 20)
+            store.localTaskSources("living lighting", 0, 20)
             throw AssertionError("Locked task source search returned candidates")
         } catch (failure: StoreFailure) { assertEquals(StoreIssue.LOCKED, failure.issue) }
         val owner = AccountTaskOwner("https://accounts.invalid/", client.toString())
@@ -960,7 +960,7 @@ class MemoryStoreTest {
         assertEquals(423, search.status)
         assertFalse(response(search).has("result"))
         val sourceSearch = MemoryApi(store, owner).handle(
-            request(UUID.randomUUID(), "task.source.search", """{"query":"客厅照明"}"""),
+            request(UUID.randomUUID(), "task.source.search", """{"query":"living lighting"}"""),
             session,
         )
         assertEquals(423, sourceSearch.status)
@@ -1343,8 +1343,8 @@ class MemoryStoreTest {
         val registration = UUID.randomUUID()
         val owner = AccountTaskOwner("https://accounts.invalid/", registration.toString())
         val id = UUID.randomUUID()
-        val source = checkNotNull(store.save("测试灯").latest)
-        val reviewed = store.createLocalTask(id, "采购", listOf(SelectedVersion(source.memoryId, 1)))
+        val source = checkNotNull(store.save("Test lamp").latest)
+        val reviewed = store.createLocalTask(id, "Shopping", listOf(SelectedVersion(source.memoryId, 1)))
         store.assignLocalTask(reviewed, owner.origin, registration, device) {}
         executeFixtureSql("DROP TABLE companion_memory")
         executeFixtureSql("DROP TABLE mail_handoffs")
@@ -1356,32 +1356,32 @@ class MemoryStoreTest {
         val initial = reopen().accountTask(owner, id) {}
         assertNull(initial.draft)
         expect(MemoryIssue.NOT_FOUND) {
-            store.storeGeneratedDraft(owner.copy(registration = UUID.randomUUID().toString()), initial, "越权 [1]") {}
+            store.storeGeneratedDraft(owner.copy(registration = UUID.randomUUID().toString()), initial, "Unauthorized [1]") {}
         }
         var checks = 0
         try {
-            store.storeGeneratedDraft(owner, initial, "撤销 [1]") { if (++checks == 2) throw AuthorizationLost() }
+            store.storeGeneratedDraft(owner, initial, "Revoked [1]") { if (++checks == 2) throw AuthorizationLost() }
             throw AssertionError("Expected rollback")
         } catch (_: AuthorizationLost) {
             assertNull(reopen().localTaskDetail(id.toString()).draft)
         }
-        val generated = store.storeGeneratedDraft(owner, initial, "灯 [1]") {}
+        val generated = store.storeGeneratedDraft(owner, initial, "Lamp [1]") {}
         assertEquals(generated, reopen().accountTask(owner, id) {}.draft)
         assertEquals(listOf(source), store.listLocalMemories(null, 10).items)
         assertEquals(1, store.snapshotForBackup().records.size)
-        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, initial, "迟到 [1]") {} }
-        store.changeAccountTask(owner, id, 1, TaskChange.Revise("按房间")) {}
+        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, initial, "Late [1]") {} }
+        store.changeAccountTask(owner, id, 1, TaskChange.Revise("By room")) {}
         val revised = reopen().accountTask(owner, id) {}
         assertNull(revised.draft)
-        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, initial, "旧要求 [1]") {} }
-        store.storeGeneratedDraft(owner, revised, "房间 [1]") {}
-        store.correctMemory(source.memoryId, 1, "新灯")
+        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, initial, "Old instruction [1]") {} }
+        store.storeGeneratedDraft(owner, revised, "Room [1]") {}
+        store.correctMemory(source.memoryId, 1, "New lamp")
         val changed = reopen().accountTask(owner, id) {}
         assertNull(changed.draft)
-        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, revised, "旧来源 [1]") {} }
-        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, changed, "新来源 [1]") {} }
+        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, revised, "Old source [1]") {} }
+        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, changed, "New source [1]") {} }
         store.changeAccountTask(owner, id, 2, TaskChange.Cancel) {}
-        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, changed, "已取消 [1]") {} }
+        expect(MemoryIssue.CONFLICT) { store.storeGeneratedDraft(owner, changed, "Cancelled [1]") {} }
     }
 
     @Test

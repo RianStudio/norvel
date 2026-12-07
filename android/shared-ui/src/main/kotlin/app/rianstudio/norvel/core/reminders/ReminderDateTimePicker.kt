@@ -28,7 +28,7 @@ internal fun ReminderDateTimePicker(initial: Long, onSelect: (Long) -> Unit, onD
     val secure = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn)
     fun select(moment: ReminderMoment) {
         if (moment.at <= System.currentTimeMillis()) {
-            error = "请选择将来的复查时间。"
+            error = "Please select a future review time."
             overlaps = emptyList()
         } else onSelect(moment.at)
     }
@@ -37,22 +37,22 @@ internal fun ReminderDateTimePicker(initial: Long, onSelect: (Long) -> Unit, onD
             confirmButton = { TextButton(enabled = date.selectedDateMillis != null, onClick = {
                 choosingTime = true
                 error = ""
-            }) { Text("选择时刻") } },
-            dismissButton = { TextButton(onClick = onDismiss) { Text("返回提醒") } }
+            }) { Text("Select Time") } },
+            dismissButton = { TextButton(onClick = onDismiss) { Text("Back") } }
         ) { DatePicker(state = date) }
     } else if (overlaps.isNotEmpty()) {
         AlertDialog(onDismissRequest = { overlaps = emptyList() }, properties = secure,
-            title = { Text("这个时刻在当天出现两次") }, text = {
+            title = { Text("This time occurs twice on this date") }, text = {
                 Column {
                     Text(zone.id)
                     overlaps.forEach { moment ->
                         TextButton(enabled = moment.at > System.currentTimeMillis(), onClick = { select(moment) }) { Text(reviewTime(moment.at, zone)) }
                     }
                 }
-            }, confirmButton = { TextButton(onClick = { overlaps = emptyList() }) { Text("重新选择时刻") } })
+            }, confirmButton = { TextButton(onClick = { overlaps = emptyList() }) { Text("Choose Another Time") } })
     } else {
         AlertDialog(onDismissRequest = onDismiss, properties = secure,
-            title = { Text("选择复查时刻") }, text = {
+            title = { Text("Choose Review Time") }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState())) {
                     Text(zone.id)
                     if (error.isNotEmpty()) Text(error, color = MaterialTheme.colorScheme.error)
@@ -63,12 +63,12 @@ internal fun ReminderDateTimePicker(initial: Long, onSelect: (Long) -> Unit, onD
                 val moments = reminderMoments(day, LocalTime.of(time.hour, time.minute), zone)
                 val now = System.currentTimeMillis()
                 when {
-                    moments.isEmpty() -> error = "当地时钟会跳过这个时刻，请重新选择。"
-                    moments.none { it.at > now } -> error = "请选择将来的复查时间。"
+                    moments.isEmpty() -> error = "This time is skipped by daylight saving time. Please choose another time."
+                    moments.none { it.at > now } -> error = "Please select a future review time."
                     moments.size == 1 -> select(moments.single())
                     else -> overlaps = moments
                 }
-            }) { Text("核对所选时间") } },
-            dismissButton = { TextButton(onClick = { choosingTime = false }) { Text("返回日期") } })
+            }) { Text("Confirm Time") } },
+            dismissButton = { TextButton(onClick = { choosingTime = false }) { Text("Back to Date") } })
     }
 }

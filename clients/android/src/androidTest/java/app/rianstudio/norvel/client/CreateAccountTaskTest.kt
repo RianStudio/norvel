@@ -120,10 +120,10 @@ class CreateAccountTaskTest {
         val idBudget = "00000000-0000-4000-8000-000000000101"
         val idDownlight = "00000000-0000-4000-8000-000000000102"
         val idTile = "00000000-0000-4000-8000-000000000103"
-        val budgetFull = "客厅照明预算：计划更换主灯与筒灯。"
-        val downlightFull = "包装说明：客厅筒灯报价 12.50 元，数量 8 只。"
-        val downlightExcerpt = "…客厅筒灯报价 12.50 元…"
-        val tileFull = "浴室瓷砖备选方案。"
+        val budgetFull = "Living room lighting budget: replace main lamp and downlights."
+        val downlightFull = "Packaging note: living room downlight quote $12.50 each, qty 8."
+        val downlightExcerpt = "…living room downlight quote $12.50…"
+        val tileFull = "Bathroom tile alternative."
 
         val nonEmptyListQueries = java.util.concurrent.CopyOnWriteArrayList<String>()
         val sourceSearchCalls = java.util.concurrent.CopyOnWriteArrayList<Pair<String, Int>>()
@@ -144,15 +144,15 @@ class CreateAccountTaskTest {
             override suspend fun searchSources(query: String, offset: Int): TaskSourcePage {
                 sourceSearchCalls += query to offset
                 return when (query to offset) {
-                    "客厅照明" to 0 -> TaskSourcePage(
+                    "living room lighting" to 0 -> TaskSourcePage(
                         items = listOf(TaskSourceCandidateRow(idBudget, 1, budgetFull, related = false)),
                         nextOffset = 10,
                     )
-                    "客厅照明" to 10 -> TaskSourcePage(
+                    "living room lighting" to 10 -> TaskSourcePage(
                         items = listOf(TaskSourceCandidateRow(idDownlight, 2, downlightExcerpt, related = true)),
                         nextOffset = null,
                     )
-                    "瓷砖" to 0 -> TaskSourcePage(
+                    "tile" to 0 -> TaskSourcePage(
                         items = listOf(TaskSourceCandidateRow(idTile, 1, tileFull, related = false)),
                         nextOffset = null,
                     )
@@ -181,49 +181,49 @@ class CreateAccountTaskTest {
                         if (doneId == null) {
                             CreateAccountTask(gateway, dismiss = {}, created = { doneId = it })
                         } else {
-                            Text("已创建任务：$doneId")
+                            Text("Created task: $doneId")
                         }
                     }
                 }
             }
             visible(budgetFull)
 
-            fillLabeledField("搜索笔记正文", "客厅照明")
-            click("搜索笔记")
+            fillLabeledField("Search note content", "living room lighting")
+            click("Search Notes")
             val searchDeadline = SystemClock.elapsedRealtime() + 8_000
             while (sourceSearchCalls.isEmpty() && SystemClock.elapsedRealtime() < searchDeadline) {
                 SystemClock.sleep(50)
             }
             visible(budgetFull)
             assertTrue(nonEmptyListQueries.isEmpty())
-            assertEquals(listOf("客厅照明" to 0), sourceSearchCalls.toList())
+            assertEquals(listOf("living room lighting" to 0), sourceSearchCalls.toList())
 
             scrollAndClick(budgetFull)
-            visible("已选 1 / 16 条笔记")
+            visible("Selected 1 / 16 notes")
 
-            scrollAndClick("下一页笔记")
-            visible("相关笔记")
+            scrollAndClick("Next Notes Page")
+            visible("Related Note")
             visible(downlightExcerpt)
-            assertEquals(listOf("客厅照明" to 0, "客厅照明" to 10), sourceSearchCalls)
+            assertEquals(listOf("living room lighting" to 0, "living room lighting" to 10), sourceSearchCalls)
             scrollAndClick(downlightExcerpt)
-            visible("已选 2 / 16 条笔记")
+            visible("Selected 2 / 16 notes")
 
-            fillLabeledField("搜索笔记正文", "瓷砖")
-            click("搜索笔记")
+            fillLabeledField("Search note content", "tile")
+            click("Search Notes")
             visible(tileFull)
-            visible("已选 2 / 16 条笔记")
+            visible("Selected 2 / 16 notes")
 
-            click("核对已选笔记")
-            visible("查看未变化的笔记（2）")
-            click("查看未变化的笔记（2）")
+            click("Verify Selected Notes")
+            visible("Show unchanged notes (2)")
+            click("Show unchanged notes (2)")
             visible(downlightFull)
-            click("返回编辑")
+            click("Back")
 
-            fillLabeledField("整理要求", "整理客厅采购清单")
-            click("创建任务")
-            visibleContains("已创建任务：")
+            fillLabeledField("Instructions", "Organize living room shopping list")
+            click("Create Task")
+            visibleContains("Created task:")
 
-            assertEquals("整理客厅采购清单", createdInstruction)
+            assertEquals("Organize living room shopping list", createdInstruction)
             assertEquals(setOf(SourceRef(idBudget, 1), SourceRef(idDownlight, 2)), createdRefs?.toSet())
             assertTrue(nonEmptyListQueries.isEmpty())
         } finally {
@@ -240,8 +240,8 @@ class CreateAccountTaskTest {
         ) as ClientAccountActivity
 
         val idBudget = "00000000-0000-4000-8000-000000000201"
-        val budgetV1 = "旧版客厅照明预算"
-        val budgetV2 = "更新后客厅照明预算"
+        val budgetV1 = "Old living room lighting budget"
+        val budgetV2 = "Updated living room lighting budget"
         var currentRevision = 1
         var searchSourceCalled = false
         val createAttempts = mutableListOf<List<SourceRef>>()
@@ -276,29 +276,29 @@ class CreateAccountTaskTest {
                         if (doneId == null) {
                             CreateAccountTask(gateway, dismiss = {}, created = { doneId = it })
                         } else {
-                            Text("完成任务：$doneId")
+                            Text("Completed task: $doneId")
                         }
                     }
                 }
             }
             visible(budgetV1)
-            fillLabeledField("搜索笔记正文", "客厅")
-            click("搜索笔记")
+            fillLabeledField("Search note content", "living room")
+            click("Search Notes")
             visible(budgetV1)
             assertFalse(searchSourceCalled)
 
             scrollAndClick(budgetV1)
-            fillLabeledField("整理要求", "核对照明预算")
+            fillLabeledField("Instructions", "Check lighting budget")
             currentRevision = 2
-            click("创建任务")
+            click("Create Task")
 
-            visible("应用核对结果")
+            visible("Apply")
             visible(budgetV2)
-            click("采用版本 2")
-            click("应用核对结果")
-            visible("已选 1 / 16 条笔记")
-            click("创建任务")
-            visibleContains("完成任务：")
+            click("Use v2")
+            click("Apply")
+            visible("Selected 1 / 16 notes")
+            click("Create Task")
+            visibleContains("Completed task:")
 
             assertEquals(2, createAttempts.size)
             assertEquals(listOf(SourceRef(idBudget, 1)), createAttempts[0])

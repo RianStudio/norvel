@@ -31,7 +31,7 @@ internal fun TextSearchField(
         onKeyboardAction = { if (canSearch) submit() },
         inputTransformation = InputTransformation { if (length > 256) revertAllChanges() },
         isError = !valid,
-        supportingText = if (valid) null else { { Text("请输入最多 256 个 UTF-8 字节的有效文字") } })
+        supportingText = if (valid) null else { { Text("Enter valid text up to 256 UTF-8 bytes") } })
     Row {
         TextButton(enabled = canSearch, onClick = submit) {
             Text(actionLabel)
@@ -40,6 +40,6 @@ internal fun TextSearchField(
             focus.clearFocus()
             draft.clearText()
             applyQuery("")
-        }) { Text("清除搜索") }
+        }) { Text("Clear Search") }
     }
 }

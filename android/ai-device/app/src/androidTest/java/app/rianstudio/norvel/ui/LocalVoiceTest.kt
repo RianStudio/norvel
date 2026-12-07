@@ -89,7 +89,7 @@ class LocalVoiceTest {
                 }
                 val decoded = transcript.finish().replace(" ", "")
                 assertTrue("Missing live transcript", previews.any(String::isNotBlank))
-                assertTrue("Synthetic transcript: $decoded", "公园" in decoded && "散步" in decoded)
+                assertTrue("Synthetic transcript: $decoded", "\u516c\u56ed" in decoded && "\u6563\u6b65" in decoded)
             }
         } finally {
             extractor.release()
@@ -206,7 +206,7 @@ class LocalVoiceTest {
                 @Deprecated("Android compatibility callback")
                 override fun onError(utteranceId: String?) { done.offer(false) }
             })
-            assertEquals(TextToSpeech.SUCCESS, engine.synthesizeToFile("今天我们一起去公园散步。", null, file, "fixture"))
+            assertEquals(TextToSpeech.SUCCESS, engine.synthesizeToFile("\u4eca\u5929\u6211\u4eec\u4e00\u8d77\u53bb\u516c\u56ed\u6563\u6b65\u3002", null, file, "fixture"))
             assertEquals(true, done.poll(20, TimeUnit.SECONDS))
             check(file)
         } finally {

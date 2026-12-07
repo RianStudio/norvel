@@ -41,14 +41,14 @@ class AccountSelfServiceTest {
     }
 
     @Test
-    fun mapsServerErrorCodesToActionableChineseMessages() {
-        assertTrue(accountErrorMessage(403, "SIGNUP_DISABLED").contains("未开放自助注册"))
-        assertTrue(accountErrorMessage(403, "INVALID_INVITE_CODE").contains("邀请码无效"))
+    fun mapsServerErrorCodesToActionableEnglishMessages() {
+        assertTrue(accountErrorMessage(403, "SIGNUP_DISABLED").contains("Self-service sign-up is disabled"))
+        assertTrue(accountErrorMessage(403, "INVALID_INVITE_CODE").contains("Invalid invite code"))
         assertTrue(accountErrorMessage(400, "INVALID_USERNAME").contains("3–32"))
-        assertTrue(accountErrorMessage(409, "USERNAME_TAKEN").contains("已被注册"))
-        assertTrue(accountErrorMessage(400, "WEAK_PASSWORD").contains("12 位"))
-        assertTrue(accountErrorMessage(400, "PASSWORD_UNCHANGED").contains("相同"))
-        assertTrue(accountErrorMessage(401, "INVALID_CREDENTIALS").contains("用户名或密码错误"))
-        assertEquals("尝试过于频繁，请稍后再试。", accountErrorMessage(429, "TRY_LATER"))
+        assertTrue(accountErrorMessage(409, "USERNAME_TAKEN").contains("already taken"))
+        assertTrue(accountErrorMessage(400, "WEAK_PASSWORD").contains("12 characters"))
+        assertTrue(accountErrorMessage(400, "PASSWORD_UNCHANGED").contains("same"))
+        assertTrue(accountErrorMessage(401, "INVALID_CREDENTIALS").contains("Incorrect username or password"))
+        assertEquals("Too many attempts. Please try again later.", accountErrorMessage(429, "TRY_LATER"))
     }
 }

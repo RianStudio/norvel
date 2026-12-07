@@ -18,37 +18,37 @@ internal data class SavedMemoryText(val revision: Int, val content: String)
 @Composable
 internal fun SavedTaskMemory(draftId: String, memoryId: String, deleted: Boolean, contentRevision: Long = 0L, read: suspend () -> SavedMemoryText?) {
     var open by remember(draftId, memoryId) { mutableStateOf(false) }
-    Text("已保存的记忆编号 $memoryId")
-    if (!deleted) TextButton(onClick = { open = true }) { Text("查看已保存的记忆") }
+    Text("Saved memory ID: $memoryId")
+    if (!deleted) TextButton(onClick = { open = true }) { Text("View Saved Memory") }
     if (!open) return
 
     var attempt by remember { mutableIntStateOf(0) }
     var record by remember(attempt, contentRevision, deleted) { mutableStateOf<SavedMemoryText?>(null) }
-    var status by remember(attempt, contentRevision, deleted) { mutableStateOf("正在读取设备记忆…") }
+    var status by remember(attempt, contentRevision, deleted) { mutableStateOf("Loading device memory…") }
     LaunchedEffect(draftId, memoryId, attempt, contentRevision, deleted) {
         if (deleted) return@LaunchedEffect
         try {
             record = read()
-            if (record == null) status = "当前任务已无法找到这条记忆。"
+            if (record == null) status = "This memory can no longer be found for this task."
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (_: Exception) {
-            status = "无法读取设备记忆，请确认设备已解锁且可用后重试。"
+            status = "Unable to read device memory. Make sure the device is unlocked and available, then try again."
         }
     }
     AlertDialog(
         onDismissRequest = { open = false },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("已保存的记忆") },
+        title = { Text("Saved Memory") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 record?.let {
-                    Text("当前版本 ${it.revision}", style = MaterialTheme.typography.titleSmall)
+                    Text("Version ${it.revision}", style = MaterialTheme.typography.titleSmall)
                     Text(it.content)
-                } ?: Text(if (deleted) "当前任务已无法找到这条记忆。" else status)
+                } ?: Text(if (deleted) "This memory can no longer be found for this task." else status)
             }
         },
-        confirmButton = { if (!deleted) TextButton(onClick = { attempt++ }) { Text("刷新记忆") } },
-        dismissButton = { TextButton(onClick = { open = false }) { Text("关闭") } },
+        confirmButton = { if (!deleted) TextButton(onClick = { attempt++ }) { Text("Refresh") } },
+        dismissButton = { TextButton(onClick = { open = false }) { Text("Close") } },
     )
 }

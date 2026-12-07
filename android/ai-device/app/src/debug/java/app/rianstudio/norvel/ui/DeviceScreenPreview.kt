@@ -23,9 +23,9 @@ private fun ReadyPreview() {
     val deviceId = "77d6a18e-4722-4fd9-8795-229158d217bf"
     val snapshot = DeviceSnapshot(
         identity = DeviceIdentity(deviceId, "", "Norvel", 0),
-        latest = Memory("b6d37add-fee6-4fe1-b026-c99eddb95ed3", "我喜欢无糖咖啡。", "device", deviceId, 0, 0, 1),
+        latest = Memory("b6d37add-fee6-4fe1-b026-c99eddb95ed3", "I prefer black coffee without sugar.", "device", deviceId, 0, 0, 1),
     )
-    PreviewContent(Screen.Ready(snapshot), draft = "周五晚上散步。")
+    PreviewContent(Screen.Ready(snapshot), draft = "Friday evening walk.")
 }
 
 @Preview(name = "Setup", widthDp = 393, heightDp = 852, uiMode = UI_MODE_NIGHT_NO)

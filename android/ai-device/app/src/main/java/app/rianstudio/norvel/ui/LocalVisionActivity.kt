@@ -190,7 +190,7 @@ private fun VisionScreen(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "视频聊天",
+                title = "Video Chat",
                 onBack = onBack,
                 scrollBehavior = scrollBehavior,
             )
@@ -201,8 +201,8 @@ private fun VisionScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             NorvelStatusPill(
-                text = if (current != null) "本机画面采集中（${if (useFrontCamera) "前置" else "后置"}）"
-                else "等待显式开启摄像头",
+                text = if (current != null) "Capturing locally (${if (useFrontCamera) "Front" else "Rear"})"
+                else "Waiting to start camera",
                 showDot = current != null,
             )
             NorvelStatusBanner(stringResource(status), isError = status == R.string.vision_error || status == R.string.vision_permission)
@@ -221,7 +221,7 @@ private fun VisionScreen(
                 } else {
                     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                         Text(
-                            "画面默认关闭。点击下方开启摄像头后仅在本机安全窗口中预览，退出页面或切后台即自动停止。",
+                            "Camera is off by default. Tap below to preview locally in a secure window; capture stops immediately when leaving or backgrounding.",
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -238,14 +238,14 @@ private fun VisionScreen(
                     colors = RianDefaults.outlinedButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (useFrontCamera) "切回后置镜头" else "切换前置镜头")
+                    Text(if (useFrontCamera) "Switch to Rear" else "Switch to Front")
                 }
                 Button(
                     onClick = onToggleCamera,
                     shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.heightIn(min = 52.dp),
                 ) {
-                    val startLabel = if (useFrontCamera) "开启前置摄像头" else stringResource(R.string.vision_start)
+                    val startLabel = if (useFrontCamera) "Start Front Camera" else stringResource(R.string.vision_start)
                     Text(if (current == null) startLabel else stringResource(R.string.vision_stop))
                 }
                 Button(

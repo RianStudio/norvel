@@ -54,15 +54,15 @@ internal fun MemoryReviewDialog(
     val text = draft.text.toString().trim()
     if (savedMemoryId != null) {
         AlertDialog(onDismissRequest = dismiss, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-            title = { Text("这份草稿已有保存记录") }, text = {
+            title = { Text("This draft has already been saved") }, text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("已保存的记忆编号 $savedMemoryId")
+                    Text("Saved memory ID: $savedMemoryId")
                     if (draft.text.toString() != initialText) {
-                        Text("本次编辑内容")
+                        Text("Edited text")
                         Text(draft.text.toString())
                     }
                 }
-            }, confirmButton = { TextButton(onClick = dismiss) { Text("返回详情核对") } })
+            }, confirmButton = { TextButton(onClick = dismiss) { Text("Back to Details") } })
         return
     }
     val tooLong = text.toByteArray().size > MAX_MEMORY_BYTES

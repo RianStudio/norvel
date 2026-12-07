@@ -33,18 +33,18 @@ class LocalVoiceInputTest {
         )
         try {
             instrument.uiAutomation.grantRuntimePermission(target.packageName, Manifest.permission.RECORD_AUDIO)
-            ui.click("开始说话")
-            ui.visible("麦克风已开启，最多录入 30 秒。")
+            ui.click("Start Speaking")
+            ui.visible("Microphone on (up to 30 seconds).")
             microphonePrivacy(true)
-            val interrupted = "系统已暂停麦克风输入。请检查麦克风访问或占用情况，再点「开始说话」。"
+            val interrupted = "Microphone input was paused by the system. Check microphone access and tap \"Start Speaking\"."
             ui.visible(interrupted, timeoutMs = 5_000)
             microphonePrivacy(false)
             ui.visible(interrupted)
             assertTrue(audio.activeRecordingConfigurations.isEmpty())
-            ui.click("开始说话")
-            ui.visible("麦克风已开启，最多录入 30 秒。")
-            ui.click("结束输入")
-            ui.visible("未识别到语音，请重新输入。")
+            ui.click("Start Speaking")
+            ui.visible("Microphone on (up to 30 seconds).")
+            ui.click("Finish Input")
+            ui.visible("No speech detected. Please speak again.")
         } finally {
             microphonePrivacy(false)
             instrument.runOnMainSync { activity.finish() }
@@ -62,7 +62,7 @@ class LocalVoiceInputTest {
         )
         val controls = ForegroundControls(automation)
         try {
-            controls.visible("开始说话")
+            controls.visible("Start Speaking")
             automation.grantRuntimePermission(target.packageName, Manifest.permission.RECORD_AUDIO)
             val idleHeap = Debug.getNativeHeapAllocatedSize()
             fun expectWeightsReleased() {
@@ -74,39 +74,39 @@ class LocalVoiceInputTest {
                 }
                 assertTrue("Model still allocated after interruption", Debug.getNativeHeapAllocatedSize() <= limit)
             }
-            controls.click("说完一句自动结束")
-            controls.click("开始说话")
-            controls.visible("麦克风已开启，最多录入 30 秒。")
+            controls.click("Stop after sentence")
+            controls.click("Start Speaking")
+            controls.visible("Microphone on (up to 30 seconds).")
             assertTrue(Debug.getNativeHeapAllocatedSize() > idleHeap + 64L * 1024 * 1024)
-            controls.click("结束输入")
-            controls.visible("未识别到语音，请重新输入。")
-            controls.click("开始说话")
-            controls.visible("麦克风已开启，最多录入 30 秒。")
+            controls.click("Finish Input")
+            controls.visible("No speech detected. Please speak again.")
+            controls.click("Start Speaking")
+            controls.visible("Microphone on (up to 30 seconds).")
             val manager = target.getSystemService(AudioManager::class.java)
             val competing = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                 .setOnAudioFocusChangeListener { }
                 .build()
             try {
                 assertTrue(manager.requestAudioFocus(competing) == AudioManager.AUDIOFOCUS_REQUEST_GRANTED)
-                controls.visible("音频已中断，需要时可重新开始。")
+                controls.visible("Audio interrupted. Restart if needed.")
                 expectWeightsReleased()
             } finally {
                 manager.abandonAudioFocusRequest(competing)
             }
-            controls.visible("开始说话")
-            controls.click("开始说话")
-            controls.visible("麦克风已开启，最多录入 30 秒。")
+            controls.visible("Start Speaking")
+            controls.click("Start Speaking")
+            controls.visible("Microphone on (up to 30 seconds).")
             automation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_HOME)
             instrumentation.waitForIdleSync()
             expectWeightsReleased()
             target.startActivity(Intent(target, LocalVoiceActivity::class.java).addFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP,
             ))
-            controls.visible("开始说话")
-            assertTrue(controls.find(automation.rootInActiveWindow, "麦克风已开启，最多录入 30 秒。") == null)
-            controls.click("开始说话")
-            controls.visible("麦克风已开启，最多录入 30 秒。")
-            controls.visible("未识别到语音，请重新输入。", timeoutMs = 40_000)
+            controls.visible("Start Speaking")
+            assertTrue(controls.find(automation.rootInActiveWindow, "Microphone on (up to 30 seconds).") == null)
+            controls.click("Start Speaking")
+            controls.visible("Microphone on (up to 30 seconds).")
+            controls.visible("No speech detected. Please speak again.", timeoutMs = 40_000)
         } finally {
             instrumentation.runOnMainSync { activity.finish() }
         }

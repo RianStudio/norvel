@@ -15,13 +15,13 @@ import androidx.compose.ui.window.SecureFlagPolicy
 @Composable
 internal fun ConfirmTaskCancellation(instruction: String, dismiss: () -> Unit, confirm: () -> Unit) {
     AlertDialog(onDismissRequest = dismiss, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("取消这项任务？") },
+        title = { Text("Cancel this task?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(instruction)
-                Text("取消后，任务草稿会被清除，复查提醒会结束。已保存的记忆仍可查看。")
+                Text("Cancelling clears the task draft and stops review reminders. Already saved memories remain accessible.")
             }
         },
-        confirmButton = { Button(onClick = confirm) { Text("确认取消任务") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("返回") } })
+        confirmButton = { Button(onClick = confirm) { Text("Confirm Cancel") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Back") } })
 }

@@ -49,7 +49,7 @@ internal fun withUnpluggedVoiceSession(measure: (validate: () -> Unit) -> Unit) 
         ContextCompat.registerReceiver(context, reconnect, IntentFilter(Intent.ACTION_POWER_CONNECTED),
             ContextCompat.RECEIVER_NOT_EXPORTED)
         registered = true
-        ForegroundControls(instrument.uiAutomation).visible("开始说话")
+        ForegroundControls(instrument.uiAutomation).visible("Start Speaking")
         instrument.sendStatus(2, Bundle().apply { putString("voiceBattery", "waiting_for_unplug") })
         val deadline = SystemClock.elapsedRealtime() + 60_000
         while (!onBattery() && SystemClock.elapsedRealtime() < deadline) SystemClock.sleep(250)

@@ -69,8 +69,8 @@ internal enum class ModelProvider(
         modelsUrl = "https://api.x.ai/v1/models",
     ),
     QWEN(
-        label = "通义千问",
-        keyLabel = "通义千问 API Key",
+        label = "Qwen",
+        keyLabel = "Qwen API Key",
         defaultModelId = "qwen-plus",
         protocol = ProviderProtocol.OPENAI_COMPATIBLE,
         chatUrl = "https://dashscope.aliyuncs.com/compatible-mode/v1/chat/completions",
@@ -85,8 +85,8 @@ internal enum class ModelProvider(
         modelsUrl = "https://api.moonshot.cn/v1/models",
     ),
     ZHIPU(
-        label = "智谱 (GLM)",
-        keyLabel = "智谱 API Key",
+        label = "Zhipu (GLM)",
+        keyLabel = "Zhipu API Key",
         defaultModelId = "glm-4-flash",
         protocol = ProviderProtocol.OPENAI_COMPATIBLE,
         chatUrl = "https://open.bigmodel.cn/api/paas/v4/chat/completions",
@@ -108,7 +108,7 @@ internal enum class ModelProvider(
 
     fun displayNameFor(modelId: String): String {
         val clean = modelId.trim().ifEmpty { defaultModelId }
-        return "$label（$clean）".take(128)
+        return "$label ($clean)".take(128)
     }
 
     fun supportsImagesFor(modelId: String): Boolean {

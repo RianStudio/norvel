@@ -155,9 +155,9 @@ internal fun CreateAccountTask(
         } catch (cancelled: CancellationException) {
             throw cancelled
         } catch (failure: ProtocolFailure) {
-            error = if (failure.code == "DEVICE_LOCKED") "请先解锁设备，再重新加载笔记。" else "无法读取笔记，请重新加载。"
+            error = if (failure.code == "DEVICE_LOCKED") "Unlock the device first, then reload notes." else "Unable to load notes. Please reload."
         } catch (_: Exception) {
-            error = "无法读取笔记，请重新加载。"
+            error = "Unable to load notes. Please reload."
         } finally {
             if (!retrigger) busy = false
         }
@@ -201,7 +201,7 @@ internal fun CreateAccountTask(
     AlertDialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("从笔记创建整理任务") },
+        title = { Text("Create Task from Notes") },
         text = {
             Column(
                 Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
@@ -210,23 +210,23 @@ internal fun CreateAccountTask(
                 OutlinedTextField(
                     state = instruction,
                     enabled = pending == null,
-                    label = { Text("整理要求") },
+                    label = { Text("Instructions") },
                     colors = RianDefaults.textFieldColors(),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     inputTransformation = InputTransformation { if (length > 4096) revertAllChanges() },
                 )
-                Text("已选 ${selected.size} / 16 条笔记")
+                Text("Selected ${selected.size} / 16 notes")
                 if (selected.isNotEmpty()) {
                     TextButton(
                         enabled = editing,
                         colors = RianDefaults.textButtonColors(),
                         onClick = { checking = selected.toMap() },
-                    ) { Text("核对已选笔记") }
+                    ) { Text("Verify Selected Notes") }
                 }
                 if (supportsSearch || supportsSourceSearch) {
-                    TextSearchField(searchDraft, query, editing, "搜索笔记正文", "搜索笔记", ::applyQuery)
+                    TextSearchField(searchDraft, query, editing, "Search note content", "Search Notes", ::applyQuery)
                 }
-                if (busy) Text("正在与设备通信…")
+                if (busy) Text("Communicating with device…")
                 if (rows.isNotEmpty()) {
                     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         rows.forEachIndexed { index, row ->
@@ -265,7 +265,7 @@ internal fun CreateAccountTask(
                                         ) {
                                             if (row.related) {
                                                 Text(
-                                                    "相关笔记",
+                                                    "Related Note",
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = MaterialTheme.colorScheme.primary,
                                                 )
@@ -275,21 +275,21 @@ internal fun CreateAccountTask(
                                     }
                                     if (selectedRevision != null && selectedRevision != row.revision) {
                                         Text(
-                                            "已选版本 $selectedRevision，当前版本 ${row.revision}",
+                                            "Selected v$selectedRevision, current v${row.revision}",
                                             style = MaterialTheme.typography.bodySmall,
                                         )
                                         TextButton(
                                             enabled = editing,
                                             colors = RianDefaults.textButtonColors(),
                                             onClick = { selected[row.id] = row.revision },
-                                        ) { Text("采用版本 ${row.revision}") }
+                                        ) { Text("Use v${row.revision}") }
                                     }
                                 }
                             }
                         }
                     }
                 }
-                if (page != null && rows.isEmpty()) Text(if (query.isEmpty()) "暂无可选笔记" else "没有匹配的笔记")
+                if (page != null && rows.isEmpty()) Text(if (query.isEmpty()) "No notes available" else "No matching notes")
                 page?.nextOffset?.let { next ->
                     TextButton(enabled = editing, colors = RianDefaults.textButtonColors(), onClick = {
                         if (offsets.lastOrNull() != next) {
@@ -297,7 +297,7 @@ internal fun CreateAccountTask(
                             page = null
                             offsets.add(next)
                         }
-                    }) { Text("下一页笔记") }
+                    }) { Text("Next Notes Page") }
                 }
                 page?.nextCursor?.let { next ->
                     TextButton(enabled = editing, colors = RianDefaults.textButtonColors(), onClick = {
@@ -306,26 +306,26 @@ internal fun CreateAccountTask(
                             page = null
                             pages.add(next)
                         }
-                    }) { Text("下一页笔记") }
+                    }) { Text("Next Notes Page") }
                 }
                 if (canStepBack) {
                     TextButton(enabled = editing, colors = RianDefaults.textButtonColors(), onClick = {
                         busy = true
                         page = null
                         if (usingSourceSearch) offsets.removeLastOrNull() else pages.removeLastOrNull()
-                    }) { Text("上一页笔记") }
+                    }) { Text("Previous Notes Page") }
                 }
                 if (onLaterPage) {
                     TextButton(enabled = editing, colors = RianDefaults.textButtonColors(), onClick = {
                         applyQuery(query)
-                    }) { Text("返回笔记首页") }
+                    }) { Text("Back to First Notes Page") }
                 }
                 if (error.isNotEmpty()) {
                     Text(error, color = MaterialTheme.colorScheme.error)
                     if (pending == null) {
                         TextButton(colors = RianDefaults.textButtonColors(), onClick = {
                             error = ""; applyQuery(query); reload++
-                        }) { Text("重新加载笔记") }
+                        }) { Text("Reload Notes") }
                     }
                 }
             }
@@ -350,27 +350,27 @@ internal fun CreateAccountTask(
                                 when (failure.code) {
                                     "CONFLICT", "NOT_FOUND" -> {
                                         pending = null
-                                        error = "设备未确认此次创建，请核对来源或返回列表查看任务。"
+                                        error = "Device did not confirm task creation. Check sources or return to the list."
                                         checking = selected.toMap()
                                     }
                                     "UNKNOWN_OPERATION" -> {
                                         pending = null
-                                        error = "请更新设备端后创建任务。"
+                                        error = "Update the host device app before creating tasks."
                                     }
-                                    else -> error = "设备未能确认创建结果，可用原任务编号重试。"
+                                    else -> error = "Device could not confirm creation. Retry with the same task ID."
                                 }
                             } catch (_: Exception) {
-                                error = "未收到创建回执，可用原任务编号重试或返回列表查看。"
+                                error = "No creation receipt received. Retry with the same task ID or return to the list."
                             } finally {
                                 busy = false
                             }
                         }
                     }
                 },
-            ) { Text(if (pending == null) "创建任务" else "核对创建结果") }
+            ) { Text(if (pending == null) "Create Task" else "Verify Creation") }
         },
         dismissButton = {
-            TextButton(onClick = dismiss, colors = RianDefaults.textButtonColors()) { Text("返回列表") }
+            TextButton(onClick = dismiss, colors = RianDefaults.textButtonColors()) { Text("Back to List") }
         },
     )
 }

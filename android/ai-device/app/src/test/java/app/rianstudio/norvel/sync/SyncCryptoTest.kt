@@ -25,7 +25,7 @@ class SyncCryptoTest {
         val wrongKey = SyncCrypto.deriveVaultKey("wrong-passphrase-123", salt, fastTestParams)
         assertFalse(SyncCrypto.verifyKeyCheck(wrongKey, check))
 
-        val plaintext = """{"summary":"周日晚上散步"}""".toByteArray(Charsets.UTF_8)
+        val plaintext = """{"summary":"Sunday evening walk"}""".toByteArray(Charsets.UTF_8)
         val sealed = SyncCrypto.encryptRecord(key1, "episode", "ep-1", deleted = false, plaintext = plaintext)
         val opened = SyncCrypto.decryptRecord(key2, "episode", "ep-1", deleted = false, blob = sealed)
         assertArrayEquals(plaintext, opened)

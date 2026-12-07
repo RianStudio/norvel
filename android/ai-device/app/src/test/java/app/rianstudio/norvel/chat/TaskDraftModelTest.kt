@@ -13,8 +13,8 @@ import app.rianstudio.norvel.storage.SourceDetail
 import app.rianstudio.norvel.storage.TaskDetail
 
 class TaskDraftModelTest {
-    private val source = SourceDetail("internal-note-id", 3, 3, "带引号的“灯”\n下一行")
-    private val task = DraftTask("internal-task-id", "旧要求", 1, revisedInstruction = "按房间整理")
+    private val source = SourceDetail("internal-note-id", 3, 3, "Quoted \"lamp\"\nNext line")
+    private val task = DraftTask("internal-task-id", "Old instruction", 1, revisedInstruction = "Group by room")
     private val detail = TaskDetail(task, listOf(source))
 
     @Test fun sendsExactlyTheCurrentInstructionAndVersionedBodiesOnce() = runBlocking {
@@ -24,16 +24,16 @@ class TaskDraftModelTest {
             assertEquals(listOf("system", "user"), messages.map { it.role })
             assertEquals(TASK_DRAFT_PROMPT, messages.first().content)
             val user = JsonParser.parseString(messages.last().content).asJsonObject
-            assertEquals(setOf("整理要求", "笔记"), user.keySet())
-            assertEquals("按房间整理", user["整理要求"].asString)
-            val item = user.getAsJsonArray("笔记").single().asJsonObject
-            assertEquals(setOf("正文", "序号"), item.keySet())
-            assertEquals(1, item["序号"].asInt)
-            assertEquals(source.content, item["正文"].asString)
-            flowOf(ModelEvent.Text("灯 "), ModelEvent.Text("[1]"), ModelEvent.Finish())
+            assertEquals(setOf("instruction", "notes"), user.keySet())
+            assertEquals("Group by room", user["instruction"].asString)
+            val item = user.getAsJsonArray("notes").single().asJsonObject
+            assertEquals(setOf("content", "index"), item.keySet())
+            assertEquals(1, item["index"].asInt)
+            assertEquals(source.content, item["content"].asString)
+            flowOf(ModelEvent.Text("Lamp "), ModelEvent.Text("[1]"), ModelEvent.Finish())
         }
-        assertEquals("灯 [1]", generateTaskDraft(model, "test", draftPreview(detail)) {}.content)
-        assertEquals("灯。[1]", checkedDraft("灯。[1]", 1))
+        assertEquals("Lamp [1]", generateTaskDraft(model, "test", draftPreview(detail)) {}.content)
+        assertEquals("Lamp. [1]", checkedDraft("Lamp. [1]", 1))
         assertEquals(1, calls)
     }
 
@@ -46,7 +46,7 @@ class TaskDraftModelTest {
 
     @Test fun revokedBeforeSendMakesZeroCallsAndFailureAfterSendDropsResult() {
         var calls = 0
-        val model = TextModel { _, _ -> calls++; flowOf(ModelEvent.Text("灯 [1]"), ModelEvent.Finish()) }
+        val model = TextModel { _, _ -> calls++; flowOf(ModelEvent.Text("Lamp [1]"), ModelEvent.Finish()) }
         val request = draftPreview(detail)
         assertThrows(IllegalStateException::class.java) {
             runBlocking { generateTaskDraft(model, "test", request) { error("revoked") } }
@@ -63,7 +63,7 @@ class TaskDraftModelTest {
         var checks = 0
         var closed = false
         val waiting = TextModel { _, _ -> flow {
-            try { emit(ModelEvent.Text("尚未完成")); awaitCancellation() } finally { closed = true }
+            try { emit(ModelEvent.Text("Incomplete")); awaitCancellation() } finally { closed = true }
         } }
         assertThrows(IllegalStateException::class.java) {
             runBlocking { generateTaskDraft(waiting, "fixture", draftPreview(detail)) { check(++checks == 1) } }
@@ -72,9 +72,9 @@ class TaskDraftModelTest {
     }
 
     @Test fun missingInvalidOrTruncatedCitationsCannotBecomeDrafts() {
-        for (events in listOf(listOf(ModelEvent.Text("缺引用"), ModelEvent.Finish()),
-            listOf(ModelEvent.Text("灯 [2]"), ModelEvent.Finish()), listOf(ModelEvent.Text("灯 [1]。"), ModelEvent.Finish()),
-            listOf(ModelEvent.Text("灯 [1]")), listOf(ModelEvent.Text("灯 [1]"), ModelEvent.Finish(true)))) {
+        for (events in listOf(listOf(ModelEvent.Text("Missing citation"), ModelEvent.Finish()),
+            listOf(ModelEvent.Text("Lamp [2]"), ModelEvent.Finish()), listOf(ModelEvent.Text("Lamp [1]."), ModelEvent.Finish()),
+            listOf(ModelEvent.Text("Lamp [1]")), listOf(ModelEvent.Text("Lamp [1]"), ModelEvent.Finish(true)))) {
             assertThrows(ChatFailure::class.java) {
                 runBlocking { generateTaskDraft(TextModel { _, _ -> flow { events.forEach { emit(it) } } },
                     "test", draftPreview(detail)) {} }

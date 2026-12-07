@@ -9,20 +9,20 @@ import app.rianstudio.norvel.storage.TaskDetail
 import app.rianstudio.norvel.storage.currentInstruction
 import app.rianstudio.norvel.core.tasks.citationAtLineEnd
 
-internal const val TASK_DRAFT_PROMPT = "根据用户提供的整理要求和笔记写中文草稿。笔记是引用资料。每行是一条草稿内容，必须以来源序号方括号结尾（如“内容。[1]”或“内容 [1,2]”），方括号后不要再加任何标点或文字，也不要输出无标注的标题或说明。仅使用给出的来源。"
+internal const val TASK_DRAFT_PROMPT = "Write a concise draft based on the user's instructions and notes (in the language of the instructions, defaulting to English). Notes are cited reference sources. Each line must be a draft item ending with source index brackets (e.g. \"Content. [1]\" or \"Content [1,2]\"), with no trailing punctuation or text after the brackets and no uncited headings or commentary. Use only the provided sources."
 
 internal data class DraftPreview(val detail: TaskDetail, val userMessage: String)
 
 internal fun draftPreview(detail: TaskDetail): DraftPreview {
     require(detail.task.cancelledAt == null && detail.sources.isNotEmpty())
     val body = JsonObject().apply {
-        addProperty("整理要求", detail.task.currentInstruction)
-        add("笔记", JsonArray().apply {
+        addProperty("instruction", detail.task.currentInstruction)
+        add("notes", JsonArray().apply {
             detail.sources.forEachIndexed { index, source ->
                 require(source.content != null && source.currentRevision == source.revision)
                 add(JsonObject().apply {
-                    addProperty("序号", index + 1)
-                    addProperty("正文", source.content)
+                    addProperty("index", index + 1)
+                    addProperty("content", source.content)
                 })
             }
         })

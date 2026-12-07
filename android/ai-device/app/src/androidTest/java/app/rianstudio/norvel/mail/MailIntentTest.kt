@@ -67,16 +67,16 @@ class MailIntentTest {
         try {
             val ui = ForegroundControls(runner.uiAutomation)
             ui.click(task.instruction)
-            ui.click("查看邮件交接记录")
-            ui.visible("收件人 · audit8@example.invalid")
-            ui.visible("原草稿已不可用，无法核对正文")
-            ui.click("更早记录")
-            ui.visible("收件人 · audit0@example.invalid")
+            ui.click("View Mail History")
+            ui.visible("To: audit8@example.invalid")
+            ui.visible("Original draft unavailable for comparison")
+            ui.click("Older")
+            ui.visible("To: audit0@example.invalid")
             ui.visible("fixture/Mail0")
-            ui.visible("未能打开邮件应用")
-            ui.click("较新记录")
-            ui.visible("收件人 · audit8@example.invalid")
-            ui.click("关闭记录")
+            ui.visible("Unable to open mail app")
+            ui.click("Newer")
+            ui.visible("To: audit8@example.invalid")
+            ui.click("Close")
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
@@ -109,7 +109,7 @@ class MailIntentTest {
         val store = DeviceStore(context)
         val id = UUID.randomUUID()
         val owner = AccountTaskOwner("https://fixture.invalid/", UUID.randomUUID().toString())
-        val body = "合成采购 [1]\n?bcc=fixture&subject=文字 [1]"
+        val body = "Synthetic shopping [1]\n?bcc=fixture&subject=Note [1]"
         val task = runBlocking {
             store.initialize()
             val note = checkNotNull(store.save("private mail source marker").latest)
@@ -121,10 +121,10 @@ class MailIntentTest {
         val ui = ForegroundControls(runner.uiAutomation)
         try {
             ui.click(task.instruction)
-            ui.click("用邮件打开草稿")
+            ui.click("Open Draft in Mail")
             if (mode == "absent") {
-                ui.visible("这台设备上没有可写邮件的应用。")
-                ui.click("返回")
+                ui.visible("No mail apps available on this device.")
+                ui.click("Back")
                 assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
                 return
             }
@@ -137,56 +137,56 @@ class MailIntentTest {
             }
             val address = if (thunderbird) "approved@example.invalid" else "fixture@example.invalid"
             runner.runOnMainSync { assertFalse(activity.openApprovedMail(editor.copy(signer = "replaced"), address, body)) }
-            val edited = "仅采购清单\n预算待确认"
+            val edited = "Shopping list only\nBudget pending confirmation"
             val editBody = mode in setOf("edited", "changed", "expired") || thunderbird
             fun verifyPreview(recipient: String, content: String) {
-                ui.visible("收件人 · $recipient")
-                ui.visible("主题 · 整理草稿")
+                ui.visible("To: $recipient")
+                ui.visible("Subject: Task Draft")
                 ui.visible(content)
             }
             fun choose(restore: Boolean = false, recipient: String = address, content: String = edited) {
-                ui.fill("收件人邮箱", recipient)
+                ui.fill("Recipient email", recipient)
                 if (editBody || mode == "restored") {
-                    ui.click("编辑此次邮件正文")
-                    ui.fill("此次邮件正文", content)
-                    if (restore) ui.click("恢复任务原稿")
+                    ui.click("Edit Email Body")
+                    ui.fill("Email body", content)
+                    if (restore) ui.click("Restore Original Draft")
                 }
                 ui.click(component.flattenToShortString())
                 verifyPreview(recipient, if (editBody && !restore) content else body)
             }
             choose(restore = true)
-            ui.click("取消")
+            ui.click("Cancel")
             assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
-            ui.click("用邮件打开草稿")
+            ui.click("Open Draft in Mail")
             if (mode == "edited") {
                 val previousAddress = "previous@example.invalid"
-                val previousBody = "这行待更正"
+                val previousBody = "This line needs revision"
                 choose(recipient = previousAddress, content = previousBody)
-                ui.scrollTo("返回修改", true)
-                ui.click("返回修改")
+                ui.scrollTo("Back to Edit", true)
+                ui.click("Back to Edit")
                 ui.visible(previousAddress)
                 ui.visible(previousBody)
                 assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
-                ui.fill("收件人邮箱", address)
-                ui.fill("此次邮件正文", edited)
+                ui.fill("Recipient email", address)
+                ui.fill("Email body", edited)
                 ui.click(component.flattenToShortString())
                 verifyPreview(address, edited)
             } else if (mode == "restored") {
-                ui.fill("收件人邮箱", address)
+                ui.fill("Recipient email", address)
                 var button: AccessibilityNodeInfo? = ui.visible(component.flattenToShortString())
                 while (button != null && !button.isClickable) button = button.parent
-                ui.fill("收件人邮箱", "missing-domain")
+                ui.fill("Recipient email", "missing-domain")
                 checkNotNull(button).performAction(AccessibilityNodeInfo.ACTION_CLICK)
                 ui.visible("missing-domain")
-                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "确认打开邮件编辑器"))
+                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "Open Mail Composer"))
                 assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
                 choose(restore = true)
             } else choose()
             if (mode == "expired") {
-                ui.visible("预览已过期，重新核对", 145_000)
-                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "确认打开邮件编辑器"))
+                ui.visible("Preview expired; check again", 145_000)
+                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "Open Mail Composer"))
                 assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
-                ui.click("预览已过期，重新核对")
+                ui.click("Preview expired; check again")
                 ui.visible(address)
                 ui.visible(edited)
                 ui.click(component.flattenToShortString())
@@ -195,14 +195,14 @@ class MailIntentTest {
             if (mode == "changed") {
                 val source = runBlocking { store.localTaskDetail(task.taskId).sources.single() }
                 runBlocking { store.correctMemory(source.memoryId, source.revision, "corrected mail source") }
-                ui.scrollTo("所选来源已变化", false)
-                val root = ui.scrollTo("来源已改为版本 2", true).window.root
-                assertNull(ui.find(root, "确认打开邮件编辑器"))
+                ui.scrollTo("Selected sources changed", false)
+                val root = ui.scrollTo("Source updated to v2", true).window.root
+                assertNull(ui.find(root, "Open Mail Composer"))
                 assertNull(ui.find(root, body))
                 assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
                 return
             }
-            ui.click("确认打开邮件编辑器")
+            ui.click("Open Mail Composer")
             if (thunderbird) {
                 val automation = runner.uiAutomation
                 automation.serviceInfo = automation.serviceInfo.apply {
@@ -213,7 +213,7 @@ class MailIntentTest {
                 fun field(id: String) = root.findAccessibilityNodeInfosByViewId(component.packageName + ":id/" + id)
                     .single().text.toString()
                 assertEquals(address, field("to").trimEnd().removeSuffix(","))
-                assertEquals("整理草稿", field("subject"))
+                assertEquals("Task Draft", field("subject"))
                 assertEquals(edited, field("message_content"))
                 assertTrue(automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_BACK))
                 ui.visible("Discard message?")
@@ -235,16 +235,16 @@ class MailIntentTest {
             assertEquals(java.util.Base64.getEncoder().encodeToString(digest), receipt.bodyDigest)
             assertEquals(component.flattenToString(), receipt.component)
             ui.click(task.instruction)
-            ui.visible("上次邮件交接 · 系统已接受打开请求")
-            ui.click("查看邮件交接记录")
-            ui.visible("系统已接受打开请求")
-            ui.visible(if (editBody) "批准正文与原稿不同" else "批准正文与原稿一致")
+            ui.visible("Last mail handoff · Open request accepted by system")
+            ui.click("View Mail History")
+            ui.visible("Open request accepted by system")
+            ui.visible(if (editBody) "Approved body differs from original draft" else "Approved body matches original draft")
             if (mode == "present") {
                 val replacement = runBlocking { store.storeGeneratedDraft(owner, store.accountTask(owner, id) {}, body) {} }
                 assertTrue(receipt.draftId != replacement.draftId)
-                ui.visible("原草稿已不可用，无法核对正文")
+                ui.visible("Original draft unavailable for comparison")
             }
-            ui.click("关闭记录")
+            ui.click("Close")
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
@@ -270,7 +270,7 @@ class MailIntentTest {
             val owner = AccountTaskOwner("https://fixture.invalid/", UUID.randomUUID().toString())
             val row = store.createAccountTask(owner, id, "Joint review " + id.toString().take(8),
                 listOf(SelectedVersion(note.memoryId, note.revision))) {}
-            val draft = store.storeGeneratedDraft(owner, store.accountTask(owner, id) {}, "仅采购清单\n预算待确认") {}
+            val draft = store.storeGeneratedDraft(owner, store.accountTask(owner, id) {}, "Shopping list only\nBudget pending confirmation") {}
             val memory = store.saveLocalDraft(id, UUID.fromString(draft.draftId), savedText) {}
             Triple(row, store.setReminder(row, null, UUID.randomUUID(), System.currentTimeMillis() + 3_600_000), memory)
         }
@@ -294,58 +294,58 @@ class MailIntentTest {
         }
         try {
             tap(task.instruction)
-            tap("在日历中安排复查")
+            tap("Schedule Review in Calendar")
             tap(calendar.flattenToShortString())
-            ui.visible("标题 · 任务复查")
-            leavePreviewAndReturn("确认打开编辑器")
+            ui.visible("Title: Task Review")
+            leavePreviewAndReturn("Open Calendar Editor")
             assertNull(runBlocking { store.lastCalendarHandoff(task.taskId) })
             assertEquals(reminder, runBlocking { store.taskReminder(task.taskId) })
-            tap("在日历中安排复查")
+            tap("Schedule Review in Calendar")
             tap(calendar.flattenToShortString())
-            ui.visible("标题 · 任务复查")
-            ui.click("确认打开编辑器")
+            ui.visible("Title: Task Review")
+            ui.click("Open Calendar Editor")
             val discardCalendar = "Discard fixture " + reminder.dueAt
             ui.visible(discardCalendar, 60_000)
             ui.click(discardCalendar)
             assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
 
             tap(task.instruction)
-            tap("用邮件打开草稿")
+            tap("Open Draft in Mail")
             val abandonedAddress = "abandoned@example.invalid"
             val abandonedBody = "Abandoned fixture body"
-            ui.fill("收件人邮箱", abandonedAddress)
-            ui.click("编辑此次邮件正文")
-            ui.fill("此次邮件正文", abandonedBody)
+            ui.fill("Recipient email", abandonedAddress)
+            ui.click("Edit Email Body")
+            ui.fill("Email body", abandonedBody)
             tap(mail.flattenToShortString())
-            ui.visible("收件人 · $abandonedAddress")
+            ui.visible("To: $abandonedAddress")
             ui.visible(abandonedBody)
-            leavePreviewAndReturn("确认打开邮件编辑器")
+            leavePreviewAndReturn("Open Mail Composer")
             assertNull(runBlocking { store.lastMailHandoff(task.taskId) })
-            tap("用邮件打开草稿")
-            val fresh = ui.visible("编辑此次邮件正文").window.root
+            tap("Open Draft in Mail")
+            val fresh = ui.visible("Edit Email Body").window.root
             assertNull(ui.find(fresh, abandonedAddress))
             assertNull(ui.find(fresh, abandonedBody))
-            ui.fill("收件人邮箱", address)
+            ui.fill("Recipient email", address)
             tap(mail.flattenToShortString())
-            ui.visible("收件人 · $address")
-            ui.visible("仅采购清单\n预算待确认")
-            ui.click("确认打开邮件编辑器")
+            ui.visible("To: $address")
+            ui.visible("Shopping list only\nBudget pending confirmation")
+            ui.click("Open Mail Composer")
             ui.visible("Discard edited email draft", 60_000)
             ui.click("Discard edited email draft")
 
             tap(task.instruction)
-            tap("取消此任务")
-            ui.click("确认取消任务")
-            ui.scrollTo("已取消", false)
-            tap("查看日历交接记录")
+            tap("Cancel Task")
+            ui.click("Confirm Cancel")
+            ui.scrollTo("Cancelled", false)
+            tap("View Calendar History")
             ui.visible(calendar.flattenToString())
-            ui.visible("系统已接受打开请求")
-            ui.click("关闭记录")
-            tap("查看邮件交接记录")
-            ui.visible("收件人 · $address")
+            ui.visible("Open request accepted by system")
+            ui.click("Close")
+            tap("View Mail History")
+            ui.visible("To: $address")
             ui.visible(mail.flattenToString())
-            ui.visible("系统已接受打开请求")
-            ui.click("关闭记录")
+            ui.visible("Open request accepted by system")
+            ui.click("Close")
 
             runBlocking {
                 val reopened = DeviceStore(context)
@@ -390,8 +390,8 @@ class MailIntentTest {
             runner.runOnMainSync {
                 activity.startActivity(intent.setComponent(component)
                     .putExtra(Intent.EXTRA_EMAIL, arrayOf("fixture@example.invalid"))
-                    .putExtra(Intent.EXTRA_SUBJECT, "整理草稿")
-                    .putExtra(Intent.EXTRA_TEXT, "合成采购 [1]\n?bcc=fixture&subject=文字 [1]"))
+                    .putExtra(Intent.EXTRA_SUBJECT, "Task Draft")
+                    .putExtra(Intent.EXTRA_TEXT, "Synthetic shopping [1]\n?bcc=fixture&subject=Note [1]"))
             }
             ForegroundControls(runner.uiAutomation).click("Discard synthetic email draft")
         } finally { runner.runOnMainSync { activity.finish() } }

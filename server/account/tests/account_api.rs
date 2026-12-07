@@ -1107,8 +1107,8 @@ async fn managed_ai_gateway_streaming_quotas_metrics_and_anthropic_translation()
                     let req: Value = serde_json::from_slice(&body).unwrap();
                     assert_eq!(req["model"], "deepseek-chat");
                     let sse = concat!(
-                        "data: {\"choices\":[{\"delta\":{\"content\":\"你好，\"}}]}\n\n",
-                        "data: {\"choices\":[{\"delta\":{\"content\":\"我是托管模型\"}}]}\n\n",
+                        "data: {\"choices\":[{\"delta\":{\"content\":\"Hello, \"}}]}\n\n",
+                        "data: {\"choices\":[{\"delta\":{\"content\":\"I am a managed model\"}}]}\n\n",
                         "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":10,\"completion_tokens\":8,\"prompt_tokens_details\":{\"cached_tokens\":4}}}\n\n",
                         "data: [DONE]\n\n"
                     );
@@ -1134,7 +1134,7 @@ async fn managed_ai_gateway_streaming_quotas_metrics_and_anthropic_translation()
                     let sse = concat!(
                         "event: message_start\ndata: {\"type\":\"message_start\",\"message\":{\"usage\":{\"input_tokens\":12,\"cache_read_input_tokens\":3}}}\n\n",
                         "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"Claude \"}}\n\n",
-                        "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"回应\"}}\n\n",
+                        "event: content_block_delta\ndata: {\"type\":\"content_block_delta\",\"delta\":{\"type\":\"text_delta\",\"text\":\"reply\"}}\n\n",
                         "event: message_delta\ndata: {\"type\":\"message_delta\",\"delta\":{\"stop_reason\":\"end_turn\"},\"usage\":{\"output_tokens\":5}}\n\n",
                         "event: message_stop\ndata: {\"type\":\"message_stop\"}\n\n"
                     );
@@ -1159,7 +1159,7 @@ async fn managed_ai_gateway_streaming_quotas_metrics_and_anthropic_translation()
                 id: "deepseek/deepseek-chat".to_string(),
                 provider: "deepseek".to_string(),
                 upstream_model: "deepseek-chat".to_string(),
-                label: "DeepSeek（deepseek-chat）".to_string(),
+                label: "DeepSeek (deepseek-chat)".to_string(),
                 supports_images: false,
                 protocol: UpstreamProtocol::OpenAiCompatible,
                 endpoint: format!("http://{mock_addr}/openai/v1/chat/completions"),
@@ -1169,7 +1169,7 @@ async fn managed_ai_gateway_streaming_quotas_metrics_and_anthropic_translation()
                 id: "anthropic/claude-sonnet-4-5".to_string(),
                 provider: "anthropic".to_string(),
                 upstream_model: "claude-sonnet-4-5".to_string(),
-                label: "Anthropic（claude-sonnet-4-5）".to_string(),
+                label: "Anthropic (claude-sonnet-4-5)".to_string(),
                 supports_images: true,
                 protocol: UpstreamProtocol::Anthropic,
                 endpoint: format!("http://{mock_addr}/anthropic/v1/messages"),
@@ -1240,13 +1240,13 @@ async fn managed_ai_gateway_streaming_quotas_metrics_and_anthropic_translation()
         .header(ORIGIN, &c.origin)
         .header("X-CSRFToken", &c.csrf)
         .header(COOKIE, c.cookie_header())
-        .json(&json!({"model": "deepseek/deepseek-chat", "messages": [{"role": "user", "content": "你好"}]}))
+        .json(&json!({"model": "deepseek/deepseek-chat", "messages": [{"role": "user", "content": "Hello"}]}))
         .send()
         .await
         .unwrap();
     assert_eq!(resp1.status(), StatusCode::OK);
     let text1 = resp1.text().await.unwrap();
-    assert!(text1.contains("我是托管模型"));
+    assert!(text1.contains("I am a managed model"));
     assert!(text1.contains("[DONE]"));
 
     tokio::time::sleep(Duration::from_millis(40)).await;
@@ -1275,7 +1275,7 @@ async fn managed_ai_gateway_streaming_quotas_metrics_and_anthropic_translation()
     assert_eq!(resp2.status(), StatusCode::OK);
     let text2 = resp2.text().await.unwrap();
     assert!(text2.contains("Claude "));
-    assert!(text2.contains("回应"));
+    assert!(text2.contains("reply"));
     assert!(text2.contains("[DONE]"));
 
     tokio::time::sleep(Duration::from_millis(40)).await;

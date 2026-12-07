@@ -47,15 +47,15 @@ class DraftTaskUiTest {
         val activity = runner.startActivitySync(Intent(context, DraftTaskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             fun searchTasks(value: String) {
-                var field: AccessibilityNodeInfo? = ui.scrollTo("搜索整理要求或完整任务编号", false)
+                var field: AccessibilityNodeInfo? = ui.scrollTo("Search instructions or full task ID", false)
                 while (field != null && !field.isEditable) field = field.parent
                 assertTrue(checkNotNull(field).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
                 }))
-                ui.click("搜索任务")
+                ui.click("Search Tasks")
             }
             searchTasks(tag)
-            ui.scrollTo("没有匹配的任务", true)
+            ui.scrollTo("No matching tasks", true)
             runBlocking { store.createAccountTask(owner, oldest, "$tag oldest", sources) {} }
             ui.scrollTo("$tag oldest", true)
             runBlocking {
@@ -77,35 +77,35 @@ class DraftTaskUiTest {
                 store.createAccountTask(owner, UUID.randomUUID(), unfilteredHead, sources) {}
             }
             ui.scrollTo("$tag revised oldest", true)
-            ui.visible("已取消")
+            ui.visible("Cancelled")
             ui.click("$tag revised oldest")
-            ui.visible("任务编号 $oldest")
+            ui.visible("Task ID $oldest")
             runBlocking { store.changeAccountTask(owner, neighbor, 1, TaskChange.Revise("$tag updated nearby")) {} }
-            ui.click("返回")
+            ui.click("Back")
             ui.visible("$tag updated nearby")
             ui.visible("$tag revised oldest")
             ui.click("$tag revised oldest")
-            ui.visible("任务编号 $oldest")
+            ui.visible("Task ID $oldest")
             assertTrue(runner.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
             ui.visible("$tag updated nearby")
             ui.visible("$tag revised oldest")
             ui.scrollTo("$tag newest", false)
-            ui.scrollTo("清除搜索", false)
+            ui.scrollTo("Clear Search", false)
             ui.visible(tag)
-            ui.click("清除搜索")
+            ui.click("Clear Search")
             ui.scrollTo(unfilteredHead, true)
             ui.scrollTo(more, true)
             ui.click(more)
             ui.visible("$tag updated nearby")
             ui.scrollTo(outsideFilter, true)
             ui.click(outsideFilter)
-            ui.visible("任务编号 $boundary")
-            ui.click("返回")
+            ui.visible("Task ID $boundary")
+            ui.click("Back")
             searchTasks(oldest.toString().uppercase())
             ui.scrollTo("$tag revised oldest", true)
-            ui.visible("已取消")
+            ui.visible("Cancelled")
             ui.click("$tag revised oldest")
-            ui.visible("任务编号 $oldest")
+            ui.visible("Task ID $oldest")
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
@@ -130,9 +130,9 @@ class DraftTaskUiTest {
         try {
             ui.click(instruction)
             fun edit() {
-                ui.scrollTo("审阅并保存为记忆", true)
-                ui.click("审阅并保存为记忆")
-                var field: AccessibilityNodeInfo? = ui.visible("记忆内容")
+                ui.scrollTo("Review & Save as Memory", true)
+                ui.click("Review & Save as Memory")
+                var field: AccessibilityNodeInfo? = ui.visible("Memory content")
                 while (field != null && !field.isEditable) field = field.parent
                 assertTrue(checkNotNull(field).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, edited)
@@ -144,36 +144,36 @@ class DraftTaskUiTest {
             edit()
             if (changeSource) {
                 runBlocking { store.correctMemory(note.memoryId, note.revision, "corrected") }
-                ui.scrollTo("所选来源已变化", false)
-                ui.scrollTo("草稿状态已变化，请核对当前任务。", true)
-                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "确认保存"))
+                ui.scrollTo("Selected sources changed", false)
+                ui.scrollTo("Draft status changed. Review the current task.", true)
+                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "Save"))
                 assertTrue(runBlocking { store.localTaskDetail(id.toString()).draft == null })
                 assertTrue(runBlocking { store.listLocalMemories(null, 10, edited).items.isEmpty() })
             } else {
-                ui.click("确认保存")
-                ui.scrollTo("草稿已存为记忆", false)
+                ui.click("Save")
+                ui.scrollTo("Draft saved as memory", false)
                 val saved = checkNotNull(runBlocking { store.accountTask(owner, id) {}.draft })
                 assertEquals(original.content, saved.content)
                 val memory = runBlocking { store.getMemory(UUID.fromString(saved.savedMemoryId)) {} }
                 assertEquals(edited, memory.content)
                 assertEquals("device", memory.sourceKind)
-                ui.scrollTo("查看已保存的记忆", true)
-                ui.click("查看已保存的记忆")
-                ui.visible("当前版本 1")
+                ui.scrollTo("View Saved Memory", true)
+                ui.click("View Saved Memory")
+                ui.visible("Version 1")
                 ui.visible(edited)
                 val corrected = "$edited corrected"
                 runBlocking { store.correctMemory(memory.memoryId, memory.revision, corrected) }
-                ui.visible("当前版本 2")
+                ui.visible("Version 2")
                 ui.visible(corrected)
                 runBlocking {
                     val client = UUID.randomUUID()
                     val ticket = store.prepareMutation(client, MutationKind.DELETE) {}
                     store.mutateMemory(client, UUID.fromString(ticket.requestId), MemoryMutation.Delete(UUID.fromString(memory.memoryId))) {}
                 }
-                val missing = ui.visible("当前任务已无法找到这条记忆。").window.root
+                val missing = ui.visible("This memory can no longer be found for this task.").window.root
                 assertTrue(ui.find(missing, corrected) == null)
-                ui.click("关闭")
-                ui.scrollTo("曾存为记忆，记忆已删除", false)
+                ui.click("Close")
+                ui.scrollTo("Saved as memory, then deleted", false)
                 assertEquals(memory.memoryId, runBlocking { store.localTaskDetail(id.toString()).draft?.savedMemoryId })
             }
         } finally { runner.runOnMainSync { activity.finish() } }
@@ -197,26 +197,26 @@ class DraftTaskUiTest {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, value)
                 }))
             }
-            ui.click("新建整理任务")
-            fill("整理要求", instruction)
+            ui.click("New Task")
+            fill("Instructions", instruction)
             for (note in notes) {
                 ui.scrollTo(note.content, true)
                 ui.click(note.content)
             }
             val term = notes.first().content
-            fill("搜索记忆正文", term)
-            ui.scrollTo("搜索", false)
-            ui.click("搜索")
-            ui.visible("“$term”的搜索结果")
-            ui.click("核对已选笔记")
-            ui.visible("3 条笔记的版本均未变化。")
-            ui.click("查看未变化的笔记（3）")
-            ui.scrollTo("移除此笔记", true)
-            ui.click("移除此笔记")
-            ui.visible("撤销移除")
-            ui.click("撤销移除")
-            ui.click("移除此笔记")
-            ui.click("返回编辑")
+            fill("Search memory text", term)
+            ui.scrollTo("Search", false)
+            ui.click("Search")
+            ui.visible("Results for \"$term\"")
+            ui.click("Verify Selected Notes")
+            ui.visible("All 3 notes are unchanged.")
+            ui.click("Show unchanged notes (3)")
+            ui.scrollTo("Remove note", true)
+            ui.click("Remove note")
+            ui.visible("Undo removal")
+            ui.click("Undo removal")
+            ui.click("Remove note")
+            ui.click("Back to Edit")
             val updated = "corrected $tag"
             runBlocking {
                 store.correctMemory(notes[1].memoryId, 1, updated)
@@ -225,36 +225,36 @@ class DraftTaskUiTest {
                 store.mutateMemory(client, UUID.fromString(ticket.requestId),
                     MemoryMutation.Delete(UUID.fromString(notes[2].memoryId))) {}
             }
-            ui.click("确认创建任务")
-            ui.visible("应用核对结果")
-            ui.scrollTo("其余 1 条笔记的选择将保留。", false)
+            ui.click("Create Task")
+            ui.visible("Apply")
+            ui.scrollTo("The remaining 1 selected notes will be kept.", false)
             ui.scrollTo(updated, true)
-            ui.click("采用版本 2")
-            ui.click("返回编辑")
-            ui.visible("选择来源（3/16）")
+            ui.click("Use v2")
+            ui.click("Back to Edit")
+            ui.visible("Select Sources (3/16)")
             assertTrue(runBlocking { store.listLocalTasks(null, 10).none { it.instruction == instruction } })
-            ui.click("确认创建任务")
-            ui.click("采用版本 2")
-            ui.click("移除已删除笔记")
+            ui.click("Create Task")
+            ui.click("Use v2")
+            ui.click("Remove deleted note")
             val thirdVersion = "$updated again"
             runBlocking { store.correctMemory(notes[1].memoryId, 2, thirdVersion) }
             val refreshed = ui.visible(thirdVersion).window.root
             assertNull(ui.find(refreshed, updated))
-            var submit: AccessibilityNodeInfo? = ui.visible("应用核对结果")
+            var submit: AccessibilityNodeInfo? = ui.visible("Apply")
             while (submit != null && submit.className != "android.widget.Button" && !submit.isClickable) submit = submit.parent
             assertTrue(!checkNotNull(submit).isEnabled)
-            ui.click("采用版本 3")
-            ui.scrollTo("查看未变化的笔记（1）", true)
-            ui.click("查看未变化的笔记（1）")
+            ui.click("Use v3")
+            ui.scrollTo("Show unchanged notes (1)", true)
+            ui.click("Show unchanged notes (1)")
             ui.scrollTo(notes[0].content, true)
-            ui.scrollTo("移除此笔记", true)
-            ui.click("移除此笔记")
-            ui.click("应用核对结果")
-            ui.visible("选择来源（1/16）")
-            ui.visible("“$term”的搜索结果")
-            ui.click("确认创建任务")
+            ui.scrollTo("Remove note", true)
+            ui.click("Remove note")
+            ui.click("Apply")
+            ui.visible("Select Sources (1/16)")
+            ui.visible("Results for \"$term\"")
+            ui.click("Create Task")
             ui.visible(instruction)
-            ui.visible("待整理")
+            ui.visible("Pending")
             runBlocking {
                 val task = store.listLocalTasks(null, 10).single { it.instruction == instruction }
                 val detail = store.localTaskDetail(task.taskId)
@@ -272,10 +272,10 @@ class DraftTaskUiTest {
         val instruction = "Related sources $tag"
         val (lighting, tiles, exact) = runBlocking {
             store.initialize()
-            val downlight = checkNotNull(store.save("包装说明".repeat(60) + "客厅筒灯报价 $tag 未选标记").latest)
-            val tile = checkNotNull(store.save("浴室瓷砖 $tag").latest)
-            val budget = checkNotNull(store.save("客厅照明预算 $tag").latest)
-            repeat(21) { n -> store.save("客厅沙发 $tag 第${n + 1}版") }
+            val downlight = checkNotNull(store.save("Packaging specification details. ".repeat(10) + "Living room lighting downlight quote $tag unselected marker").latest)
+            val tile = checkNotNull(store.save("Bathroom tiles $tag").latest)
+            val budget = checkNotNull(store.save("Living room lighting budget $tag").latest)
+            repeat(21) { n -> store.save("Living room sofa $tag v${n + 1}") }
             Triple(downlight, tile, budget)
         }
         val activity = runner.startActivitySync(Intent(context, DraftTaskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
@@ -288,28 +288,28 @@ class DraftTaskUiTest {
                 }))
             }
             fun search(value: String) {
-                fill("搜索记忆正文", value)
-                ui.click("搜索")
-                ui.visible("“$value”的搜索结果")
+                fill("Search memory text", value)
+                ui.click("Search")
+                ui.visible("Results for \"$value\"")
             }
-            ui.click("新建整理任务")
-            fill("整理要求", instruction)
-            search("客厅照明")
+            ui.click("New Task")
+            fill("Instructions", instruction)
+            search("Living room lighting")
             ui.scrollTo(exact.content, true)
             ui.click(exact.content)
             val more = context.getString(app.rianstudio.norvel.R.string.memory_load_more)
             ui.scrollTo(more, true)
             ui.click(more)
-            val expectedExcerpt = runBlocking { store.localTaskSources("客厅照明", 20, 20).single { it.memoryId == lighting.memoryId }.excerpt }
-            assertTrue(expectedExcerpt.contains("客厅筒灯报价 $tag"))
+            val expectedExcerpt = runBlocking { store.localTaskSources("Living room lighting", 20, 20).single { it.memoryId == lighting.memoryId }.excerpt }
+            assertTrue(expectedExcerpt.contains("Living room lighting downlight quote $tag"))
             val relatedNode = ui.scrollTo(expectedExcerpt, true)
-            ui.visible("相关笔记")
+            ui.visible("Related note")
             assertNull(ui.find(relatedNode.window.root, tiles.content))
             ui.click(expectedExcerpt)
-            search("瓷砖")
+            search("tiles")
             ui.scrollTo(tiles.content, true)
-            ui.scrollTo("选择来源（2/16）", false)
-            val updated = "客厅照明预算修订 $tag"
+            ui.scrollTo("Select Sources (2/16)", false)
+            val updated = "Living room lighting budget revised $tag"
             runBlocking {
                 store.correctMemory(exact.memoryId, exact.revision, updated)
                 val client = UUID.randomUUID()
@@ -317,17 +317,17 @@ class DraftTaskUiTest {
                 store.mutateMemory(client, UUID.fromString(ticket.requestId),
                     MemoryMutation.Delete(UUID.fromString(lighting.memoryId))) {}
             }
-            ui.click("确认创建任务")
-            ui.visible("应用核对结果")
+            ui.click("Create Task")
+            ui.visible("Apply")
             val reviewRoot = ui.scrollTo(updated, true).window.root
-            assertNull(ui.find(reviewRoot, "客厅筒灯报价 $tag"))
+            assertNull(ui.find(reviewRoot, "Living room lighting downlight quote $tag"))
             assertTrue(runBlocking { store.listLocalTasks(null, 10).none { it.instruction == instruction } })
-            ui.click("采用版本 2")
-            ui.click("移除已删除笔记")
-            ui.click("应用核对结果")
-            ui.visible("选择来源（1/16）")
-            ui.click("确认创建任务")
-            ui.visible("待整理")
+            ui.click("Use v2")
+            ui.click("Remove deleted note")
+            ui.click("Apply")
+            ui.visible("Select Sources (1/16)")
+            ui.click("Create Task")
+            ui.visible("Pending")
             val detail = runBlocking {
                 val task = store.listLocalTasks(null, 10).single { it.instruction == instruction }
                 store.localTaskDetail(task.taskId)
@@ -351,7 +351,7 @@ class DraftTaskUiTest {
         }
         val activity = runner.startActivitySync(Intent(context, DraftTaskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            ui.click("新建整理任务")
+            ui.click("New Task")
             fun fill(label: String, value: String) {
                 var node: AccessibilityNodeInfo? = ui.scrollTo(label, forward = false)
                 while (node != null && !node.isEditable) node = node.parent
@@ -360,18 +360,18 @@ class DraftTaskUiTest {
                 }))
             }
             fun search(value: String) {
-                fill("搜索记忆正文", value)
-                ui.click("搜索")
-                ui.visible("“$value”的搜索结果")
+                fill("Search memory text", value)
+                ui.click("Search")
+                ui.visible("Results for \"$value\"")
             }
             fun clickRow(label: String) {
                 ui.scrollTo(label, forward = true)
                 ui.click(label)
             }
-            fill("整理要求", instruction)
+            fill("Instructions", instruction)
             search(room.lowercase())
             clickRow(notes.last().content)
-            clickRow("加载更多")
+            clickRow("Load More")
             clickRow(notes.first().content)
             ui.visible(notes[1].content)
             val revisedBoundary = "$room revised near end"
@@ -385,7 +385,7 @@ class DraftTaskUiTest {
             ui.visible(revisedBoundary)
             ui.scrollTo(notes.first().content, true)
             search("NoMatch$tag")
-            ui.visible("没有匹配的记忆")
+            ui.visible("No matching memories")
             val client = UUID.randomUUID()
             val arriving = "NoMatch$tag remote source"
             val transient = runBlocking {
@@ -397,20 +397,20 @@ class DraftTaskUiTest {
                 val ticket = store.prepareMutation(client, MutationKind.DELETE) {}
                 store.mutateMemory(client, UUID.fromString(ticket.requestId), MemoryMutation.Delete(UUID.fromString(transient.memoryId))) {}
             }
-            val empty = ui.scrollTo("没有匹配的记忆", true).window.root
+            val empty = ui.scrollTo("No matching memories", true).window.root
             assertNull(ui.find(empty, arriving))
-            ui.visible("选择来源（2/16）")
-            ui.click("清除搜索")
+            ui.visible("Select Sources (2/16)")
+            ui.click("Clear Search")
             search(other.lowercase())
             clickRow(other)
-            ui.scrollTo("选择来源（3/16）", false)
+            ui.scrollTo("Select Sources (3/16)", false)
             runBlocking { store.correctMemory(separate.memoryId, 1, "$other updated") }
             ui.scrollTo("$other updated", true)
-            ui.scrollTo("已选版本 1，当前版本 2。", true)
-            clickRow("使用当前版本")
-            ui.scrollTo("选择来源（3/16）", false)
-            ui.click("确认创建任务")
-            ui.visible("待整理")
+            ui.scrollTo("Selected v1, current v2.", true)
+            clickRow("Use Current Version")
+            ui.scrollTo("Select Sources (3/16)", false)
+            ui.click("Create Task")
+            ui.visible("Pending")
             val detail = runBlocking {
                 val task = store.listLocalTasks(null, 10).single { it.instruction == instruction }
                 store.localTaskDetail(task.taskId)
@@ -443,28 +443,28 @@ class DraftTaskUiTest {
             ui.click(detail.task.instruction)
             fun cited(index: Int) = checkNotNull(detail.sources[index - 1].content)
             tapCharacter(draft, draft.indexOf("[2]") + 1)
-            ui.visible("引用的笔记")
-            ui.visible("来源 [2] · 版本 1")
+            ui.visible("Cited Notes")
+            ui.visible("Source [2] · v1")
             val single = ui.visible(cited(2)).window.root
-            assertTrue(ui.find(single, "来源 [2] · 版本 1") != null)
+            assertTrue(ui.find(single, "Source [2] · v1") != null)
             assertTrue(ui.find(single, cited(1)) == null)
             dismissCitation()
             tapCharacter(draft, draft.indexOf("[1,3]") + 1)
-            val group = ui.visible("来源 [3] · 版本 1").window.root
-            assertTrue(ui.find(group, "来源 [1] · 版本 1") != null)
+            val group = ui.visible("Source [3] · v1").window.root
+            assertTrue(ui.find(group, "Source [1] · v1") != null)
             assertTrue(ui.find(group, cited(1)) != null && ui.find(group, cited(3)) != null)
             assertTrue(ui.find(group, cited(2)) == null)
             val source = detail.sources[0]
             runBlocking { store.correctMemory(source.memoryId, source.revision, "new source version") }
-            ui.scrollTo("所选来源已变化", false)
-            val changed = ui.scrollTo("来源已改为版本 2", true).window.root
-            assertNull(ui.find(changed, "引用的笔记"))
+            ui.scrollTo("Selected sources changed", false)
+            val changed = ui.scrollTo("Source updated to v2", true).window.root
+            assertNull(ui.find(changed, "Cited Notes"))
             assertNull(ui.find(changed, cited(1)))
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
     private fun dismissCitation() {
-        val node = ui.visible("关闭")
+        val node = ui.visible("Close")
         val rect = android.graphics.Rect()
         node.getBoundsInScreen(rect)
         tapScreen(rect.exactCenterX(), rect.exactCenterY())
@@ -504,13 +504,13 @@ class DraftTaskUiTest {
         val activity = runner.startActivitySync(Intent(context, DraftTaskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             ui.click(task.instruction)
-            ui.click("设置复查提醒")
-            ui.visible("确认提醒时间")
+            ui.click("Set Review Reminder")
+            ui.visible("Confirm Reminder")
             val external = runBlocking {
                 store.changeAccountReminder(owner, id, 1, UUID.randomUUID(), System.currentTimeMillis() + 3_600_000, null) {}
             }
-            ui.click("确认提醒时间")
-            ui.visible("任务或提醒已改变，请重新读取。")
+            ui.click("Confirm Reminder")
+            ui.visible("Task or reminder changed. Please reload.")
             assertEquals(external, runBlocking { store.taskReminder(task.taskId) })
         } finally {
             runner.runOnMainSync { activity.finish() }
@@ -539,30 +539,30 @@ class DraftTaskUiTest {
                 if (fromReminder) intent.action = DraftTaskActivity.OPEN_REVIEWS
                 val activity = runner.startActivitySync(intent)
                 try {
-                    if (!fromReminder) ui.click("全部复查提醒")
+                    if (!fromReminder) ui.click("All Review Reminders")
                     fun laterPage() {
-                        ui.scrollTo("下一页", true)
-                        ui.click("下一页")
+                        ui.scrollTo("Next Page", true)
+                        ui.click("Next Page")
                         ui.visible(tasks.last().instruction)
                     }
                     laterPage()
                     ui.click(tasks.last().instruction)
-                    ui.visible("任务编号 " + tasks.last().taskId)
-                    ui.click("返回")
-                    ui.visible("上一页")
+                    ui.visible("Task ID " + tasks.last().taskId)
+                    ui.click("Back")
+                    ui.visible("Previous Page")
                     ui.visible(tasks.last().instruction)
                     assertTrue(runner.uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK))
-                    ui.visible("复查清单")
+                    ui.visible("Review Queue")
                     ui.visible(tasks.first().instruction)
                     laterPage()
-                    ui.click("返回")
-                    ui.visible("复查清单")
+                    ui.click("Back")
+                    ui.visible("Review Queue")
                     ui.visible(tasks.first().instruction)
-                    ui.click("返回")
+                    ui.click("Back")
                     if (fromReminder) {
                         runner.waitForIdleSync()
                         assertTrue(activity.isFinishing || activity.isDestroyed)
-                    } else ui.visible("全部复查提醒")
+                    } else ui.visible("All Review Reminders")
                 } finally { runner.runOnMainSync { activity.finish() } }
             }
         } finally { runBlocking { tasks.forEach { store.cancelLocalTask(it.taskId) } } }
@@ -585,19 +585,19 @@ class DraftTaskUiTest {
         }
         val activity = runner.startActivitySync(Intent(context, DraftTaskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            ui.click("全部复查提醒")
-            ui.visible("复查清单")
+            ui.click("All Review Reminders")
+            ui.visible("Review Queue")
             ui.visible(first.instruction)
             runBlocking { store.changeAccountTask(owner, firstId, 1, TaskChange.Revise("updated queue task")) {} }
             ui.click("updated queue task")
-            ui.click("撤销提醒")
-            ui.visible("设置复查提醒")
-            ui.click("返回")
-            ui.visible("复查清单")
+            ui.click("Cancel Reminder")
+            ui.visible("Set Review Reminder")
+            ui.click("Back")
+            ui.visible("Review Queue")
             ui.visible(second.instruction)
             assertTrue(ui.find(runner.uiAutomation.rootInActiveWindow, "updated queue task") == null)
             runBlocking { store.cancelLocalTask(second.taskId) }
-            ui.visible("没有待复查的任务。")
+            ui.visible("No tasks waiting for review.")
         } finally {
             runner.runOnMainSync { activity.finish() }
             runBlocking { store.cancelLocalTask(first.taskId); store.cancelLocalTask(second.taskId) }
@@ -616,34 +616,34 @@ class DraftTaskUiTest {
         val activity = runner.startActivitySync(Intent(context, DraftTaskActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
             ui.click(task.instruction)
-            ui.click("设置复查提醒")
+            ui.click("Set Review Reminder")
             val today = java.time.LocalDate.now()
             if (today.dayOfMonth > 1 && today == java.time.LocalDateTime.now().plusMinutes(15).toLocalDate()) {
-                ui.click("指定日期和时间")
-                ui.visible("选择时刻")
+                ui.click("Choose Date & Time")
+                ui.visible("Select Time")
                 val yesterday = today.minusDays(1)
                 val formatter = android.icu.text.DateFormat.getInstanceForSkeleton("yMMMMEEEEd", context.resources.configuration.locales[0])
                 val label = formatter.format(java.util.Date.from(yesterday.atTime(12, 0).atZone(java.time.ZoneId.systemDefault()).toInstant()))
                 ui.click(label)
-                ui.click("选择时刻")
-                ui.click("核对所选时间")
-                ui.visible("请选择将来的复查时间。")
-                ui.click("返回日期")
-                ui.click("返回提醒")
-                ui.visible("确认提醒时间")
+                ui.click("Select Time")
+                ui.click("Confirm Time")
+                ui.visible("Please select a future review time.")
+                ui.click("Back to Date")
+                ui.click("Back")
+                ui.visible("Confirm Reminder")
                 assertTrue(runBlocking { store.taskReminder(task.taskId) == null })
             }
-            ui.click("24 小时后")
-            ui.click("指定日期和时间")
-            ui.click("返回提醒")
+            ui.click("In 24 hours")
+            ui.click("Choose Date & Time")
+            ui.click("Back")
             assertTrue(runBlocking { store.taskReminder(task.taskId) == null })
-            ui.click("指定日期和时间")
-            ui.click("选择时刻")
-            ui.click("核对所选时间")
+            ui.click("Choose Date & Time")
+            ui.click("Select Time")
+            ui.click("Confirm Time")
             assertTrue(runBlocking { store.taskReminder(task.taskId) == null })
             val now = System.currentTimeMillis()
-            ui.click("确认提醒时间")
-            ui.visible("撤销提醒")
+            ui.click("Confirm Reminder")
+            ui.visible("Cancel Reminder")
             val entry = checkNotNull(runBlocking { store.taskReminder(task.taskId) })
             assertEquals(0L, entry.dueAt % 60_000)
             assertTrue(entry.dueAt - now in (24L * 60 - 2) * 60_000..24L * 60 * 60_000)
@@ -666,16 +666,16 @@ class DraftTaskUiTest {
         val first = launch()
         try {
             ui.click(task.instruction)
-            ui.click("设置复查提醒")
-            ui.click("1 小时后")
-            ui.click("确认提醒时间")
-            ui.visible("撤销提醒")
+            ui.click("Set Review Reminder")
+            ui.click("In 1 hour")
+            ui.click("Confirm Reminder")
+            ui.visible("Cancel Reminder")
         } finally { runner.runOnMainSync { first.finish() } }
         val second = launch()
         try {
-            ui.click("下次复查")
-            ui.click("撤销提醒")
-            ui.visible("设置复查提醒")
+            ui.click("Next Review")
+            ui.click("Cancel Reminder")
+            ui.visible("Set Review Reminder")
             assertTrue(runBlocking { store.nextReminder() == null })
         } finally { runner.runOnMainSync { second.finish() } }
     }
@@ -692,37 +692,37 @@ class DraftTaskUiTest {
         }
         val entry = runner.startActivitySync(Intent(context, MemoryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         try {
-            ui.click("整理任务")
+            ui.click("Tasks")
             if (reopen) {
                 ui.click("Group by room")
             } else {
-                ui.click("新建整理任务")
+                ui.click("New Task")
                 ui.click("Kitchen fixture")
-                val field = ui.visible("整理要求")
+                val field = ui.visible("Instructions")
                 var node: AccessibilityNodeInfo? = field
                 while (node != null && !node.isEditable) node = node.parent
                 checkNotNull(node).performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
                     putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "Group by room")
                 }).also { assertTrue(it) }
-                ui.click("确认创建任务")
+                ui.click("Create Task")
             }
-            ui.visible("待整理")
+            ui.visible("Pending")
             ui.visible("Kitchen fixture")
             val task = runBlocking { store.listLocalTasks(null, 2).single() }
-            ui.visible("任务编号 " + task.taskId)
+            ui.visible("Task ID " + task.taskId)
             assertEquals(listOf("Kitchen fixture"), runBlocking { store.localTaskDetail(task.taskId).sources.map { it.content } })
             if (reopen) {
-                ui.scrollTo("取消此任务", true)
-                ui.click("取消此任务")
-                ui.visible("取消这项任务？")
-                ui.click("返回")
+                ui.scrollTo("Cancel Task", true)
+                ui.click("Cancel Task")
+                ui.visible("Cancel this task?")
+                ui.click("Back")
                 ui.visible("Group by room")
                 assertNull(runBlocking { store.localTaskDetail(task.taskId).task.cancelledAt })
-                ui.scrollTo("取消此任务", true)
-                ui.click("取消此任务")
-                ui.visible("取消这项任务？")
-                ui.click("确认取消任务")
-                ui.visible("已取消")
+                ui.scrollTo("Cancel Task", true)
+                ui.click("Cancel Task")
+                ui.visible("Cancel this task?")
+                ui.click("Confirm Cancel")
+                ui.visible("Cancelled")
                 assertTrue(runBlocking { store.localTaskDetail(task.taskId).task.cancelledAt != null })
             }
         } finally { runner.runOnMainSync { entry.finish() } }

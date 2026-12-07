@@ -46,7 +46,7 @@ class GeminiChatTest {
         val contents = payload.getAsJsonArray("contents")
         assertEquals(3, contents.size())
         assertEquals("user", contents[0].asJsonObject["role"].asString)
-        assertEquals(listOf("Ref 1", "你好"), contents[0].asJsonObject.getAsJsonArray("parts").map { it.asJsonObject["text"].asString })
+        assertEquals(listOf("Ref 1", "Hello"), contents[0].asJsonObject.getAsJsonArray("parts").map { it.asJsonObject["text"].asString })
         assertEquals("model", contents[1].asJsonObject["role"].asString)
         assertEquals("user", contents[2].asJsonObject["role"].asString)
         val gen = payload.getAsJsonObject("generationConfig")
@@ -54,20 +54,20 @@ class GeminiChatTest {
         assertEquals("low", gen.getAsJsonObject("thinkingConfig")["thinkingLevel"].asString)
         exchange.sse(
             ": keep-alive\n\n" +
-                event("""{"candidates":[{"content":{"parts":[{"thought":true,"text":"internal"},{"text":"你"}]}}]}""") +
-                event("""{"candidates":[{"content":{"parts":[{"text":"好"}]},"finishReason":"STOP"}]}""") +
+                event("""{"candidates":[{"content":{"parts":[{"thought":true,"text":"internal"},{"text":"Hi"}]}}]}""") +
+                event("""{"candidates":[{"content":{"parts":[{"text":"!"}]},"finishReason":"STOP"}]}""") +
                 event("""{"usageMetadata":{"promptTokenCount":12,"candidatesTokenCount":4,"thoughtsTokenCount":3,"cachedContentTokenCount":5,"totalTokenCount":19}}"""),
         )
     }) { model, _ ->
         val multiMessages = listOf(
             ModelMessage("system", "Persona"),
             ModelMessage("user", "Ref 1"),
-            ModelMessage("user", "你好"),
-            ModelMessage("assistant", "上次回复"),
-            ModelMessage("user", "继续"),
+            ModelMessage("user", "Hello"),
+            ModelMessage("assistant", "Previous reply"),
+            ModelMessage("user", "Continue"),
         )
         val outputs = runBlocking { model.stream("fixture-key", multiMessages).toList() }
-        assertEquals(listOf("你", "好"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
+        assertEquals(listOf("Hi", "!"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
         val finish = outputs.last() as ModelEvent.Finish
         assertFalse(finish.limited)
         assertEquals(ModelUsage(12, 4, 5), finish.usage)
@@ -78,17 +78,17 @@ class GeminiChatTest {
         for (ending in listOf("\n", "\r\n", "\r")) {
             val stream = listOf(
                 "\uFEFFdata: {\"candidates\":[",
-                "data: {\"content\":{\"parts\":[{\"text\":\"首💡\"}]}}]}",
+                "data: {\"content\":{\"parts\":[{\"text\":\"A💡\"}]}}]}",
                 "",
                 ": heartbeat",
                 "",
-                "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"内\uFEFF文\"}]},\"finishReason\":\"STOP\"}]}",
+                "data: {\"candidates\":[{\"content\":{\"parts\":[{\"text\":\"B\uFEFFC\"}]},\"finishReason\":\"STOP\"}]}",
                 "",
                 "",
             ).joinToString(ending)
             withServer({ it.sse(stream) }) { model, _ ->
                 val outputs = runBlocking { model.stream("fixture-key", messages).toList() }
-                assertEquals(listOf("首💡", "内\uFEFF文"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
+                assertEquals(listOf("A💡", "B\uFEFFC"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
             }
         }
     }
@@ -260,7 +260,7 @@ class GeminiChatTest {
     @Test
     fun integratesWithConversationCompanionModelAndGenerateTaskDraft() = withServer({ exchange ->
         val bodyText = exchange.requestBody.bufferedReader().use { it.readText() }
-        val reply = if (bodyText.contains("整理要求")) "灯具清单 [1]" else "好的，晚上散步。"
+        val reply = if (bodyText.contains("instruction")) "Lamp list [1]" else "Sure, let's take a walk tonight."
         exchange.sse(
             event("""{"candidates":[{"content":{"parts":[{"text":"$reply"}]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":8,"candidatesTokenCount":3,"totalTokenCount":11}}"""),
         )
@@ -272,9 +272,9 @@ class GeminiChatTest {
             }
             assertTrue(session.enable("fixture-key", ModelProvider.GOOGLE_AI_STUDIO))
             assertEquals(ModelProvider.GOOGLE_AI_STUDIO, session.view.value.provider)
-            assertTrue(session.send("走走吗"))
+            assertTrue(session.send("Take a walk?"))
             val state = withTimeout(3_000) { session.view.first { !it.generating } }
-            assertEquals("好的，晚上散步。", state.turns.single().reply)
+            assertEquals("Sure, let's take a walk tonight.", state.turns.single().reply)
 
             val companion = CompanionModel(
                 "fixture-key",
@@ -282,14 +282,14 @@ class GeminiChatTest {
                 { 0 },
                 providerLabel = ModelProvider.GOOGLE_AI_STUDIO.displayName,
             ) {}
-            assertEquals("Google AI Studio（$GEMINI_MODEL）", companion.providerLabel)
-            val companionReply = companion.generate(listOf(ModelMessage("user", "走走吗")), null) {}
-            assertEquals("好的，晚上散步。", companionReply.text)
+            assertEquals("Google AI Studio ($GEMINI_MODEL)", companion.providerLabel)
+            val companionReply = companion.generate(listOf(ModelMessage("user", "Take a walk?")), null) {}
+            assertEquals("Sure, let's take a walk tonight.", companionReply.text)
             assertEquals(ModelUsage(8, 3, null), companionReply.usage)
 
-            val detail = TaskDetail(DraftTask("task", "整理", 1), listOf(SourceDetail("note", 1, 1, "灯具")))
+            val detail = TaskDetail(DraftTask("task", "Organize", 1), listOf(SourceDetail("note", 1, 1, "Lamps")))
             val draft = generateTaskDraft(model, "fixture-key", draftPreview(detail)) {}
-            assertEquals("灯具清单 [1]", draft.content)
+            assertEquals("Lamp list [1]", draft.content)
             assertEquals(ModelUsage(8, 3, null), draft.usage)
         }
     }
@@ -304,7 +304,7 @@ class GeminiChatTest {
                 val payload = JsonParser.parseString(it.requestBody.bufferedReader().use { r -> r.readText() }).asJsonObject
                 val gen = payload.getAsJsonObject("generationConfig")
                 assertFalse(gen.has("thinkingConfig"))
-                it.sse(event("""{"candidates":[{"content":{"parts":[{"text":"收到"}]},"finishReason":"STOP"}]}"""))
+                it.sse(event("""{"candidates":[{"content":{"parts":[{"text":"Received"}]},"finishReason":"STOP"}]}"""))
             }
         }
         server.start()
@@ -322,7 +322,7 @@ class GeminiChatTest {
         }
         try {
             val outputs = runBlocking { GeminiChat(factory, "gemini-2.5-pro").stream("fixture-key", messages).toList() }
-            assertEquals(listOf("收到"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
+            assertEquals(listOf("Received"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
         } finally {
             server.stop(0)
             executor.shutdownNow()
@@ -372,5 +372,5 @@ class GeminiChatTest {
         }
     }
 
-    private val messages = listOf(ModelMessage("system", "Norvel fixture"), ModelMessage("user", "你好"))
+    private val messages = listOf(ModelMessage("system", "Norvel fixture"), ModelMessage("user", "Hello"))
 }

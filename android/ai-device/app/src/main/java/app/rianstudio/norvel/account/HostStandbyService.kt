@@ -444,7 +444,7 @@ class HostStandbyService : Service() {
             }
             val charging = syncPowerProfile(updateNotification = false)
             startForegroundNotification(
-                if (intent?.action == ACTION_REMOTE_WAKE) "收到远程唤醒，正在恢复宿主…" else "正在恢复宿主连接…",
+                if (intent?.action == ACTION_REMOTE_WAKE) "Remote wake received. Restoring host…" else "Restoring host connection…",
                 charging,
             )
             scheduleHeartbeatAlarm()
@@ -572,7 +572,7 @@ class HostStandbyService : Service() {
                     val charging = syncPowerProfile(updateNotification = false)
                     getSystemService(NotificationManager::class.java)?.notify(
                         NOTIFICATION_ID,
-                        buildStandbyNotification("请解锁本机一次以迁移密钥并恢复待命", charging),
+                        buildStandbyNotification("Unlock this device once to migrate keys and resume standby", charging),
                     )
                     cancelHeartbeatAlarm()
                 } else {
@@ -593,7 +593,7 @@ class HostStandbyService : Service() {
                     val charging = syncPowerProfile(updateNotification = false)
                     getSystemService(NotificationManager::class.java)?.notify(
                         NOTIFICATION_ID,
-                        buildStandbyNotification("网络暂不可用，等待自动重连…", charging),
+                        buildStandbyNotification("Network unavailable. Waiting to reconnect…", charging),
                     )
                     scheduleHeartbeatAlarm()
                 }
@@ -604,7 +604,7 @@ class HostStandbyService : Service() {
                 val charging = syncPowerProfile(updateNotification = false)
                 getSystemService(NotificationManager::class.java)?.notify(
                     NOTIFICATION_ID,
-                    buildStandbyNotification("网络暂不可用，等待自动重连…", charging),
+                    buildStandbyNotification("Network unavailable, waiting to reconnect…", charging),
                 )
                 scheduleHeartbeatAlarm()
             } catch (_: Exception) {
@@ -697,10 +697,10 @@ class HostStandbyService : Service() {
         manager?.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ID,
-                "宿主锁屏待命",
+                "Host Lock-Screen Standby",
                 NotificationManager.IMPORTANCE_LOW,
             ).apply {
-                description = "开启锁屏保持连接时显示，可随时从此通知停止待命。"
+                description = "Shown when \"Keep connected while locked\" is enabled. Tap Stop Standby anytime."
                 setShowBadge(false)
             },
         )
@@ -731,10 +731,10 @@ class HostStandbyService : Service() {
             Intent(this, HostStandbyService::class.java).setAction(ACTION_STOP),
             PendingIntent.FLAG_IMMUTABLE,
         )
-        val modeLabel = if (charging) "插电强保活待命中" else "锁屏保活待命中（电池模式）"
+        val modeLabel = if (charging) "Charging keep-alive standby" else "Lock-screen standby (battery)"
         return Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(DesignR.drawable.ic_rs_home)
-            .setContentTitle("Norvel 宿主后台待命中")
+            .setContentTitle("Norvel Host Standby Active")
             .setContentText("$deviceName · $modeLabel")
             .setOngoing(true)
             .setOnlyAlertOnce(true)
@@ -742,7 +742,7 @@ class HostStandbyService : Service() {
             .addAction(
                 Notification.Action.Builder(
                     null,
-                    "停止待命",
+                    "Stop Standby",
                     stopIntent,
                 ).build(),
             )
@@ -788,8 +788,8 @@ class HostStandbyService : Service() {
                     401, 409 -> {
                         clearRetainedAccountLogin(applicationContext)
                         HostStandbyPreference.setEnabled(applicationContext, false)
-                        val msg = if (failure.status == 409) "本次设备会话已结束，请重新登录。"
-                        else "登录已过期，请重新登录。"
+                        val msg = if (failure.status == 409) "This device session has ended. Please sign in again."
+                        else "Session expired. Please sign in again."
                         cancelHeartbeatAlarm()
                         HostStandbyRuntime.stop(applicationContext, closeTransport = true, expiredMessage = msg)
                         stopSelf()

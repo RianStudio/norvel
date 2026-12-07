@@ -46,13 +46,13 @@ class DeepSeekChatTest {
         assertEquals(2, payload.getAsJsonArray("messages").size())
         exchange.sse(
             ": keep-alive\n\n" + event("""{"delta":{"role":"assistant","reasoning_content":"ignored"},"finish_reason":null}""") +
-                event("""{"delta":{"content":"你"},"finish_reason":null}""") +
-                event("""{"delta":{"content":"好"},"finish_reason":"stop"}""") +
+                event("""{"delta":{"content":"Hi"},"finish_reason":null}""") +
+                event("""{"delta":{"content":"!"},"finish_reason":"stop"}""") +
                 "data: [DONE]\n\n",
         )
     }) { model, _ ->
         val outputs = runBlocking { model.stream("fixture-key", messages).toList() }
-        assertEquals(listOf("你", "好"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
+        assertEquals(listOf("Hi", "!"), outputs.filterIsInstance<ModelEvent.Text>().map { it.value })
         assertFalse((outputs.last() as ModelEvent.Finish).limited)
     }
 
@@ -61,11 +61,11 @@ class DeepSeekChatTest {
         for (ending in listOf("\n", "\r\n", "\r")) {
             val stream = listOf(
                 "\uFEFFdata: {\"choices\":[",
-                "data: {\"delta\":{\"content\":\"首💡\"},\"finish_reason\":null}]}",
+                "data: {\"delta\":{\"content\":\"A💡\"},\"finish_reason\":null}]}",
                 "",
                 ": heartbeat",
                 "",
-                "data: {\"choices\":[{\"delta\":{\"content\":\"内\uFEFF文\"},\"finish_reason\":\"stop\"}]}",
+                "data: {\"choices\":[{\"delta\":{\"content\":\"B\uFEFFC\"},\"finish_reason\":\"stop\"}]}",
                 "",
                 "data: [DONE]",
                 "",
@@ -82,7 +82,7 @@ class DeepSeekChatTest {
                 }
             }) { model, calls ->
                 val events = runBlocking { model.stream("fixture-key", messages).toList() }
-                assertEquals(listOf("首💡", "内\uFEFF文"), events.filterIsInstance<ModelEvent.Text>().map { it.value })
+                assertEquals(listOf("A💡", "B\uFEFFC"), events.filterIsInstance<ModelEvent.Text>().map { it.value })
                 assertFalse((events.last() as ModelEvent.Finish).limited)
                 assertEquals(1, calls.size)
             }
@@ -139,7 +139,7 @@ class DeepSeekChatTest {
             assertEquals(2, messages.size())
             assertEquals(TASK_DRAFT_PROMPT, messages[0].asJsonObject["content"].asString)
             val user = JsonParser.parseString(messages[1].asJsonObject["content"].asString)
-            assertEquals(JsonParser.parseString("""{"整理要求":"group rooms","笔记":[{"序号":1,"正文":"kitchen lamp"}]}"""), user)
+            assertEquals(JsonParser.parseString("""{"instruction":"group rooms","notes":[{"index":1,"content":"kitchen lamp"}]}"""), user)
             assertFalse(json.has("tools"))
             exchange.sse("""data: {"choices":[{"delta":{"content":"fixture [1]"},"finish_reason":"stop"}],"usage":{"prompt_tokens":15,"completion_tokens":3,"total_tokens":18,"prompt_cache_hit_tokens":10,"prompt_cache_miss_tokens":5}}""" + "\n\ndata: [DONE]\n\n")
         }) { model, calls ->
@@ -354,5 +354,5 @@ class DeepSeekChatTest {
         }
     }
 
-    private val messages = listOf(ModelMessage("system", "Norvel fixture"), ModelMessage("user", "你好"))
+    private val messages = listOf(ModelMessage("system", "Norvel fixture"), ModelMessage("user", "Hello"))
 }

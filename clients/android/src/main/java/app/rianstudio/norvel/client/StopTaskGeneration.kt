@@ -21,14 +21,14 @@ internal fun StopTaskGeneration(commands: AccountMemoryCommands, taskId: String,
     var busy by remember(taskId, runId) { mutableStateOf(false) }
     var failed by remember(taskId, runId) { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    TextButton(onClick = { confirm = true; failed = false }) { Text("停止本次生成") }
+    TextButton(onClick = { confirm = true; failed = false }) { Text("Stop Generation") }
     if (!confirm) return
     AlertDialog(onDismissRequest = { if (!busy) confirm = false },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("停止这次草稿生成？") },
+        title = { Text("Stop generating this draft?") },
         text = {
-            Text(instruction + "\n\n" + if (failed) "未能核对停止结果，可重试本次请求。"
-                 else "整理任务、来源和已保存的内容会保留。",
+            Text(instruction + "\n\n" + if (failed) "Could not verify whether generation stopped. Retry this request."
+                 else "The task, sources, and any saved content will be kept.",
                 Modifier.verticalScroll(rememberScrollState()))
         }, confirmButton = { Button(enabled = !busy, onClick = {
             if (busy) return@Button
@@ -46,6 +46,6 @@ internal fun StopTaskGeneration(commands: AccountMemoryCommands, taskId: String,
                   catch (_: Exception) { failed = true }
                 finally { busy = false }
             }
-        }) { Text(if (failed) "核对停止结果" else "确认停止生成") } },
-        dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text("继续生成") } })
+        }) { Text(if (failed) "Verify Stop Result" else "Confirm Stop") } },
+        dismissButton = { TextButton(enabled = !busy, onClick = { confirm = false }) { Text("Continue Generating") } })
 }

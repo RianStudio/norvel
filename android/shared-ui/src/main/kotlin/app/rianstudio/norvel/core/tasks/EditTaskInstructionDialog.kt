@@ -24,19 +24,19 @@ internal fun EditTaskInstructionDialog(initial: String, dismiss: () -> Unit, sub
     AlertDialog(
         onDismissRequest = dismiss,
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("修改整理要求") },
+        title = { Text("Edit Instructions") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
-                OutlinedTextField(state = field, label = { Text("整理要求") },
+                OutlinedTextField(state = field, label = { Text("Instructions") },
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                     inputTransformation = InputTransformation { if (length > 4096) revertAllChanges() })
-                Text("保存后，按旧要求生成的草稿将清除。已经存为记忆的正文仍可在记忆列表查看。")
+                Text("Saving will clear the draft generated under the previous instructions. Content already saved as a memory remains available in your memory list.")
             }
         },
         confirmButton = {
             Button(onClick = { submit(value) }, enabled = value.isNotBlank() && value != initial &&
-                Charsets.UTF_8.newEncoder().canEncode(value) && value.encodeToByteArray().size <= 4096) { Text("保存整理要求") }
+                Charsets.UTF_8.newEncoder().canEncode(value) && value.encodeToByteArray().size <= 4096) { Text("Save Instructions") }
         },
-        dismissButton = { TextButton(onClick = dismiss) { Text("返回") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Back") } },
     )
 }

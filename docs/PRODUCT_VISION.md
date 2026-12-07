@@ -1,34 +1,34 @@
-# 产品愿景
+# Product Vision
 
-产品基线更新于 2026-12-06（商业化转型基线，详见 [M1 商业化决策](decisions/M1-COMMERCIAL-TRANSITION.md)）。历史技术栈和旧排期以当前基线为准。
+Product baseline updated 2026-12-06 (commercial transition baseline; see [M1 Commercial Transition Decision](decisions/M1-COMMERCIAL-TRANSITION.md)). Historical technology stacks and earlier schedules are superseded by this baseline.
 
-## 定位
+## Positioning
 
-Norvel 是一位以全天陪伴与轻生活落地为目标的私人数字伙伴。商业化首版聚焦海外 Google Play 市场：用户在自己的主力 Android 手机安装单一应用即可开箱对话、记住重要约定、设置复查提醒、整理草稿并安全交接日历与邮件；模型由后端托管并支持无缝切换（同时保留高阶自填 Key 能力），共同经历与记忆由本机加密保管，并将在 M3 通过用户掌握恢复密钥的端到端加密云同步实现无感换机与跨设备接续。原有专用闲置手机/底座模式保留为可选的高级陪伴形态。
+Norvel is a personal digital companion built for all-day companionship and lightweight life workflows. The first commercial release targets the overseas Google Play market: users install a single app on their primary Android phone to chat out of the box, remember important commitments, set review reminders, organize drafts, and safely hand off calendar events and emails. Models are backend-hosted with seamless switching (while preserving an advanced bring-your-own-key option), shared history and memories are stored encrypted locally on-device, and M3 will enable seamless device migration and cross-device continuity through end-to-end encrypted cloud sync keyed by a user-held recovery passphrase. The original dedicated spare-phone/dock mode remains available as an optional advanced companion form factor.
 
-每位用户面对一位 Norvel。工作与生活都在同一段持续的对话中发生。她在用户的加密库中维护一份共同经历，能记住后来改过的决定；打开聊天就能继续，用户不需要管理记忆卡片。
+Each user interacts with a single Norvel. Work and personal life happen within one continuous conversation. She maintains a shared history inside the user's encrypted database and remembers revised decisions; opening the chat resumes right where things left off without requiring the user to manage memory cards.
 
-早上，你和她看一封为难的邮件，约好下午再聊。白天，你把相关网页或视频给她。下午她按约提醒，可以陪你拟回复，也可以先听你讲为什么担心这件事。晚上再来，她能接住同一件事，也尊重你改口、推迟或不想继续的决定。工作、生活和情感陪伴都发生在同一段关系里。[首版的一天](DEVELOPMENT_PLAN.md#让-norvel-陪我过一天)
+In the morning, you look at a tricky email together and agree to revisit it in the afternoon. During the day, you share relevant web pages or videos with her. In the afternoon, she reminds you as agreed, ready to help draft a reply or simply listen to why it has been weighing on you. When you return in the evening, she picks up the same thread and respects your decision if you change your mind, postpone, or drop it. Work, daily life, and emotional companionship all unfold within one relationship. [A Day in v1](DEVELOPMENT_PLAN.md#a-day-with-norvel)
 
-长期希望她能在授权下阅读网页、邮件和视频，随着技术发展，通过实体身体感知环境、与用户互动。首版先用用户主动提供的文字材料验证陪伴。全天可用的程度以真机整日记录衡量，分别记录可达时间、中断和恢复。
+Long term, with user authorization, she will read web pages, emails, and videos, and—as hardware matures—perceive and interact with the physical environment. Version 1 validates companionship first using text materials explicitly provided by the user. All-day availability is measured through full-day physical-device logs tracking reachable time, interruptions, and recovery.
 
-## 已确定原则
+## Established Principles
 
-1. 本机优先加密存储 + 零知识端到端加密云同步（M3）。每部设备在本地 SQLCipher 库加密保存身份、对话状态、记忆与任务；云同步仅保存由用户恢复密钥端到端加密的密文块与最小版本元数据，服务端不拥有解密能力。专用闲置手机或自管节点作为可选高级伴侣形态保留，不再是新用户入场前提。
-2. 客户端可持有短时或本地加密缓存以支持离线查看与同步，但以已认证加密状态与版本冲突校验为准，不回退为明文在线数据库。
-3. 推理能力面向商业用户提供托管模型接入（M2，按额度/订阅使用且服务端严禁将对话与记忆明文落盘），并继续保留自备模型 Key（BYOK）高级选项。
-4. 外部编辑与副作用动作（如写入记忆、设定提醒、打开日历或邮件草稿）仍需用户在前端预览并确认。
-5. 普通版面向官方 Google Play 分发渠道，以官方 API 为能力上限，移除受限省电豁免请求与 Root 前提。
-6. Advanced 独立安装发行，可扩展高级适配器，但必须单独授权、可撤销、可审计；高级能力不是普通版和商业 MVP 的前提。
-7. 商业 MVP 优先在单一 Android 应用上验证留存与付费转化，iOS 与 Web 在首版商业指标跑通后再跟进。
-8. 语音与视觉能力保留显式触发原则：麦克风按需使用，摄像头每次明确开启并支持随时停止。
+1. Local-first encrypted storage + zero-knowledge end-to-end encrypted cloud sync (M3). Each device stores identity, dialogue state, memories, and tasks encrypted in a local SQLCipher database; cloud sync stores only ciphertext blobs encrypted client-side with the user's recovery key plus minimal version metadata, leaving the server with zero decryption capability. A dedicated spare phone or self-hosted node remains an optional advanced companion mode rather than a prerequisite for new users.
+2. Clients may hold short-lived or locally encrypted caches to support offline viewing and sync, but authenticated encrypted state and version conflict checks remain authoritative—never falling back to a plaintext online database.
+3. Inference for commercial users provides managed model access (M2, metered by quota/subscription with strict prohibition against persisting plaintext conversations or memories on the server), while retaining an advanced bring-your-own-key (BYOK) option.
+4. External edits and side-effecting actions (such as writing memories, setting reminders, or opening calendar/email drafts) still require user preview and confirmation in the UI.
+5. The standard edition targets official Google Play distribution, bounded by official APIs, removing restricted battery-optimization exemption prompts and any root requirement.
+6. Advanced is installed and distributed independently and may extend advanced adapters, but must be separately authorized, revocable, and auditable; advanced capabilities are not a prerequisite for the standard edition or commercial MVP.
+7. The commercial MVP prioritizes validating retention and paid conversion on a single Android app; iOS and Web follow after v1 commercial metrics are proven.
+8. Voice and vision capabilities retain explicit-trigger principles: the microphone is used on demand, and the camera is explicitly opened per session and stoppable at any time.
 
-## 产品取舍
+## Product Trade-offs
 
-先证明可信身份、记忆持久化和安全访问，再发展自然对话、语音和任务。早期 Web 原型已验证通信链路，当前用 Android 两端验证产品。先做用户确认的显式记忆，再研究自动提取与冲突处理；模型猜测不能自动变为长期事实。
+Prove trustworthy identity, durable memory, and secure access before expanding into natural voice, vision, and task automation. Early Web prototypes verified the communication link, while the current dual-Android setup validates the product experience. Build user-confirmed explicit memories before tackling automated extraction and conflict resolution; model guesses must never become long-term facts automatically.
 
-不承诺无限后台存活、任意控制其他 App、自动支付、秘密环境采集、全平台首日齐备。Advanced 不作为绕过授权的通道。
+We do not promise unbounded background survival, arbitrary control over other apps, automated payments, covert ambient capture, or day-one parity across all platforms. Advanced must never serve as a channel to bypass authorization.
 
-## 成功信号
+## Success Signals
 
-用户隔几小时回来，无需重讲来龙去脉就能继续早上的事；约定有着落，改变主意也能生效。用户能解释记忆在哪里、哪些数据曾外发、哪些客户端获授权，以及如何关闭采集和撤销访问。每个阶段以可复现验收记录衡量进度，工期待设备验证与开发能力确认后估算。
+When a user returns hours later, they can pick up the morning's thread without repeating the backstory; commitments stick, and changing one's mind takes effect properly. Users can explain where their memories live, what data left the device, which clients are authorized, and how to turn off capture or revoke access. Progress at each stage is measured by reproducible verification records, with schedules estimated only after device validation and engineering capacity are confirmed.

@@ -235,7 +235,7 @@ internal fun NorvelTopBar(
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_back), contentDescription = "返回")
+                        Icon(painterResource(DesignR.drawable.ic_rs_back), contentDescription = "Back")
                     }
                 }
             },
@@ -618,13 +618,13 @@ internal fun NorvelAboutSection(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(appName, style = MaterialTheme.typography.titleMedium)
-                    Text("版本 $versionName", style = RianType.mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("Version $versionName", style = RianType.mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         NorvelCard(shape = ContinuousRoundedRectangle(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("隐私与数据边界", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text("Privacy & Data Boundaries", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(privacySummary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -632,7 +632,7 @@ internal fun NorvelAboutSection(
             lockup = painterResource(DesignR.drawable.ic_rs_lockup),
             tools = emptyList(),
             moreUrl = "https://rianstudio.com",
-            blurb = "$appName 由 RianStudio 设计与维护。",
+            blurb = "$appName is designed and maintained by RianStudio.",
         )
     }
 }

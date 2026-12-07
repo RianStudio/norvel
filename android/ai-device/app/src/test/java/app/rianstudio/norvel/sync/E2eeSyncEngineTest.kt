@@ -210,14 +210,14 @@ class E2eeSyncEngineTest {
     fun syncsPersonaEpisodesMemoriesZeroKnowledgeAcrossTwoDevices() = runBlocking {
         val server = FakeServerVault()
         val storeA = InMemorySyncStore(
-            persona = PersonaProfile(1, "温柔直率的 Norvel", "喜欢晚饭后聊天", "[]", revision = 3L, updatedAt = 50L),
-            companion = CompanionMemory("https://acct", "device-A", revision = 5L, summary = "## 关于你\n住在杭州", recent = "[]"),
+            persona = PersonaProfile(1, "Calm and direct Norvel", "Enjoys chatting after dinner", "[]", revision = 3L, updatedAt = 50L),
+            companion = CompanionMemory("https://acct", "device-A", revision = 5L, summary = "## About You\nLives in Hangzhou", recent = "[]"),
             episodes = mutableMapOf(
                 "ep-secret-1" to EpisodeMemory(
                     episodeId = "ep-secret-1",
-                    summary = "用户决定下个月换一份离西湖更近的工作",
-                    emotion = "期待",
-                    topics = "工作,杭州",
+                    summary = "User decided to switch to a job closer to West Lake next month",
+                    emotion = "Anticipation",
+                    topics = "work,Hangzhou",
                     importance = 5,
                     eventAt = 1000L,
                     createdAt = 1000L,
@@ -229,7 +229,7 @@ class E2eeSyncEngineTest {
             memories = mutableMapOf(
                 "11111111-1111-4111-8111-111111111111" to Memory(
                     memoryId = "11111111-1111-4111-8111-111111111111",
-                    content = "绝对机密的备忘录正文ABC",
+                    content = "Top secret memo body ABC",
                     sourceKind = "device",
                     sourceId = "device-A",
                     createdAt = 2000L,
@@ -257,9 +257,9 @@ class E2eeSyncEngineTest {
         // Verify zero plaintext leaks into server ciphertext records
         for (rec in server.records.values) {
             val rawCipherBytes = Base64.getDecoder().decode(rec.ciphertextB64).toString(Charsets.UTF_8)
-            assertFalse(rawCipherBytes.contains("杭州"))
-            assertFalse(rawCipherBytes.contains("绝对机密"))
-            assertFalse(rawCipherBytes.contains("西湖"))
+            assertFalse(rawCipherBytes.contains("Hangzhou"))
+            assertFalse(rawCipherBytes.contains("Top secret"))
+            assertFalse(rawCipherBytes.contains("West Lake"))
         }
 
         // Device B unlocks with wrong passphrase -> rejected without modifying storeB
@@ -285,12 +285,12 @@ class E2eeSyncEngineTest {
         val pullSummary = engineB.unlockAndSync("correct-passphrase-123")
         assertEquals(4, pullSummary.pulledCount)
         assertEquals(0, pullSummary.pushedCount)
-        assertEquals("温柔直率的 Norvel", storeB.persona?.coreTrait)
-        assertEquals("## 关于你\n住在杭州", storeB.companion?.summary)
+        assertEquals("Calm and direct Norvel", storeB.persona?.coreTrait)
+        assertEquals("## About You\nLives in Hangzhou", storeB.companion?.summary)
         // Companion registration stays bound to Device B, NOT Device A
         assertEquals("device-B", storeB.companion?.registration)
-        assertEquals("绝对机密的备忘录正文ABC", storeB.memories["11111111-1111-4111-8111-111111111111"]?.content)
-        assertEquals("期待", storeB.episodes["ep-secret-1"]?.emotion)
+        assertEquals("Top secret memo body ABC", storeB.memories["11111111-1111-4111-8111-111111111111"]?.content)
+        assertEquals("Anticipation", storeB.episodes["ep-secret-1"]?.emotion)
 
         // Idempotent second sync pushes 0 dirty items
         val secondSync = engineB.syncNow()

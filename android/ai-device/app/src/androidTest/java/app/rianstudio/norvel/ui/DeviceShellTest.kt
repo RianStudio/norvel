@@ -118,16 +118,24 @@ class DeviceShellTest {
     }
 
     private fun scrollVisible(label: String) {
+        fun performScroll(n: AccessibilityNodeInfo?, action: Int): Boolean {
+            if (n == null || !n.isVisibleToUser) return false
+            if (n.isScrollable && n.performAction(action)) return true
+            for (i in 0 until n.childCount) if (performScroll(n.getChild(i), action)) return true
+            return false
+        }
         val end = SystemClock.elapsedRealtime() + 10_000
+        var direction = AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
         while (SystemClock.elapsedRealtime() < end) {
             node { n -> n.text?.toString() == label }?.let { return }
-            fun scrollForward(n: AccessibilityNodeInfo?): Boolean {
-                if (n == null || !n.isVisibleToUser) return false
-                if (n.isScrollable && n.performAction(AccessibilityNodeInfo.ACTION_SCROLL_FORWARD)) return true
-                for (i in 0 until n.childCount) if (scrollForward(n.getChild(i))) return true
-                return false
+            if (!performScroll(automation.rootInActiveWindow, direction)) {
+                direction = if (direction == AccessibilityNodeInfo.ACTION_SCROLL_FORWARD) {
+                    AccessibilityNodeInfo.ACTION_SCROLL_BACKWARD
+                } else {
+                    AccessibilityNodeInfo.ACTION_SCROLL_FORWARD
+                }
+                performScroll(automation.rootInActiveWindow, direction)
             }
-            scrollForward(automation.rootInActiveWindow)
             SystemClock.sleep(150)
         }
         error("Missing $label after scrolling")
@@ -160,10 +168,10 @@ class DeviceShellTest {
         var followUpProvider by mutableStateOf<ModelProvider?>(null)
         var dialogueState = Dialogue(
             revision = 2L,
-            recent = listOf(Exchange("t-1", "早上好", "早上好，宿主已准备好。")),
+            recent = listOf(Exchange("t-1", "Good morning", "Good morning, host is ready.")),
             enabled = true,
-            summary = "宿主上的共同经历概要。",
-            providerLabel = "Google AI Studio（gemini-3.8-flash）",
+            summary = "Shared Memory summary on host.",
+            providerLabel = "Google AI Studio (gemini-3.8-flash)",
         )
         val channel = object : DialogueChannel {
             override suspend fun read() = dialogueState
@@ -171,7 +179,7 @@ class DeviceShellTest {
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
                 dialogueState = dialogueState.copy(
                     revision = revision + 2,
-                    recent = dialogueState.recent + Exchange(id.toString(), question, "宿主直接回复完成。"),
+                    recent = dialogueState.recent + Exchange(id.toString(), question, "Host direct reply complete."),
                 )
                 return dialogueState
             }
@@ -225,63 +233,63 @@ class DeviceShellTest {
                             openBackup = {},
                             openPersonaMemory = { personaMemoryOpened = true },
                             openE2eeSync = { e2eeSyncOpened = true },
-                            workspaceAccountControls = { Column { Text("任务归属控件演示") } },
-                            reminderSettings = { Text("提醒设置占位") },
+                            workspaceAccountControls = { Column { Text("Task assignment controls demo") } },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                         )
                     }
                 }
             }
             // Tab 1 opens directly into embedded CompanionChatPane + cloud strip.
-            visible("本机已就绪 · 未启用云端模型")
-            visible("早上好，宿主已准备好。")
-            click("启用云端对话")
+            visible("Device ready · Cloud model not enabled")
+            visible("Good morning, host is ready.")
+            click("Enable Cloud Chat")
             assertTrue(cloudRequested)
-            awaitGone("未启用云端模型") { it.text?.toString() == "本机已就绪 · 未启用云端模型" }
-            type(null, "检查宿主直聊")
-            click("发送")
-            visible("宿主直接回复完成。")
+            awaitGone("Cloud model not enabled") { it.text?.toString() == "Device ready · Cloud model not enabled" }
+            type(null, "Check host direct chat")
+            click("Send")
+            visible("Host direct reply complete.")
 
-            click("共同经历")
-            visible("宿主上的共同经历概要。")
-            click("返回对话")
+            click("Shared Memory")
+            visible("Shared Memory summary on host.")
+            click("Back to Chat")
 
             // Switch to Tab 2 Memory & Tasks and check sections and callbacks.
-            click("记忆")
-            click("打开整理任务")
+            click("Memory")
+            click("Open Tasks")
             assertTrue(draftTasksOpened)
-            visible("整理任务与复查")
-            scrollAndClick("记忆与笔记")
+            visible("Tasks & Reviews")
+            scrollAndClick("Memories & Notes")
             assertTrue(memoriesOpened)
-            scrollAndClick("人格与情景记忆")
+            scrollAndClick("Persona & Episodic Memory")
             assertTrue(personaMemoryOpened)
-            scrollVisible("任务归属控件演示")
+            scrollVisible("Task assignment controls demo")
 
-            // Switch to Tab 3 Mine and check identity, cloud toggle, rename, ID reveal, advanced companion expand, theme switch, RianStudio card, and sign-out.
-            click("我的")
-            visible("停用云端对话")
-            visible("本机已登记到此账号")
+            // Switch to Tab 3 Me and check identity, cloud toggle, rename, ID reveal, advanced companion expand, theme switch, RianStudio card, and sign-out.
+            click("Me")
+            visible("Disable Cloud Chat")
+            visible("This device is registered to this account")
             visible("Demo Phone")
-            scrollAndClick("查看设备编号")
+            scrollAndClick("Show Device ID")
             visibleContains(hostId.toString())
-            scrollAndClick("修改本机名称")
-            type("本机名称", "客厅宿主机")
-            click("保存名称")
-            visible("客厅宿主机")
+            scrollAndClick("Rename Device")
+            type("Device name", "Living Room Host")
+            click("Save Name")
+            visible("Living Room Host")
 
-            scrollAndClick("E2EE 加密云同步")
+            scrollAndClick("E2EE Cloud Sync")
             assertTrue(e2eeSyncOpened)
 
-            scrollAndClick("展开专用设备与伴侣模式")
-            scrollVisible("锁屏保持连接")
-            scrollAndClick("收起专用设备与伴侣模式")
+            scrollAndClick("Show Dedicated Device & Companion Mode")
+            scrollVisible("Keep Connected While Locked")
+            scrollAndClick("Hide Dedicated Device & Companion Mode")
 
-            scrollAndClick("深色模式")
+            scrollAndClick("Dark")
             assertEquals("dark", ThemePreferences.read(ctx).storageValue)
-            scrollAndClick("跟随系统")
+            scrollAndClick("Follow System")
             assertEquals("system", ThemePreferences.read(ctx).storageValue)
 
-            scrollVisible("Norvel 由 RianStudio 设计与维护。")
-            scrollAndClick("退出账号")
+            scrollVisible("Norvel is designed and maintained by RianStudio.")
+            scrollAndClick("Sign Out")
             assertTrue(signedOut)
         } finally {
             ThemePreferences.prefs(ctx).edit().clear().commit()
@@ -334,13 +342,13 @@ class DeviceShellTest {
                             openLegacyChat = {},
                             openBackup = {},
                             workspaceAccountControls = {},
-                            reminderSettings = { Text("提醒设置占位") },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                         )
                     }
                 }
             }
-            visible("账号已登录，本机尚未登记。")
-            click("重新登记本机")
+            visible("Signed in, but this device is not registered yet.")
+            click("Register Device")
             assertTrue(retried)
         } finally {
             api.close()
@@ -365,9 +373,9 @@ class DeviceShellTest {
                     }
                 }
             }
-            visible("扫码填入本机局域网配对地址（仍须在页面核对指纹与配对码）")
+            visible("Scan to fill in this device's LAN pairing URL (still verify fingerprint and pairing code)")
             awaitNode("HTTPS QR contentDescription") {
-                it.contentDescription?.toString() == "局域网配对地址二维码：https://192.168.1.88:44319"
+                it.contentDescription?.toString() == "LAN pairing QR code: https://192.168.1.88:44319"
             }
             assertNull(node { it.contentDescription?.toString()?.contains("insecure.local") == true })
         } finally {
@@ -389,9 +397,9 @@ class DeviceShellTest {
             private var dialogue = Dialogue(
                 revision = 1L,
                 enabled = true,
-                providerLabel = "本地语音测试宿主",
+                providerLabel = "Local voice test host",
                 summary = "",
-                recent = listOf(Exchange("t0", "你好", "准备就绪。")),
+                recent = listOf(Exchange("t0", "Hi", "Ready.")),
             )
 
             override suspend fun read() = dialogue
@@ -400,7 +408,7 @@ class DeviceShellTest {
                 sentText = question
                 val updated = dialogue.copy(
                     revision = revision + 1L,
-                    recent = dialogue.recent + Exchange(id.toString(), question, "语音转文字发送成功。"),
+                    recent = dialogue.recent + Exchange(id.toString(), question, "Voice-to-text sent."),
                 )
                 dialogue = updated
                 return updated
@@ -417,12 +425,12 @@ class DeviceShellTest {
                     callback = onTranscript
                     state = CompanionDictationState(
                         phase = CompanionDictationPhase.LISTENING,
-                        preview = "明天上午",
-                        notice = "麦克风已开启，请说话（最长 30 秒）。",
+                        preview = "Tomorrow morning",
+                        notice = "Microphone is on. Please speak (up to 30 seconds).",
                     )
                 } else {
-                    state = CompanionDictationState(notice = "语音已填入输入框，可修改后发送。")
-                    callback?.invoke("帮我整理客厅清单")
+                    state = CompanionDictationState(notice = "Voice input added to message box. Review before sending.")
+                    callback?.invoke("Help me organize the living room list")
                 }
             }
             override fun stop(notice: String) {
@@ -469,29 +477,29 @@ class DeviceShellTest {
                             openLegacyChat = {},
                             openBackup = {},
                             workspaceAccountControls = {},
-                            reminderSettings = { Text("提醒设置占位") },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                             dictationFactory = { _, _ -> fakeDictation },
                         )
                     }
                 }
             }
-            visible("准备就绪。")
-            click("语音输入")
-            visible("结束说话")
-            visible("正在识别：明天上午")
+            visible("Ready.")
+            click("Voice input")
+            visible("Stop speaking")
+            visible("Listening: Tomorrow morning")
             assertEquals(null, sentText)
-            click("结束说话")
-            visible("语音已填入输入框，可修改后发送。")
-            visible("帮我整理客厅清单")
+            click("Stop speaking")
+            visible("Voice input added to message box. Review before sending.")
+            visible("Help me organize the living room list")
             assertEquals(null, sentText)
-            click("发送")
-            visible("语音转文字发送成功。")
-            assertEquals("帮我整理客厅清单", sentText)
+            click("Send")
+            visible("Voice-to-text sent.")
+            assertEquals("Help me organize the living room list", sentText)
 
-            click("语音输入")
-            visible("结束说话")
-            click("记忆")
-            visible("整理任务与复查")
+            click("Voice input")
+            visible("Stop speaking")
+            click("Memory")
+            visible("Tasks & Reviews")
             assertTrue(fakeDictation.releaseCalls >= 1)
         } finally {
             api.close()
@@ -512,9 +520,9 @@ class DeviceShellTest {
         var followUpGeneration by mutableStateOf(0)
         val dialogueState = Dialogue(
             revision = 3L,
-            recent = listOf(Exchange("t-1", "周末什么时候回信？", "原定周五，先记着。")),
+            recent = listOf(Exchange("t-1", "When do we reply this weekend?", "Originally Friday, noted for now.")),
             enabled = true,
-            summary = "## 关于你\n用户叫小宇。\n## 当前约定与未决事项\n下周一上午回信。",
+            summary = "## About You\nUser's name is Alex.\n## Current Commitments\nReply Monday morning.",
             providerLabel = ModelProvider.DEEPSEEK.displayName,
         )
         val channel = object : DialogueChannel {
@@ -563,43 +571,43 @@ class DeviceShellTest {
                             openLocalVision = {},
                             openBackup = {},
                             workspaceAccountControls = {},
-                            reminderSettings = { Text("提醒设置占位") },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                         )
                     }
                 }
             }
-            visible("原定周五，先记着。")
-            click("共同经历")
-            scrollVisible("当前云端模型：DeepSeek（deepseek-flash）")
-            scrollAndClick("返回对话")
+            visible("Originally Friday, noted for now.")
+            click("Shared Memory")
+            scrollVisible("Active cloud model: DeepSeek (deepseek-flash)")
+            scrollAndClick("Back to Chat")
 
-            click("我的")
-            scrollVisible("云端模型已启用：DeepSeek（deepseek-flash）")
-            scrollAndClick("切换模型")
-            scrollVisible("云端模型已启用：Google AI Studio（gemini-3.8-flash）")
+            click("Me")
+            scrollVisible("Cloud model enabled: DeepSeek (deepseek-flash)")
+            scrollAndClick("Switch Model")
+            scrollVisible("Cloud model enabled: Google AI Studio (gemini-3.8-flash)")
 
-            click("对话")
-            visible("已切换至 Google AI Studio（gemini-3.8-flash），继续同一段对话并继承全部记忆。")
-            visible("原定周五，先记着。")
-            click("共同经历")
-            scrollVisible("当前云端模型：Google AI Studio（gemini-3.8-flash）")
-            scrollAndClick("返回对话")
+            click("Chat")
+            visible("Switched to Google AI Studio (gemini-3.8-flash). Continuing the same conversation with all memories preserved.")
+            visible("Originally Friday, noted for now.")
+            click("Shared Memory")
+            scrollVisible("Active cloud model: Google AI Studio (gemini-3.8-flash)")
+            scrollAndClick("Back to Chat")
 
-            type(null, "还没发送的草稿")
+            type(null, "Unsent draft message")
             runner.runOnMainSync {
                 followUpProvider = ModelProvider.DEEPSEEK
                 followUpGeneration++
             }
-            visible("已切换至 DeepSeek（deepseek-flash），继续同一段对话并继承全部记忆。")
-            visible("还没发送的草稿")
+            visible("Switched to DeepSeek (deepseek-flash). Continuing the same conversation with all memories preserved.")
+            visible("Unsent draft message")
 
-            click("记忆")
-            scrollVisible("本地语音工具")
-            scrollVisible("单次视觉提问")
-            assertNull(node { it.text?.toString() == "经典对话工具" })
+            click("Memory")
+            scrollVisible("Local Voice Tools")
+            scrollVisible("Single Vision Query")
+            assertNull(node { it.text?.toString() == "Classic Chat Tools" })
 
-            click("我的")
-            scrollVisible("切换模型")
+            click("Me")
+            scrollVisible("Switch Model")
         } finally {
             api.close()
             runner.runOnMainSync { activity.finish() }
@@ -662,13 +670,13 @@ class DeviceShellTest {
                             openLocalVision = {},
                             openBackup = {},
                             workspaceAccountControls = {},
-                            reminderSettings = { Text("提醒设置占位") },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                         )
                     }
                 }
             }
-            visible("有 2 项复查提醒已到期")
-            click("查看复查清单")
+            visible("2 review reminders due")
+            click("Review Now")
             assertEquals(true, openedReviewsFirst)
         } finally {
             api.close()
@@ -693,7 +701,7 @@ class DeviceShellTest {
             override val supportsCreateTask = true
             override suspend fun read() = Dialogue(
                 revision = 2L,
-                recent = listOf(Exchange("t-save-task-1", "周五之前确认青梧客户交期并回复", "好的，可以先存为笔记。")),
+                recent = listOf(Exchange("t-save-task-1", "Confirm Acme delivery and reply Friday", "Sure, you can save this as a note first.")),
                 enabled = true,
             )
             override suspend fun verify() = Unit
@@ -752,24 +760,24 @@ class DeviceShellTest {
                             openLocalVision = {},
                             openBackup = {},
                             workspaceAccountControls = {},
-                            reminderSettings = { Text("提醒设置占位") },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                         )
                     }
                 }
             }
-            visible("好的，可以先存为笔记。")
-            click("存为笔记")
-            click("确认保存")
-            visible("已存为加密笔记（编号 11111111）。")
-            click("转为整理任务")
-            visible("已绑定加密笔记（编号 11111111 · 第 1 版）")
-            click("确认创建任务")
-            visible("查看任务详情")
+            visible("Sure, you can save this as a note first.")
+            click("Save as Note")
+            click("Save")
+            visible("Saved as encrypted note (ID 11111111).")
+            click("Turn into Task")
+            visible("Linked encrypted note (ID 11111111 · v1)")
+            click("Create Task")
+            visible("View Task")
             val expectedTaskId = checkNotNull(recordedTaskId).toString()
-            assertEquals("整理：周五之前确认青梧客户交期并回复", recordedInstruction)
+            assertEquals("Organize: Confirm Acme delivery and reply Friday", recordedInstruction)
             assertEquals(CompanionNoteRef("11111111-1111-4111-8111-111111111111", 1), recordedNote)
-            visible("已创建整理任务（编号 ${expectedTaskId.take(8)}）。")
-            click("查看任务详情")
+            visible("Created task (ID ${expectedTaskId.take(8)}).")
+            click("View Task")
             assertEquals(expectedTaskId, openedTaskId)
         } finally {
             api.close()
@@ -789,14 +797,14 @@ class DeviceShellTest {
             id = "deepseek/deepseek-chat",
             provider = "deepseek",
             model = "deepseek-chat",
-            label = "DeepSeek（deepseek-chat）",
+            label = "DeepSeek (deepseek-chat)",
             supportsImages = false,
         )
         val gemini = ManagedModelOption(
             id = "gemini/gemini-2.5-flash",
             provider = "gemini",
             model = "gemini-2.5-flash",
-            label = "Google AI Studio（gemini-2.5-flash）",
+            label = "Google AI Studio (gemini-2.5-flash)",
             supportsImages = true,
         )
         var catalog by mutableStateOf(
@@ -866,25 +874,25 @@ class DeviceShellTest {
                             openLocalVision = {},
                             openBackup = {},
                             workspaceAccountControls = {},
-                            reminderSettings = { Text("提醒设置占位") },
+                            reminderSettings = { Text("Reminder settings placeholder") },
                         )
                     }
                 }
             }
-            awaitGone("未启用云端模型") { it.text?.toString()?.contains("未启用云端模型") == true }
-            click("我的")
-            visible("托管模型已就绪")
-            visible("当前托管模型：DeepSeek（deepseek-chat）")
-            scrollAndClick("Google AI Studio（gemini-2.5-flash）")
-            visible("当前托管模型：Google AI Studio（gemini-2.5-flash）")
-            scrollVisible("免费版 · 今日 3/30 次 · 本月 1200/150000 tokens")
-            scrollAndClick("刷新额度")
+            awaitGone("Cloud model not enabled") { it.text?.toString()?.contains("Cloud model not enabled") == true }
+            click("Me")
+            visible("Managed model ready")
+            visible("Active managed model: DeepSeek (deepseek-chat)")
+            scrollAndClick("Google AI Studio (gemini-2.5-flash)")
+            scrollVisible("Active managed model: Google AI Studio (gemini-2.5-flash)")
+            scrollVisible("Free · Today 3/30 · Month 1200/150000 tokens")
+            scrollAndClick("Refresh Quota")
             assertTrue(quotaRefreshed)
-            scrollVisible("免费版 · 今日 4/30 次 · 本月 1200/150000 tokens")
-            scrollAndClick("注销账号")
-            visible("永久注销账号")
-            click("取消")
-            awaitGone("永久注销账号") { it.text?.toString() == "永久注销账号" }
+            scrollVisible("Free · Today 4/30 · Month 1200/150000 tokens")
+            scrollAndClick("Delete Account")
+            visible("Current password")
+            click("Cancel")
+            awaitGone("Current password") { it.text?.toString() == "Current password" }
         } finally {
             api.close()
             runner.runOnMainSync { activity.finish() }

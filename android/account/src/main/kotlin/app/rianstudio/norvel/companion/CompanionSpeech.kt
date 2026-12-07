@@ -45,7 +45,7 @@ internal class AndroidCompanionSpeaker(
     private val audio = VoiceAudioFocus(appContext) {
         main.post {
             if (generation > 0 && state.active) {
-                stopInternal("朗读已因系统音频中断而停止。", isError = false)
+                stopInternal("Reading stopped due to system audio interruption.", isError = false)
             }
         }
     }
@@ -60,18 +60,18 @@ internal class AndroidCompanionSpeaker(
         if (spoken.isBlank()) return
         stopInternal("", isError = false)
         if (!hasFocus() || !appContext.canStartLocalMedia()) {
-            state = CompanionSpeechState(notice = "设备未处于解锁前台，无法朗读。", isError = true)
+            state = CompanionSpeechState(notice = "Device must be unlocked and in the foreground to read aloud.", isError = true)
             return
         }
         if (!audio.acquire()) {
-            state = CompanionSpeechState(notice = "当前音频被其他应用占用，暂时无法朗读。", isError = true)
+            state = CompanionSpeechState(notice = "Audio is currently in use by another app. Cannot read aloud.", isError = true)
             return
         }
         val request = ++generation
         state = CompanionSpeechState(
             turnId = turnId,
             phase = CompanionSpeechPhase.PREPARING,
-            notice = "正在准备离线语音…",
+            notice = "Preparing offline voice…",
             isError = false,
         )
         var created: TextToSpeech? = null
@@ -84,16 +84,16 @@ internal class AndroidCompanionSpeaker(
                     return@post
                 }
                 if (!hasFocus() || !appContext.canStartLocalMedia()) {
-                    stopInternal("设备未处于解锁前台，无法朗读。", isError = true)
+                    stopInternal("Device must be unlocked and in the foreground to read aloud.", isError = true)
                     return@post
                 }
                 if (result != TextToSpeech.SUCCESS || tts == null) {
-                    stopInternal("离线朗读失败，请稍后重试。", isError = true)
+                    stopInternal("Offline reading failed. Please try again later.", isError = true)
                     return@post
                 }
                 val voice = localMandarinVoice(tts)
                 if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
-                    stopInternal("本机未安装可用的离线中文语音包，无法离线朗读。", isError = true)
+                    stopInternal("No compatible offline voice pack installed for read-aloud.", isError = true)
                     return@post
                 }
                 tts.setAudioAttributes(audio.attributes)
@@ -108,12 +108,12 @@ internal class AndroidCompanionSpeaker(
                         main.post {
                             if (request == generation) {
                                 when {
-                                    failed -> stopInternal("离线朗读失败，请稍后重试。", isError = true)
-                                    finished -> stopInternal("朗读已完成。", isError = false)
+                                    failed -> stopInternal("Offline reading failed. Please try again later.", isError = true)
+                                    finished -> stopInternal("Finished reading.", isError = false)
                                     reading -> state = CompanionSpeechState(
                                         turnId = turnId,
                                         phase = CompanionSpeechPhase.READING,
-                                        notice = "正在离线朗读…",
+                                        notice = "Reading offline…",
                                         isError = false,
                                     )
                                 }

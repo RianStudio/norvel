@@ -52,19 +52,19 @@ internal fun MailDraftControls(store: DeviceStore, detail: TaskDetail, refresh: 
     DisposableEffect(detail) { onDispose { visible = false } }
     LaunchedEffect(detail) {
         try { last = store.lastMailHandoff(detail.task.taskId) }
-        catch (_: StoreFailure) { message = "无法读取邮件交接记录。" }
+        catch (_: StoreFailure) { message = "Could not read mail handoff records." }
     }
     val draft = detail.draft
     if (draft != null && detail.task.cancelledAt == null) {
         OutlinedButton(enabled = !opening, onClick = { message = ""; choices = activity.mailEditors() }) {
-            Text("用邮件打开草稿")
+            Text("Open Draft in Mail")
         }
     }
     last?.let { receipt ->
-        Text("上次邮件交接 · " + receipt.outcomeText())
+        Text("Last mail handoff · " + receipt.outcomeText())
         Text(receipt.address + " · " + DateFormat.getDateTimeInstance().format(Date(receipt.approvedAt)))
         Text(receipt.component, style = MaterialTheme.typography.bodySmall)
-        TextButton(onClick = { showHistory = true }) { Text("查看邮件交接记录") }
+        TextButton(onClick = { showHistory = true }) { Text("View Mail History") }
     }
     if (showHistory) MailHistory(store, detail.task.taskId, draft) { showHistory = false }
     if (message.isNotEmpty()) Text(message)
@@ -80,27 +80,27 @@ internal fun MailDraftControls(store: DeviceStore, detail: TaskDetail, refresh: 
         fun currentRecipient() = address.text.toString().trim()
         val validBody = validMailBody(currentBody())
         val canPreview = validBody && validMailRecipient(currentRecipient())
-        AlertDialog(onDismissRequest = close, properties = secure, title = { Text("选择邮件应用") },
+        AlertDialog(onDismissRequest = close, properties = secure, title = { Text("Choose Mail App") },
             text = {
                 Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (editors.isEmpty()) Text("这台设备上没有可写邮件的应用。")
+                    if (editors.isEmpty()) Text("No mail apps available on this device.")
                     else {
-                        OutlinedTextField(state = address, label = { Text("收件人邮箱") },
+                        OutlinedTextField(state = address, label = { Text("Recipient email") },
                             lineLimits = TextFieldLineLimits.SingleLine,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email, autoCorrectEnabled = false),
                             inputTransformation = InputTransformation { if (length > 254) revertAllChanges() })
                         val field = edited
                         if (field == null) {
-                            TextButton(onClick = { edited = TextFieldState(draft.content) }) { Text("编辑此次邮件正文") }
+                            TextButton(onClick = { edited = TextFieldState(draft.content) }) { Text("Edit Email Body") }
                         } else {
-                            OutlinedTextField(state = field, label = { Text("此次邮件正文") },
+                            OutlinedTextField(state = field, label = { Text("Email body") },
                                 lineLimits = TextFieldLineLimits.MultiLine(maxHeightInLines = 5),
                                 keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                                 inputTransformation = InputTransformation { if (length > MAX_MEMORY_BYTES) revertAllChanges() },
                                 isError = !validBody)
-                            TextButton(onClick = { edited = null }) { Text("恢复任务原稿") }
+                            TextButton(onClick = { edited = null }) { Text("Restore Original Draft") }
                         }
-                        if (!validBody) Text("请输入有效正文，最多 4096 个 UTF-8 字节。")
+                        if (!validBody) Text("Enter valid body text up to 4096 UTF-8 bytes.")
                         editors.forEach { editor ->
                             TextButton(enabled = canPreview, onClick = {
                                 val recipient = currentRecipient()
@@ -113,7 +113,7 @@ internal fun MailDraftControls(store: DeviceStore, detail: TaskDetail, refresh: 
                     }
                 }
             },
-            confirmButton = { TextButton(onClick = close) { Text("返回") } },
+            confirmButton = { TextButton(onClick = close) { Text("Back") } },
         )
         return
     }
@@ -121,21 +121,21 @@ internal fun MailDraftControls(store: DeviceStore, detail: TaskDetail, refresh: 
         choices = activity.mailEditors()
         preview = null
     }
-    AlertDialog(onDismissRequest = close, properties = secure, title = { Text("将这份草稿交给邮件应用？") },
+    AlertDialog(onDismissRequest = close, properties = secure, title = { Text("Open draft in mail app?") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(selected.editor.label)
                 Text(selected.editor.component.flattenToShortString(), style = MaterialTheme.typography.bodySmall)
-                Text("收件人 · " + selected.address)
-                Text("主题 · " + MAIL_SUBJECT)
-                Text("邮件正文", style = MaterialTheme.typography.titleSmall)
+                Text("To: " + selected.address)
+                Text("Subject: " + MAIL_SUBJECT)
+                Text("Email Body", style = MaterialTheme.typography.titleSmall)
                 Text(selected.body)
-                Text("确认后将请求系统用所选应用打开这封草稿。你可以在邮件应用中决定是否发送。")
-                TextButton(onClick = edit) { Text("返回修改") }
+                Text("Confirming opens this draft in the selected mail app. You decide there whether to send it.")
+                TextButton(onClick = edit) { Text("Back to Edit") }
             }
         },
         confirmButton = {
-            EditorApprovalButton(selected.at, !opening, "确认打开邮件编辑器", reselect = edit) {
+            EditorApprovalButton(selected.at, !opening, "Open Mail Composer", reselect = edit) {
                 if (opening) return@EditorApprovalButton
                 opening = true
                 close()
@@ -147,14 +147,14 @@ internal fun MailDraftControls(store: DeviceStore, detail: TaskDetail, refresh: 
                                 activity.openApprovedMail(selected.editor, address, body)
                         }
                     } catch (_: MemoryFailure) {
-                        message = "草稿或批准已变化，请重新核对。"
+                        message = "Draft or approval changed. Please check again."
                         refresh()
                     }
-                      catch (_: StoreFailure) { message = "无法核对邮件交接结果，请重新查看任务记录。" }
+                      catch (_: StoreFailure) { message = "Could not verify mail handoff result. Check task history." }
                     finally { opening = false }
                 }
             }
         },
-        dismissButton = { TextButton(onClick = close) { Text("取消") } },
+        dismissButton = { TextButton(onClick = close) { Text("Cancel") } },
     )
 }

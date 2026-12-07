@@ -273,7 +273,7 @@ internal fun markdownToSpokenText(markdown: String): String {
                 }
                 i++
             }
-            out += "代码片段已略过。"
+            out += "Code snippet skipped."
             continue
         }
         i++
@@ -298,7 +298,7 @@ internal fun markdownToSpokenText(markdown: String): String {
         line = mdItalicUnder.replace(line) { it.groupValues[1] }
         line = mdEscape.replace(line) { it.groupValues[1] }.trim()
         if (line.isEmpty()) continue
-        if (isHeading && line.last() !in mdHeadingPunctuation) line += "。"
+        if (isHeading && line.last() !in mdHeadingPunctuation) line += "."
         out += line
     }
     return out.joinToString("\n").replace(Regex("\n{3,}"), "\n\n").trim()

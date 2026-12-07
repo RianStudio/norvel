@@ -29,9 +29,9 @@ class AnthropicChatTest {
     private val sampleMessages = listOf(
         ModelMessage("system", "Persona"),
         ModelMessage("user", "Ref 1"),
-        ModelMessage("user", "看图", listOf(ModelImage("image/jpeg", Base64.getEncoder().encodeToString(byteArrayOf(4, 5, 6))))),
-        ModelMessage("assistant", "收到"),
-        ModelMessage("user", "继续"),
+        ModelMessage("user", "Look at image", listOf(ModelImage("image/jpeg", Base64.getEncoder().encodeToString(byteArrayOf(4, 5, 6))))),
+        ModelMessage("assistant", "Got it"),
+        ModelMessage("user", "Continue"),
     )
 
     @Test
@@ -59,14 +59,14 @@ class AnthropicChatTest {
         val stream = event("""{"type":"message_start","message":{"usage":{"input_tokens":10,"cache_read_input_tokens":4,"cache_creation_input_tokens":1}}}""") +
             event("""{"type":"ping"}""") +
             event("""{"type":"content_block_delta","delta":{"type":"thinking_delta","thinking":"hidden"}}""") +
-            event("""{"type":"content_block_delta","delta":{"type":"text_delta","text":"你"}}""") +
-            event("""{"type":"content_block_delta","delta":{"type":"text_delta","text":"好"}}""") +
+            event("""{"type":"content_block_delta","delta":{"type":"text_delta","text":"Hi"}}""") +
+            event("""{"type":"content_block_delta","delta":{"type":"text_delta","text":"!"}}""") +
             event("""{"type":"message_delta","delta":{"stop_reason":"end_turn"},"usage":{"output_tokens":6}}""") +
             event("""{"type":"message_stop"}""")
         exchange.sse(stream)
     }) { model, _ ->
         val events = runBlocking { model.stream("fixture-key", sampleMessages).toList() }
-        assertEquals(listOf("你", "好"), events.filterIsInstance<ModelEvent.Text>().map { it.value })
+        assertEquals(listOf("Hi", "!"), events.filterIsInstance<ModelEvent.Text>().map { it.value })
         val finish = events.last() as ModelEvent.Finish
         assertFalse(finish.limited)
         assertEquals(ModelUsage(15, 6, 4), finish.usage)

@@ -8,10 +8,16 @@ import java.util.Locale
 internal const val COMPANION_AUTO_COMPRESS_TURNS = 6
 internal const val COMPANION_AUTO_COMPRESS_BYTES = 12_288
 
-private const val HEADING_ABOUT_YOU = "关于你"
-private const val HEADING_RAPPORT = "相处默契"
-private const val HEADING_EXPERIENCES = "重要经历与情绪"
-private const val HEADING_COMMITMENTS = "当前约定与未决事项"
+private const val HEADING_ABOUT_YOU = "About You"
+private const val HEADING_RAPPORT = "Rapport"
+private const val HEADING_EXPERIENCES = "Shared Episodes & Emotions"
+private const val HEADING_COMMITMENTS = "Current Commitments"
+
+// Backward-compatible fallback headings for parsing legacy Chinese archives.
+private const val LEGACY_HEADING_ABOUT_YOU = "关于你"
+private const val LEGACY_HEADING_RAPPORT = "相处默契"
+private const val LEGACY_HEADING_EXPERIENCES = "重要经历与情绪"
+private const val LEGACY_HEADING_COMMITMENTS = "当前约定与未决事项"
 
 private val CANONICAL_HEADINGS = listOf(
     HEADING_ABOUT_YOU,
@@ -91,19 +97,19 @@ internal fun parseCompanionProfile(summary: String): CompanionProfileSections {
         if (match != null) {
             val heading = match.groupValues[1].trim()
             val target = when (heading) {
-                HEADING_ABOUT_YOU -> {
+                HEADING_ABOUT_YOU, LEGACY_HEADING_ABOUT_YOU -> {
                     canonicalHits++
                     ProfileBucket.ABOUT_YOU
                 }
-                HEADING_RAPPORT -> {
+                HEADING_RAPPORT, LEGACY_HEADING_RAPPORT -> {
                     canonicalHits++
                     ProfileBucket.RAPPORT
                 }
-                HEADING_EXPERIENCES -> {
+                HEADING_EXPERIENCES, LEGACY_HEADING_EXPERIENCES -> {
                     canonicalHits++
                     ProfileBucket.EXPERIENCES
                 }
-                HEADING_COMMITMENTS -> {
+                HEADING_COMMITMENTS, LEGACY_HEADING_COMMITMENTS -> {
                     canonicalHits++
                     ProfileBucket.COMMITMENTS
                 }
@@ -158,8 +164,8 @@ internal fun formatExchangeTime(
     val turnDate = turnTime.toLocalDate()
     val nowDate = nowTime.toLocalDate()
     return when {
-        turnDate == nowDate -> "今天 ${turnTime.format(TIME_ONLY_FORMATTER)}"
-        turnDate == nowDate.minusDays(1) -> "昨天 ${turnTime.format(TIME_ONLY_FORMATTER)}"
+        turnDate == nowDate -> "Today ${turnTime.format(TIME_ONLY_FORMATTER)}"
+        turnDate == nowDate.minusDays(1) -> "Yesterday ${turnTime.format(TIME_ONLY_FORMATTER)}"
         turnDate.year == nowDate.year -> turnTime.format(SAME_YEAR_FORMATTER)
         else -> turnTime.format(FULL_DATE_FORMATTER)
     }

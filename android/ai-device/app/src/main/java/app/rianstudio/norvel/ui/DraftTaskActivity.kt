@@ -195,7 +195,7 @@ private fun TaskWorkspace(store: DeviceStore, reviewsFirst: Boolean, initialTask
             title = {
                 Text(when (page) {
                     TaskPage.CREATE -> stringResource(R.string.task_new)
-                    TaskPage.REVIEWS -> "复查清单"
+                    TaskPage.REVIEWS -> "Review Queue"
                     else -> stringResource(R.string.draft_tasks)
                 })
             },
@@ -269,8 +269,8 @@ private fun TaskList(
         item { NextTaskReminder(store, open, reviews) }
         item { ReminderNoticeSettings() }
         item { Button(onClick = create) { Text(stringResource(R.string.task_new)) } }
-        item { TextSearchField(searchDraft, query, issue == null, "搜索整理要求或完整任务编号", "搜索任务", search) }
-        if (loaded && rows.isEmpty()) item { Text(if (query.isEmpty()) stringResource(R.string.task_empty) else "没有匹配的任务") }
+        item { TextSearchField(searchDraft, query, issue == null, "Search instructions or full task ID", "Search Tasks", search) }
+        if (loaded && rows.isEmpty()) item { Text(if (query.isEmpty()) stringResource(R.string.task_empty) else "No matching tasks") }
         items(rows, key = { it.task.taskId }) { row ->
             val task = row.task
             OutlinedButton(onClick = { open(task.taskId) }, modifier = Modifier.fillMaxWidth()) {
@@ -378,7 +378,7 @@ private fun CreateTask(store: DeviceStore, modifier: Modifier, created: (DraftTa
         item {
             Text(stringResource(R.string.task_sources, chosen.size, MAX_TASK_SOURCES))
             if (chosen.isNotEmpty()) TextButton(enabled = !saving, onClick = { checking = chosen.toMap() }) {
-                Text("核对已选笔记")
+                Text("Verify Selected Notes")
             }
         }
         item {
@@ -404,7 +404,7 @@ private fun CreateTask(store: DeviceStore, modifier: Modifier, created: (DraftTa
         message?.let {
             item {
                 Text(stringResource(it), color = MaterialTheme.colorScheme.error)
-                TextButton(onClick = { filter(query) }) { Text("重新读取笔记") }
+                TextButton(onClick = { filter(query) }) { Text("Reload Notes") }
             }
         }
         if (loaded && records.isEmpty()) item {
@@ -420,7 +420,7 @@ private fun CreateTask(store: DeviceStore, modifier: Modifier, created: (DraftTa
                 ).heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked, onCheckedChange = null)
                     Column(Modifier.padding(start = 12.dp)) {
-                        if (record.related) Text("相关笔记", style = MaterialTheme.typography.labelMedium)
+                        if (record.related) Text("Related note", style = MaterialTheme.typography.labelMedium)
                         Text(record.excerpt, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
                 }
@@ -531,26 +531,26 @@ private fun TaskDetails(store: DeviceStore, id: String, modifier: Modifier) {
                 Text(current.task.currentInstruction, style = MaterialTheme.typography.titleMedium)
                 when {
                     current.task.cancelledAt != null -> TaskStatus(current.task)
-                    current.sources.any { it.content == null } -> Text("所选来源已变化")
+                    current.sources.any { it.content == null } -> Text("Selected sources changed")
                     snapshot?.savedMemoryDeleted == true -> Text(SAVED_MEMORY_DELETED)
-                    current.draft?.savedMemoryId != null -> Text("草稿已存为记忆")
-                    current.draft != null -> Text("草稿待审阅")
+                    current.draft?.savedMemoryId != null -> Text("Draft saved as memory")
+                    current.draft != null -> Text("Draft ready for review")
                     else -> TaskStatus(current.task)
                 }
                 Text(stringResource(R.string.task_id, id), style = MaterialTheme.typography.bodySmall)
-                if (revisionConflict) Text("整理要求或任务状态已改变，请核对当前任务。")
+                if (revisionConflict) Text("Instructions or task status changed. Review the current task.")
                 if (current.task.cancelledAt == null) OutlinedButton(onClick = {
                     revisionConflict = false
                     editing = current.task
-                }) { Text("修改整理要求") }
+                }) { Text("Edit Instructions") }
             }
             item {
                 if (current.task.cancelledAt == null) TaskReminderControls(store, current.task) { retry++ }
                 else CalendarReviewControls(store, current.task, null)
             }
-            if (draftChanged) item { Text("草稿状态已变化，请核对当前任务。") }
+            if (draftChanged) item { Text("Draft status changed. Review the current task.") }
             current.draft?.let { draft -> item {
-                Text("生成的草稿", style = MaterialTheme.typography.titleSmall)
+                Text("Generated Draft", style = MaterialTheme.typography.titleSmall)
                 CitedDraftText(draft.draftId, draft.content, current.sources.size, readSources = {
                     val fresh = store.localTaskDetail(id)
                     fresh.sources.takeIf { fresh.draft?.draftId == draft.draftId }?.map {
@@ -571,7 +571,7 @@ private fun TaskDetails(store: DeviceStore, id: String, modifier: Modifier) {
                 else OutlinedButton(onClick = {
                     draftChanged = false
                     reviewing = TaskDraftReview(draft.draftId, draft.content, activity.session)
-                }) { Text("审阅并保存为记忆") }
+                }) { Text("Review & Save as Memory") }
             } }
             item { MailDraftControls(store, current) { retry++ } }
             itemsIndexed(current.sources, key = { _, source -> source.memoryId }) { index, source ->

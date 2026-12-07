@@ -80,7 +80,7 @@ internal class ReviewNotices(context: Context) {
         check(permitted() && device == null && api.serviceOrigin.trimEnd('/') == origin.trimEnd('/'))
         val nonce = UUID.randomUUID().toString()
         val digest = MessageDigest.getInstance("SHA-256").digest(bearer(nonce).encodeToByteArray()).hex()
-        notices.createNotificationChannel(NotificationChannel(CHANNEL, "宿主复查", NotificationManager.IMPORTANCE_DEFAULT)
+        notices.createNotificationChannel(NotificationChannel(CHANNEL, "Host Reviews", NotificationManager.IMPORTANCE_DEFAULT)
             .apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
         // An interrupted registration always starts disabled. Its periodic job can finish revocation.
         check(prefs.edit().putString("nonce", nonce).putString("device", target.toString()).putBoolean("revoking", true).commit())
@@ -198,7 +198,7 @@ internal class ReviewNotices(context: Context) {
             PendingIntent.FLAG_IMMUTABLE)
         check(prefs.edit().putString("delivered", (recent.takeLast(127) + signal).joinToString(",")).remove("signal").putLong("last", now).commit())
         notices.notify(PERIODIC, Notification.Builder(app, CHANNEL).setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("任务复查").setContentText("打开 Norvel 查看宿主上的到期复查。")
+            .setContentTitle("Task Review").setContentText("Open Norvel to check due reviews on your host device.")
             .setVisibility(Notification.VISIBILITY_SECRET).setAutoCancel(true).setContentIntent(pending).build())
     }
 

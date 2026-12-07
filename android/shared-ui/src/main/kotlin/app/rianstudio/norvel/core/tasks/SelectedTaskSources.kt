@@ -51,52 +51,52 @@ internal fun SelectedTaskSources(
     }
     val rows = reviewed
     AlertDialog(onDismissRequest = close, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("核对已选笔记") }, text = {
+        title = { Text("Verify Selected Notes") }, text = {
             Column(Modifier.heightIn(max = 440.dp).verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (message.isNotEmpty()) Text(message)
                 when {
                     failed -> {
-                        Text("设备未能核对全部笔记，请重试。")
-                        TextButton(onClick = { attempt++ }) { Text("重新核对") }
+                        Text("Could not verify all notes from the device. Please try again.")
+                        TextButton(onClick = { attempt++ }) { Text("Retry") }
                     }
-                    rows == null -> Text("正在向设备核对 ${selected.size} 条笔记…")
+                    rows == null -> Text("Verifying ${selected.size} notes with device…")
                     else -> {
                         val (changed, unchanged) = rows.partition { it.changed }
                         val removed = unchanged.count { choice(it) == SourceChoice.REMOVE }
                         when {
-                            removed > 0 -> Text("版本未变化的 ${unchanged.size} 条笔记中，已选 ${removed} 条待移除。")
-                            changed.isEmpty() -> Text("${unchanged.size} 条笔记的版本均未变化。")
-                            unchanged.isNotEmpty() -> Text("其余 ${unchanged.size} 条笔记的选择将保留。")
+                            removed > 0 -> Text("$removed of ${unchanged.size} unchanged notes marked for removal.")
+                            changed.isEmpty() -> Text("All ${unchanged.size} notes are unchanged.")
+                            unchanged.isNotEmpty() -> Text("The remaining ${unchanged.size} selected notes will be kept.")
                         }
                         for (row in changed) {
                             val current = row.current
-                            Text(if (current == null) "已删除 · 原选版本 ${row.selectedRevision}"
-                                else "已选版本 ${row.selectedRevision}，当前版本 ${current.revision}")
+                            Text(if (current == null) "Deleted · Previously selected v${row.selectedRevision}"
+                                else "Selected v${row.selectedRevision}, current v${current.revision}")
                             Text(row.id)
                             if (current != null) Text(current.content)
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 if (current != null) FilterChip(selected = choice(row) == SourceChoice.CURRENT,
                                     onClick = { choose(row, SourceChoice.CURRENT) },
-                                    label = { Text("采用版本 ${current.revision}") })
+                                    label = { Text("Use v${current.revision}") })
                                 FilterChip(selected = choice(row) == SourceChoice.REMOVE,
                                     onClick = { choose(row, SourceChoice.REMOVE) },
-                                    label = { Text(if (current == null) "移除已删除笔记" else "移除此来源") })
+                                    label = { Text(if (current == null) "Remove deleted note" else "Remove source") })
                             }
                             HorizontalDivider()
                         }
                         if (unchanged.isNotEmpty()) {
                             TextButton(onClick = { showUnchanged = !showUnchanged }) {
-                                Text(if (showUnchanged) "收起未变化的笔记" else "查看未变化的笔记（${unchanged.size}）")
+                                Text(if (showUnchanged) "Hide unchanged notes" else "Show unchanged notes (${unchanged.size})")
                             }
                             if (showUnchanged) for (row in unchanged) {
-                                Text("所选版本 ${row.selectedRevision}")
+                                Text("Selected v${row.selectedRevision}")
                                 Text(row.id)
                                 Text(checkNotNull(row.current).content)
                                 val remove = choice(row) == SourceChoice.REMOVE
                                 FilterChip(selected = remove, onClick = {
                                     if (remove) choices.remove(row.id) else choose(row, SourceChoice.REMOVE)
-                                }, label = { Text(if (remove) "撤销移除" else "移除此笔记") })
+                                }, label = { Text(if (remove) "Undo removal" else "Remove note") })
                                 HorizontalDivider()
                             }
                         }
@@ -115,6 +115,6 @@ internal fun SelectedTaskSources(
                     }
                 }
                 apply(updated)
-            }) { Text("应用核对结果") }
-        }, dismissButton = { TextButton(onClick = close) { Text("返回编辑") } })
+            }) { Text("Apply") }
+        }, dismissButton = { TextButton(onClick = close) { Text("Back") } })
 }

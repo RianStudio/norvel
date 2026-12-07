@@ -34,53 +34,53 @@ struct AccountMemoryView: View {
     var body: some View {
         if browsing {
             VStack(alignment: .leading, spacing: 12) {
-                Text("设备记忆").font(.headline)
+                Text("Device Memories").font(.headline)
                 if let receipt {
-                    Text("设备回执 · 版本 " + String(receipt.revision))
+                    Text("Device receipt · Revision " + String(receipt.revision))
                 }
                 if let issue {
                     Text(issue)
                     if pending != nil {
-                        Button("使用原请求确认") { run(.retry) }
+                        Button("Confirm with Original Request") { run(.retry) }
                     } else {
-                        Button("重试") { load(cursor, target) }
+                        Button("Retry") { load(cursor, target) }
                     }
                 } else if let record {
                     Text(record.content)
-                    Text("版本 " + String(record.revision)).font(.caption)
-                    Text("记录 ID").font(.caption)
+                    Text("Revision " + String(record.revision)).font(.caption)
+                    Text("Record ID").font(.caption)
                     Text(record.id).font(.system(.caption, design: .monospaced))
                     if !reviewNeeded {
-                        Button("删除记忆", role: .destructive) { deleting = true }
-                            .alert("删除这条设备记忆？", isPresented: $deleting) {
-                                Button("取消", role: .cancel) {}
-                                Button("确认删除", role: .destructive) { run(.submit(.delete(record.id))) }
+                        Button("Delete Memory", role: .destructive) { deleting = true }
+                            .alert("Delete this device memory?", isPresented: $deleting) {
+                                Button("Cancel", role: .cancel) {}
+                                Button("Confirm Delete", role: .destructive) { run(.submit(.delete(record.id))) }
                             }
                     }
-                    Button("返回记忆列表") { load(cursor, nil) }
+                    Button("Back to Memories") { load(cursor, nil) }
                 } else if let page {
-                    if page.items.isEmpty { Text("设备暂无记忆") }
+                    if page.items.isEmpty { Text("No memories on this device") }
                     ForEach(page.items) { item in
                         Button { load(cursor, item.id) } label: { Text(item.content).lineLimit(2) }
                     }
-                    if let next = page.nextCursor { Button("下一页") { load(next, nil) } }
-                    Button(cursor == nil ? "刷新记忆列表" : "返回首页") { load(nil, nil) }
+                    if let next = page.nextCursor { Button("Next Page") { load(next, nil) } }
+                    Button(cursor == nil ? "Refresh Memories" : "Back to First Page") { load(nil, nil) }
                     if reviewNeeded {
-                        Text("请先在原设备上核对上一次变更。")
-                        Button("我已在原设备上核对") {
+                        Text("Please review the previous change on the source device first.")
+                        Button("I Have Reviewed on Source Device") {
                             do { try review.clear(); reviewNeeded = false }
-                            catch { issue = "无法清除本机核对标记。" }
+                            catch { issue = "Unable to clear local review marker." }
                         }
                     } else {
-                        TextField("新记忆正文", text: $draft)
-                        Button("保存到设备") {
+                        TextField("New memory content", text: $draft)
+                        Button("Save to Device") {
                             if let mutation = MemoryMutation.draft(draft) { run(.submit(mutation)) }
                         }.disabled(MemoryMutation.draft(draft) == nil)
                     }
                 } else {
                     ProgressView()
                 }
-                Button("返回设备状态") {
+                Button("Back to Device Status") {
                     browsing = false
                     pending = nil
                     load(nil, nil)
@@ -88,7 +88,7 @@ struct AccountMemoryView: View {
             }
             .task(id: reload) { await fetch() }
         } else {
-            Button("查看设备记忆") { load(nil, nil); browsing = true }
+            Button("View Device Memories") { load(nil, nil); browsing = true }
         }
     }
 
@@ -168,11 +168,11 @@ struct AccountMemoryView: View {
             }
             if case LinkError.rejected = error { pending = nil }
             if pending != nil {
-                issue = "尚未确认设备回执，可使用原请求再次核对。"
+                issue = "Device receipt not yet confirmed. You can retry with the original request."
             } else if case LinkError.rejected("DEVICE_LOCKED") = error {
-                issue = "设备已锁屏，解锁后可读取记忆。"
+                issue = "Device is locked. Unlock it to read memories."
             } else {
-                issue = "暂时无法访问所选设备的记忆。请确认设备已登录并在线。"
+                issue = "Unable to access memories on the selected device right now. Make sure the device is signed in and online."
             }
         }
     }

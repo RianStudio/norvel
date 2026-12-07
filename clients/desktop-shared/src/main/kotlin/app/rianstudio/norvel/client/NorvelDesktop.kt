@@ -51,9 +51,9 @@ internal class NorvelWindow {
         isEditable = false
         isOpaque = false
     }
-    private val verified = JCheckBox("我已核对设备显示的 SHA-256 指纹")
-    private val certificateButton = JButton("导入设备证书…")
-    private val pair = JButton("请求配对").apply {
+    private val verified = JCheckBox("I have verified the SHA-256 fingerprint shown on the device")
+    private val certificateButton = JButton("Import Device Certificate…")
+    private val pair = JButton("Request Pairing").apply {
         background = primary
         foreground = Color.WHITE
     }
@@ -61,7 +61,7 @@ internal class NorvelWindow {
     private val pairingStatus = JLabel()
     private val device = JLabel().apply {
         val fixedWidth = Font(Font.MONOSPACED, Font.PLAIN, 13)
-        font = if (fixedWidth.canDisplayUpTo("设备") < 0) fixedWidth else font.deriveFont(13f)
+        font = if (fixedWidth.canDisplayUpTo("Device") < 0) fixedWidth else font.deriveFont(13f)
     }
     private val status = JLabel().apply {
         foreground = accentText
@@ -97,30 +97,30 @@ internal class NorvelWindow {
         border = BorderFactory.createEmptyBorder(12, 12, 12, 12)
     }
     private val metadata = JLabel()
-    private val open = JButton("查看详情")
-    private val next = JButton("下一页")
-    private val refresh = JButton("刷新")
+    private val open = JButton("View Details")
+    private val next = JButton("Next Page")
+    private val refresh = JButton("Refresh")
     private val refreshBar = actions(refresh)
-    private val back = JButton("返回记忆列表")
+    private val back = JButton("Back to Memories")
     private val draft = JTextArea(2, 0).apply {
         name = "memoryDraft"
         lineWrap = true
         wrapStyleWord = true
     }
-    private val save = JButton("保存到设备").apply {
+    private val save = JButton("Save to Device").apply {
         background = primary
         foreground = Color.WHITE
     }
     private val receipt = JLabel().apply { foreground = accentText }
-    private val compose = column(JLabel("新的记忆").apply { labelFor = draft }, JScrollPane(draft), actions(save))
+    private val compose = column(JLabel("New Memory").apply { labelFor = draft }, JScrollPane(draft), actions(save))
     private val reviewMessage = JLabel()
-    private val retry = JButton("重试原请求")
-    private val reviewed = JButton("我已在原设备上核对")
+    private val retry = JButton("Retry Original Request")
+    private val reviewed = JButton("I Have Reviewed on Source Device")
     private val review = column(reviewMessage, actions(retry, reviewed))
-    private val delete = JButton("删除记忆…")
-    private val confirm = JButton("确认删除").apply { foreground = errorInk }
-    private val cancelDelete = JButton("取消删除")
-    private val deleteConfirmation = column(JLabel("确认删除这条设备记忆？"), actions(confirm, cancelDelete))
+    private val delete = JButton("Delete Memory…")
+    private val confirm = JButton("Confirm Delete").apply { foreground = errorInk }
+    private val cancelDelete = JButton("Cancel")
+    private val deleteConfirmation = column(JLabel("Delete this device memory?"), actions(confirm, cancelDelete))
     private val flow = JPanel(CardLayout()).apply { isOpaque = false }
     private val readFlow = JPanel(CardLayout()).apply { isOpaque = false }
     private val readSection = JPanel(BorderLayout(0, 8))
@@ -147,7 +147,7 @@ internal class NorvelWindow {
             add(flow, BorderLayout.CENTER)
         }
         flow.add(setupPanel(), "setup")
-        flow.add(column(pairingStatus, verification, JButton("取消").apply { addActionListener { clear() } }), "pairing")
+        flow.add(column(pairingStatus, verification, JButton("Cancel").apply { addActionListener { clear() } }), "pairing")
         flow.add(connectedPanel(), "connected")
         render(session.state)
 
@@ -166,14 +166,14 @@ internal class NorvelWindow {
     fun show() { frame.isVisible = true }
 
     private fun setupPanel(): JPanel {
-        val addressLabel = JLabel("设备 HTTPS 地址").apply { labelFor = address }
-        val codeLabel = JLabel("设备一次性配对码").apply { labelFor = code }
+        val addressLabel = JLabel("Device HTTPS Address").apply { labelFor = address }
+        val codeLabel = JLabel("One-Time Pairing Code").apply { labelFor = code }
         certificateButton.addActionListener {
             code.text = ""
             choosingCertificate = true
             try {
                 val chooser = JFileChooser().apply {
-                    dialogTitle = "选择设备公开叶证书"
+                    dialogTitle = "Select Device Public Leaf Certificate"
                     fileSelectionMode = JFileChooser.FILES_ONLY
                 }
                 if (chooser.showOpenDialog(frame) == JFileChooser.APPROVE_OPTION) {
@@ -194,14 +194,14 @@ internal class NorvelWindow {
                 code.text = ""
             }
         }
-        return column(JLabel("连接 Android 设备"), addressLabel, address, certificateButton, fingerprint, verified, codeLabel, code, pair)
+        return column(JLabel("Connect Android Device"), addressLabel, address, certificateButton, fingerprint, verified, codeLabel, code, pair)
     }
 
     private fun connectedPanel(): JPanel {
         val connection = JPanel(BorderLayout()).apply {
             isOpaque = false
             add(status, BorderLayout.WEST)
-            add(JButton("断开连接").apply { addActionListener { clear() } }, BorderLayout.EAST)
+            add(JButton("Disconnect").apply { addActionListener { clear() } }, BorderLayout.EAST)
         }
         val list = JPanel(BorderLayout(0, 8)).apply {
             isOpaque = false
@@ -263,15 +263,15 @@ internal class NorvelWindow {
         pair.isEnabled = certificate != null && verified.isSelected && !state.loading
         verification.text = state.verification.orEmpty()
         verification.isVisible = state.verification != null
-        pairingStatus.text = if (state.verification == null) "正在连接设备…" else "在 Android 设备上核对数字并批准。"
-        device.text = state.deviceId?.let { "设备 ID  $it" }.orEmpty()
+        pairingStatus.text = if (state.verification == null) "Connecting to device…" else "Verify the code on your Android device and approve."
+        device.text = state.deviceId?.let { "Device ID  $it" }.orEmpty()
         status.text = when {
-            state.submitting -> "正在向设备提交变更…"
-            state.loading -> "正在读取设备记忆…"
-            state.canWrite && !state.canRead -> "设备已连接 · 已授权写入"
-            !state.canRead -> "设备已连接 · 仅状态授权"
-            state.page?.records?.isEmpty() == true -> "设备已连接 · 暂无记忆"
-            else -> "设备已连接 · 设备记忆"
+            state.submitting -> "Submitting change to device…"
+            state.loading -> "Loading device memories…"
+            state.canWrite && !state.canRead -> "Device Connected · Write Authorized"
+            !state.canRead -> "Device Connected · Status Only"
+            state.page?.records?.isEmpty() == true -> "Device Connected · No Memories"
+            else -> "Device Connected · Device Memories"
         }
 
         if (state.page !== visiblePage) {
@@ -283,8 +283,8 @@ internal class NorvelWindow {
         body.text = detail?.content.orEmpty()
         body.caretPosition = 0
         metadata.text = detail?.let {
-            val source = if (it.source == "device") "设备" else "客户端"
-            "来自$source · 版本 ${it.revision} · ${updatedAt.format(Instant.ofEpochMilli(it.updatedAt))}"
+            val source = if (it.source == "device") "device" else "client"
+            "From $source · Revision ${it.revision} · ${updatedAt.format(Instant.ofEpochMilli(it.updatedAt))}"
         }.orEmpty()
         readSection.isVisible = state.canRead
         refreshBar.isVisible = detail == null
@@ -306,12 +306,12 @@ internal class NorvelWindow {
         draft.isEnabled = !state.submitting
         save.isEnabled = state.canSubmitDraft
         receipt.text = state.receipt?.let {
-            if (it.deleted) "设备确认记忆已删除" else "设备已保存记忆 · 版本 ${it.revision}"
+            if (it.deleted) "Device confirmed memory deleted" else "Device saved memory · Revision ${it.revision}"
         }.orEmpty()
         receipt.isVisible = state.receipt != null
         review.isVisible = state.requiresReview && !state.submitting && (state.canRead || state.canWrite || state.canDelete)
-        reviewMessage.text = if (state.hasPendingMutation) "尚未收到设备回执。可以重试原请求。"
-                             else "请在原 Android 设备核对变更后再继续。"
+        reviewMessage.text = if (state.hasPendingMutation) "Device receipt not yet received. You can retry the original request."
+                             else "Verify the previous change on the source Android device before continuing."
         retry.isVisible = state.hasPendingMutation
         retry.isEnabled = state.canRetry
         reviewed.isVisible = !state.hasPendingMutation
@@ -345,7 +345,7 @@ private val updatedAt = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm").withZone
 
 internal fun useReadableDesktopFonts() {
     val standard = UIManager.getFont("Label.font") ?: return
-    val sample = "设备连接记忆配对"
+    val sample = "Device Connection Memory Pairing"
     if (standard.canDisplayUpTo(sample) < 0) return
 
     val fallback = GraphicsEnvironment.getLocalGraphicsEnvironment().availableFontFamilyNames.asSequence()

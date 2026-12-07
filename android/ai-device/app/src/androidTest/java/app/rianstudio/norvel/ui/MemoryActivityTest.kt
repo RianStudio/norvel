@@ -34,24 +34,24 @@ class MemoryActivityTest {
             }))
         }
         try {
-            fill("搜索记忆正文", tag)
-            ui.click("搜索")
-            ui.scrollTo("加载更多", true)
-            ui.click("加载更多")
+            fill("Search memory text", tag)
+            ui.click("Search")
+            ui.scrollTo("Load More", true)
+            ui.click("Load More")
             ui.scrollTo(notes.first().content, true)
             ui.scrollTo(notes[1].content, false)
             val revised = "$tag revised"
             runBlocking { store.correctMemory(notes[1].memoryId, 1, revised) }
             ui.visible(revised)
             ui.scrollTo(notes.first().content, true)
-            ui.scrollTo("搜索记忆正文", false)
-            fill("搜索记忆正文", revised)
-            ui.click("搜索")
-            ui.scrollTo("“$revised”的搜索结果", true)
+            ui.scrollTo("Search memory text", false)
+            fill("Search memory text", revised)
+            ui.click("Search")
+            ui.scrollTo("Results for \"$revised\"", true)
             ui.scrollTo(revised, true)
-            ui.scrollTo("纠正记忆", true)
-            ui.click("纠正记忆")
-            ui.visible("当前版本 2")
+            ui.scrollTo("Edit Memory", true)
+            ui.click("Edit Memory")
+            ui.visible("Current v2")
             val tentative = "Unsaved $tag"
             fill(context.getString(R.string.memory_label), tentative)
             runBlocking { store.correctMemory(notes[1].memoryId, 2, "Removed from search") }
@@ -60,7 +60,7 @@ class MemoryActivityTest {
             ui.visible(context.getString(R.string.memory_conflict))
             ui.visible(tentative)
             ui.click(context.getString(R.string.memory_cancel))
-            val empty = ui.scrollTo("没有匹配的记忆", true).window.root
+            val empty = ui.scrollTo("No matching memories", true).window.root
             assertNull(ui.find(empty, tentative))
             assertTrue(runBlocking { store.listLocalMemories(null, 10, tentative).items.isEmpty() })
         } finally { runner.runOnMainSync { activity.finish() } }
@@ -72,8 +72,8 @@ class MemoryActivityTest {
         val store = DeviceStore(context)
         runBlocking { store.initialize() }
         val tag = UUID.randomUUID().toString().take(8)
-        val createdText = "直接新建的加密笔记-$tag"
-        val canceledText = "不应落盘的草稿-$tag"
+        val createdText = "Direct encrypted note-$tag"
+        val canceledText = "Unpersisted draft-$tag"
         val ui = ForegroundControls(runner.uiAutomation)
         val activity = runner.startActivitySync(
             Intent(context, MemoryActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),

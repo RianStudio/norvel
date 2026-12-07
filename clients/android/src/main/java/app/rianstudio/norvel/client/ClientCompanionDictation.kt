@@ -34,7 +34,7 @@ internal class AndroidClientDictation(
     private val audio = VoiceAudioFocus(appContext) {
         main.post {
             if (activeRecognizer != null || state.active) {
-                cancelDictation("音频已中断，语音输入已停止。", isError = false)
+                cancelDictation("Audio interrupted. Voice input stopped.", isError = false)
             }
         }
     }
@@ -46,7 +46,7 @@ internal class AndroidClientDictation(
     private var activeRecognizer: SpeechRecognizer? = null
     private var latestPartial = ""
     private val inputLimit = Runnable {
-        finishCurrent("单次最长录入 30 秒，正在整理识别内容…")
+        finishCurrent("Maximum 30 seconds per input. Finalizing transcription…")
     }
 
     private fun finishCurrent(notice: String) {
@@ -58,22 +58,22 @@ internal class AndroidClientDictation(
 
     override fun toggle(onTranscript: (String) -> Unit) {
         if (activeRecognizer != null) {
-            finishCurrent("正在整理语音识别结果…")
+            finishCurrent("Finalizing transcription…")
             return
         }
         if (state.active) return
         if (!hasFocus() || !appContext.canStartLocalMedia()) {
-            state = CompanionDictationState(notice = "设备未处于解锁前台，无法开启语音输入。", isError = true)
+            state = CompanionDictationState(notice = "Unlock the device and keep the app in the foreground to use voice input.", isError = true)
             return
         }
         if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            state = CompanionDictationState(notice = "需要麦克风权限，授权后请再次点「语音输入」。", isError = false)
+            state = CompanionDictationState(notice = "Microphone permission is required. Tap \"Voice input\" again after granting access.", isError = false)
             requestMicrophonePermission { granted ->
                 main.post {
                     state = if (granted) {
-                        CompanionDictationState(notice = "麦克风已授权，请点「语音输入」开始说话。", isError = false)
+                        CompanionDictationState(notice = "Microphone granted. Tap \"Voice input\" to start speaking.", isError = false)
                     } else {
-                        CompanionDictationState(notice = "未授予麦克风权限，无法进行语音输入。", isError = true)
+                        CompanionDictationState(notice = "Microphone permission denied. Cannot use voice input.", isError = true)
                     }
                 }
             }
@@ -82,11 +82,11 @@ internal class AndroidClientDictation(
         val useOnDevice = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
             SpeechRecognizer.isOnDeviceRecognitionAvailable(appContext)
         if (!useOnDevice && !SpeechRecognizer.isRecognitionAvailable(appContext)) {
-            state = CompanionDictationState(notice = "当前系统未安装可用的语音识别服务，请使用键盘输入。", isError = true)
+            state = CompanionDictationState(notice = "No speech recognition service is available on this device. Please use the keyboard.", isError = true)
             return
         }
         if (!audio.acquire()) {
-            state = CompanionDictationState(notice = "当前音频被其他应用占用，暂时无法录音。", isError = true)
+            state = CompanionDictationState(notice = "Microphone is in use by another app.", isError = true)
             return
         }
         val request = ++generation
@@ -99,7 +99,7 @@ internal class AndroidClientDictation(
         latestPartial = ""
         state = CompanionDictationState(
             phase = CompanionDictationPhase.LOADING,
-            notice = "正在准备语音识别…",
+            notice = "Preparing speech recognition…",
             isError = false,
         )
         recognizer.setRecognitionListener(object : RecognitionListener {
@@ -107,7 +107,7 @@ internal class AndroidClientDictation(
                 if (request != generation) return
                 state = state.copy(
                     phase = CompanionDictationPhase.LISTENING,
-                    notice = "麦克风已开启，请说话（最长 30 秒）。",
+                    notice = "Listening… Speak now (up to 30 seconds).",
                     isError = false,
                 )
                 main.postDelayed(inputLimit, 30_000)
@@ -119,7 +119,7 @@ internal class AndroidClientDictation(
             override fun onEndOfSpeech() {
                 if (request != generation) return
                 if (state.phase == CompanionDictationPhase.LISTENING) {
-                    state = state.copy(phase = CompanionDictationPhase.FINISHING, notice = "正在整理语音识别结果…")
+                    state = state.copy(phase = CompanionDictationPhase.FINISHING, notice = "Finalizing transcription…")
                 }
             }
 
@@ -129,14 +129,14 @@ internal class AndroidClientDictation(
                 cleanupRecognizer()
                 if (fallback.isNotEmpty() && error == SpeechRecognizer.ERROR_NO_MATCH) {
                     onTranscript(fallback)
-                    state = CompanionDictationState(notice = "语音已填入输入框，可修改后发送。", isError = false)
+                    state = CompanionDictationState(notice = "Transcription inserted into the input box. Review before sending.", isError = false)
                 } else {
                     val msg = when (error) {
                         SpeechRecognizer.ERROR_NO_MATCH,
-                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "未识别到语音，请重新说话。"
-                        SpeechRecognizer.ERROR_AUDIO -> "麦克风采集失败，请检查权限或占用后再试。"
-                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "未授予麦克风权限，无法进行语音输入。"
-                        else -> "语音识别暂时不可用，请改用键盘输入。"
+                        SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> "No speech detected. Please try again."
+                        SpeechRecognizer.ERROR_AUDIO -> "Microphone capture failed. Check permissions or active audio apps."
+                        SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS -> "Microphone permission denied. Cannot use voice input."
+                        else -> "Speech recognition is temporarily unavailable. Please use the keyboard."
                     }
                     val isErr = error != SpeechRecognizer.ERROR_NO_MATCH && error != SpeechRecognizer.ERROR_SPEECH_TIMEOUT
                     state = CompanionDictationState(notice = msg, isError = isErr)
@@ -153,10 +153,10 @@ internal class AndroidClientDictation(
                     .ifEmpty { latestPartial.trim() }
                 cleanupRecognizer()
                 if (recognized.isEmpty()) {
-                    state = CompanionDictationState(notice = "未识别到语音，请重新说话。", isError = false)
+                    state = CompanionDictationState(notice = "No speech detected. Please try again.", isError = false)
                 } else {
                     onTranscript(recognized)
-                    state = CompanionDictationState(notice = "语音已填入输入框，可修改后发送。", isError = false)
+                    state = CompanionDictationState(notice = "Transcription inserted into the input box. Review before sending.", isError = false)
                 }
             }
 
@@ -184,7 +184,7 @@ internal class AndroidClientDictation(
         runCatching { recognizer.startListening(intent) }.onFailure {
             if (request == generation) {
                 cleanupRecognizer()
-                state = CompanionDictationState(notice = "无法启动语音识别，请改用键盘输入。", isError = true)
+                state = CompanionDictationState(notice = "Could not start speech recognition. Please use the keyboard.", isError = true)
             }
         }
     }

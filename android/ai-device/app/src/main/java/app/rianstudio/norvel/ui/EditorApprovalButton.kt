@@ -26,5 +26,5 @@ internal fun EditorApprovalButton(
     }
     Button(enabled = enabled, onClick = {
         if (expired || previewAt.remaining() == null) reselect() else approve()
-    }) { Text(if (expired) "预览已过期，重新核对" else label) }
+    }) { Text(if (expired) "Preview expired; check again" else label) }
 }

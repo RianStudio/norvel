@@ -51,7 +51,7 @@ gradle.beforeProject { project ->
             def android = 'http://schemas.android.com/apk/res/android'
             if (personalTrial) {
                 application.setAttributeNS(android, 'android:label',
-                        project.path == ':app' ? 'Norvel · 生活试用宿主' : 'Norvel · 生活试用客户端')
+                        project.path == ':app' ? 'Norvel · Trial Host' : 'Norvel · Trial Client')
                 application.setAttributeNS('http://schemas.android.com/tools', 'tools:replace', 'android:label')
             }
             if (!application || application.hasAttributeNS(android, 'networkSecurityConfig')) {

@@ -68,7 +68,7 @@ class HostStandbyStateTest {
         HostStandbyRuntime.updatePushWakeReady(true)
         assertTrue(HostStandbyRuntime.state.value.pushWakeReady)
 
-        HostStandbyRuntime.stop(context = null, closeTransport = false, expiredMessage = "登录已过期")
+        HostStandbyRuntime.stop(context = null, closeTransport = false, expiredMessage = "Session expired")
         assertTrue(stopped)
         assertFalse(HostStandbyRuntime.isActive())
         assertFalse(HostStandbyRuntime.state.value.active)
@@ -77,7 +77,7 @@ class HostStandbyStateTest {
         assertFalse(HostStandbyRuntime.state.value.wakeLockHeld)
         assertFalse(HostStandbyRuntime.state.value.pushWakeReady)
         assertFalse(dbSession.isActive())
-        assertEquals("登录已过期", HostStandbyRuntime.state.value.sessionExpiredMessage)
+        assertEquals("Session expired", HostStandbyRuntime.state.value.sessionExpiredMessage)
         assertNull(HostStandbyRuntime.attachedSession())
 
         HostStandbyRuntime.clearNotice()

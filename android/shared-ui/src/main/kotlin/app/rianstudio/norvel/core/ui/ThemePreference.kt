@@ -11,9 +11,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 
 internal enum class ThemeMode(val storageValue: String, val label: String) {
-    SYSTEM("system", "跟随系统"),
-    LIGHT("light", "浅色模式"),
-    DARK("dark", "深色模式");
+    SYSTEM("system", "Follow System"),
+    LIGHT("light", "Light"),
+    DARK("dark", "Dark");
 
     fun isDark(systemDark: Boolean): Boolean = when (this) {
         SYSTEM -> systemDark

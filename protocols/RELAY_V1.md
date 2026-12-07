@@ -1,32 +1,32 @@
-# 中央中继接入 v1
+# Central Relay Access v1
 
-每个角色向配置的中继发起 TLS 1.2 或以上连接，核对证书和主机名，使用 HTTP/1.1。设备对每个待接入通道发出 `GET /v1/device`，客户端使用 `GET /v1/connect`。两种请求都没有请求体，携带以下头字段。中继根据凭据选择预配置的逻辑设备，端点不能指定任意转发地址。
+Each role initiates a TLS 1.2+ connection to the configured relay, verifies the certificate and hostname, and speaks HTTP/1.1. The device opens `GET /v1/device` for each standby channel, while the client opens `GET /v1/connect`. Neither request carries a body, and both send the headers below. The relay selects the preconfigured logical device from the credential; endpoints cannot specify arbitrary forwarding targets.
 
 ```http
-Authorization: Bearer <本角色的中继接入凭据>
+Authorization: Bearer <relay access credential for this role>
 Connection: Upgrade
 Upgrade: norvel-relay-v1
 ```
 
-1. 设备等待最长 30 秒。没有请求时返回 204，设备可续接。每条路由同时接受一个等待连接。重复占用返回 409。
-2. 已授权客户端请求连接时，中继匹配同一路由，向设备返回 101 和上述升级协议。设备准备好内层 TLS 接入后，通过外层 TLS 写入一个字节 `0x01`。客户端只在设备确认后收到 101。一条新出站连接可继续等待下一个请求。
-3. 客户端在该流上发起面向原设备的 TLS 握手，验证其公开叶证书、指纹和证书地址。内层请求的 Host 和 Origin 仍指向设备。白名单、配对确认、作用域与记忆回执由设备处理。一次通道承载一条设备 HTTP 请求。
-4. 角色不符或凭据未知返回 403。无等待设备或在 3 秒内未获设备确认返回 503。设备在确认前断开或发送错误的就绪字节时，中继发现失败即返回 503。连接交接允许 500 毫秒的短暂空隙。已匹配的通道最长 15 秒，任何一端断开后关闭两侧。中继不重放请求。回执不明时，客户端依照记忆协议核对原请求。
+1. The device waits up to 30 seconds. If no client requests arrive, the relay returns 204 and the device may reconnect. Each route allows one waiting device connection at a time; duplicate occupancy returns 409.
+2. When an authorized client requests connection, the relay matches the route and returns 101 with the upgrade protocol above to the device. Once the device is ready to accept the inner TLS connection, it writes a single byte `0x01` over the outer TLS stream. The client receives 101 only after the device confirms readiness. A new outbound connection can immediately wait for the next request.
+3. The client performs an inner TLS handshake toward the original device over that stream, verifying its public leaf certificate, fingerprint, and certificate SAN/IP. Inner `Host` and `Origin` still target the device. Allowlisting, pairing confirmation, scopes, and memory receipts remain handled by the device. One tunnel carries one device HTTP request.
+4. Mismatched role or unknown credential returns 403. No waiting device or missing device confirmation within 3 seconds returns 503. If the device disconnects before confirming or sends an invalid readiness byte, the relay immediately returns 503. Connection handoff allows a 500 ms grace gap. Matched tunnels live at most 15 seconds, and disconnecting either end closes both sides. The relay never replays requests; when a receipt is ambiguous, the client verifies the original request per the Memory Protocol.
 
-中继可见连接时间、路由和流量大小。中继接入凭据与设备配对码、应用会话令牌分别生成。外层 101 只代表通道已建立，设备写入成功取决于内层 HTTPS 中的设备回执。 [配对协议](PAIRING_V1.md) · [记忆协议](MEMORY_V1.md)
+The relay observes connection timing, route, and traffic volume. Relay access credentials are generated independently from device pairing codes and app session tokens. Outer HTTP 101 indicates only that the tunnel is established; device write success depends on the device receipt inside the inner HTTPS stream. [Pairing Protocol](PAIRING_V1.md) · [Memory Protocol](MEMORY_V1.md)
 
-## Android 客户端配置
+## Android Client Configuration
 
-每个 JSON 文件指定一台设备和一枚客户端中继接入凭据。示例中的占位值需要替换为实际配置，证书字段是包含 PEM 换行的 JSON 字符串。
+Each JSON file specifies one device and one client relay access credential. Replace placeholder values with actual configuration; the certificate field is a JSON string containing PEM newlines.
 
 ```json
 {
-  "name": "家里的 Norvel",
+  "name": "Home Norvel",
   "device_origin": "https://192.168.1.8:18443",
-  "device_certificate": "<设备公开叶证书 PEM>",
+  "device_certificate": "<Device public leaf certificate PEM>",
   "relay_origin": "https://relay.example.org:8444",
-  "client_token": "<为此客户端生成的 32 字节随机值的无填充 Base64URL 编码>"
+  "client_token": "<Unpadded Base64URL encoding of 32 random bytes generated for this client>"
 }
 ```
 
-使用私有中继证书时可额外提供字符串字段 `relay_certificate`，值为中继的公开叶证书 PEM。省略时使用客户端系统信任链。两种方式均核对中继主机名。中继使用 IPv6 字面地址时，`relay_origin` 与 HTTP Host 保留方括号；TLS 用其表示的 IPv6 地址核对 IP SAN。设备的逻辑 HTTPS 源仍须符合配对协议，其私有 IPv4 应匹配设备证书的 IP SAN。客户端只需能够访问中继地址。配置上限为 48 KiB，重复或未知字段会导致导入失败。每次配对继续核对设备证书指纹与设备上的六位数字。
+When using a private relay certificate, optionally provide a string field `relay_certificate` containing the relay's public leaf certificate PEM; when omitted, the client's system trust store is used. Both modes verify the relay hostname. If the relay uses an IPv6 literal address, keep the square brackets in `relay_origin` and HTTP `Host`; TLS matches the decoded IPv6 address against the IP SAN. The device's logical HTTPS origin must still conform to the pairing protocol, with its private IPv4 matching the device certificate's IP SAN. Clients only need network reachability to the relay address. Config files are capped at 48 KiB, and duplicate or unknown fields fail import. Every pairing still verifies the device certificate fingerprint and the 6-digit code shown on the device.

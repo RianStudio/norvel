@@ -112,7 +112,7 @@ class HostDockModeTest {
         val offline = evaluateDockAlert(
             standbyActive = true,
             presenceIssue = false,
-            health = healthy.copy(networkLabel = "无网络"),
+            health = healthy.copy(networkLabel = "No network"),
         )
         assertTrue(offline?.isError == true)
 
@@ -142,7 +142,7 @@ class HostDockModeTest {
                 memoryUsedPercent = 58,
             ),
         )
-        assertEquals("32.1 °C · Wi-Fi 6 · 余 64.0 GB · 内存 58%", line)
+        assertEquals("32.1 °C · Wi-Fi 6 · 64.0 GB free · RAM 58%", line)
         assertEquals("", formatDockHealthLine(HostDockSummary()))
     }
 }

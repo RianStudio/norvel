@@ -36,7 +36,7 @@ class CompanionDialogueTest {
     @Test fun migrateVersionElevenKeepsIdentityAndNotes() = runBlocking {
         val old = store()
         old.initialize()
-        val snapshot = old.save("旧版试用笔记")
+        val snapshot = old.save("Legacy pilot note")
         val keys = DeviceKeys(dir.name)
         val key = old.journal.unwrap(checkNotNull(old.journal.read()), keys.wrappingKey(), keys.publicKeyId())
         try {
@@ -57,25 +57,25 @@ class CompanionDialogueTest {
         var rejectCompression = true
         val model = CompanionModel("fixture", TextModel { _, messages -> flow {
             calls++
-            if (messages.last().content == "更新这份共同经历。") {
-                assertTrue(messages.any { it.content == "周五回信" })
-                assertTrue(messages.any { it.content == "改到周一" })
+            if (messages.last().content == "Update this Shared Memory summary.") {
+                assertTrue(messages.any { it.content == "Reply on Friday" })
+                assertTrue(messages.any { it.content == "Move to Monday" })
                 if (rejectCompression) { emit(ModelEvent.Finish(limited = true)); return@flow }
-                emit(ModelEvent.Text("用户后来决定周一回信。"))
+                emit(ModelEvent.Text("User decided to reply on Monday."))
             } else {
-                if (messages.last().content == "什么时候回信") {
-                    assertTrue(messages.any { "后来决定周一" in it.content })
-                    assertFalse(messages.any { it.content == "周五回信" })
+                if (messages.last().content == "When should we reply?") {
+                    assertTrue(messages.any { "decided to reply on Monday" in it.content })
+                    assertFalse(messages.any { it.content == "Reply on Friday" })
                 }
-                emit(ModelEvent.Text("收到。"))
+                emit(ModelEvent.Text("Got it."))
             }
             emit(ModelEvent.Finish())
         } }) {}
         store().initialize()
-        val legacy = store().save("仅供旧任务使用")
+        val legacy = store().save("Legacy task only")
         fun open() = CompanionDialogue(store(), owner, model) {}
         var state = open().read()
-        for (question in listOf("周五回信","改到周一","晚饭后散步","今天有点累","带水","走十分钟")) {
+        for (question in listOf("Reply on Friday", "Move to Monday", "Walk after dinner", "Feeling tired today", "Bring water", "Walk ten minutes")) {
             val id = UUID.randomUUID()
             val previous = state.revision
             state = open().send(id, previous, question, null)
@@ -83,17 +83,17 @@ class CompanionDialogueTest {
         }
         assertEquals(6, calls)
         val rev = state.revision
-        val error = runCatching { open().send(UUID.randomUUID(), rev, "什么时候回信", null) }.exceptionOrNull()
+        val error = runCatching { open().send(UUID.randomUUID(), rev, "When should we reply?", null) }.exceptionOrNull()
         assertTrue(error is FollowUpFailure)
         assertEquals(state.recent, open().read().recent)
-        assertTrue(runCatching { open().send(UUID.randomUUID(), rev, "旧客户端", null) }.isFailure)
+        assertTrue(runCatching { open().send(UUID.randomUUID(), rev, "Legacy client", null) }.isFailure)
         rejectCompression = false
-        state = open().send(UUID.randomUUID(), open().read().revision, "什么时候回信", null)
+        state = open().send(UUID.randomUUID(), open().read().revision, "When should we reply?", null)
         assertEquals(2, state.recent.size)
-        assertEquals("用户后来决定周一回信。", state.summary)
+        assertEquals("User decided to reply on Monday.", state.summary)
         assertEquals(state, open().read())
-        assertEquals("用户后来决定周一回信。", open().read().summary)
-        assertEquals("用户后来决定周一回信。", store().readCompanion(owner) {}.summary)
+        assertEquals("User decided to reply on Monday.", open().read().summary)
+        assertEquals("User decided to reply on Monday.", store().readCompanion(owner) {}.summary)
         assertEquals(legacy.latest, store().initialize().latest)
         assertTrue(runCatching { CompanionDialogue(store(), owner.copy(registration = UUID.randomUUID().toString()), model) {}.read() }.isFailure)
     }
@@ -102,38 +102,38 @@ class CompanionDialogueTest {
         store().initialize()
         fun open(engine: CompanionModel?) = CompanionDialogue(store(), owner, engine) {}
 
-        val saved = open(null).updateSummary(0L, "  原定周五，改为下周一回复。  ")
+        val saved = open(null).updateSummary(0L, "  Originally Friday, changed to next Monday.  ")
         assertEquals(1L, saved.revision)
         assertFalse(saved.enabled)
-        assertEquals("原定周五，改为下周一回复。", saved.summary)
-        assertEquals("原定周五，改为下周一回复。", open(null).read().summary)
+        assertEquals("Originally Friday, changed to next Monday.", saved.summary)
+        assertEquals("Originally Friday, changed to next Monday.", open(null).read().summary)
 
-        assertEquals(saved, open(null).updateSummary(0L, "原定周五，改为下周一回复。"))
-        assertEquals(saved, open(null).updateSummary(1L, "原定周五，改为下周一回复。"))
+        assertEquals(saved, open(null).updateSummary(0L, "Originally Friday, changed to next Monday."))
+        assertEquals(saved, open(null).updateSummary(1L, "Originally Friday, changed to next Monday."))
 
-        val stale = runCatching { open(null).updateSummary(0L, "旧版本内容") }.exceptionOrNull()
+        val stale = runCatching { open(null).updateSummary(0L, "Stale version text") }.exceptionOrNull()
         assertTrue(stale is FollowUpFailure && stale.code == "CONFLICT")
-        assertEquals("原定周五，改为下周一回复。", open(null).read().summary)
+        assertEquals("Originally Friday, changed to next Monday.", open(null).read().summary)
 
-        val oversized = runCatching { open(null).updateSummary(1L, "测".repeat(1366)) }.exceptionOrNull()
+        val oversized = runCatching { open(null).updateSummary(1L, "\u6d4b".repeat(1366)) }.exceptionOrNull()
         assertTrue(oversized is FollowUpFailure && oversized.code == "INVALID_REQUEST")
-        assertEquals("原定周五，改为下周一回复。", open(null).read().summary)
+        assertEquals("Originally Friday, changed to next Monday.", open(null).read().summary)
 
         assertTrue(runCatching {
             CompanionDialogue(store(), owner.copy(registration = UUID.randomUUID().toString()), null) {}
-                .updateSummary(1L, "越权")
+                .updateSummary(1L, "Unauthorized")
         }.isFailure)
 
         val model = CompanionModel("fixture", TextModel { _, messages ->
             flow {
-                assertTrue(messages.any { "原定周五，改为下周一回复。" in it.content })
-                emit(ModelEvent.Text("已按更正后的下周一记着。"))
+                assertTrue(messages.any { "Originally Friday, changed to next Monday." in it.content })
+                emit(ModelEvent.Text("Noted, keeping next Monday."))
                 emit(ModelEvent.Finish())
             }
         }) {}
-        val next = open(model).send(UUID.randomUUID(), saved.revision, "最终什么时候回信？", null)
-        assertEquals("已按更正后的下周一记着。", next.recent.last().answer)
-        assertEquals("原定周五，改为下周一回复。", next.summary)
+        val next = open(model).send(UUID.randomUUID(), saved.revision, "When should I reply in the end?", null)
+        assertEquals("Noted, keeping next Monday.", next.recent.last().answer)
+        assertEquals("Originally Friday, changed to next Monday.", next.summary)
 
         val cleared = open(null).updateSummary(next.revision, "   ")
         assertEquals(next.revision + 1, cleared.revision)
@@ -152,25 +152,25 @@ class CompanionDialogueTest {
                 modelCalls++
                 when (mode) {
                     "oversized" -> {
-                        emit(ModelEvent.Text("测".repeat(1366)))
+                        emit(ModelEvent.Text("\u6d4b".repeat(1366)))
                         emit(ModelEvent.Finish())
                     }
                     "incomplete" -> {
-                        emit(ModelEvent.Text("未完成"))
+                        emit(ModelEvent.Text("Incomplete"))
                         emit(ModelEvent.Finish(limited = true))
                     }
                     else -> {
-                        if (messages.last().content == "更新这份共同经历。") {
-                            assertTrue(messages.any { "已有早间安排。" in it.content })
-                            assertTrue(messages.any { it.content == "周五回信给青梧客户" })
-                            assertTrue(messages.any { it.content == "改到下周一再回" })
-                            emit(ModelEvent.Text("  早间安排已更新：改到下周一回复青梧客户。  "))
+                        if (messages.last().content == "Update this Shared Memory summary.") {
+                            assertTrue(messages.any { "Existing morning plans." in it.content })
+                            assertTrue(messages.any { it.content == "Reply to Acme client on Friday" })
+                            assertTrue(messages.any { it.content == "Move reply to next Monday" })
+                            emit(ModelEvent.Text("  Morning plans updated: reply to Acme client next Monday.  "))
                         } else {
-                            if (messages.last().content == "最后定哪天？") {
-                                assertTrue(messages.any { "早间安排已更新：改到下周一回复青梧客户。" in it.content })
-                                assertFalse(messages.any { it.content == "周五回信给青梧客户" })
+                            if (messages.last().content == "Which day in the end?") {
+                                assertTrue(messages.any { "Morning plans updated: reply to Acme client next Monday." in it.content })
+                                assertFalse(messages.any { it.content == "Reply to Acme client on Friday" })
                             }
-                            emit(ModelEvent.Text("记得，已经改到下周一。"))
+                            emit(ModelEvent.Text("Got it, changed to next Monday."))
                         }
                         emit(ModelEvent.Finish())
                     }
@@ -186,9 +186,9 @@ class CompanionDialogueTest {
         assertTrue(emptyErr is FollowUpFailure && emptyErr.code == "NOTHING_TO_COMPRESS")
         assertEquals(0, modelCalls)
 
-        var state = open(null).updateSummary(0L, "已有早间安排。")
-        state = open(model).send(UUID.randomUUID(), state.revision, "周五回信给青梧客户", null)
-        state = open(model).send(UUID.randomUUID(), state.revision, "改到下周一再回", null)
+        var state = open(null).updateSummary(0L, "Existing morning plans.")
+        state = open(model).send(UUID.randomUUID(), state.revision, "Reply to Acme client on Friday", null)
+        state = open(model).send(UUID.randomUUID(), state.revision, "Move reply to next Monday", null)
         val callsBeforeCompress = modelCalls
 
         val staleErr = runCatching { open(model).compress(state.revision - 1) }.exceptionOrNull()
@@ -198,16 +198,16 @@ class CompanionDialogueTest {
         val merged = open(model).compress(state.revision)
         assertEquals(state.revision + 2, merged.revision)
         assertTrue(merged.recent.isEmpty())
-        assertEquals("早间安排已更新：改到下周一回复青梧客户。", merged.summary)
+        assertEquals("Morning plans updated: reply to Acme client next Monday.", merged.summary)
         assertEquals(merged, open(model).read())
 
         mode = "oversized"
-        val sendBeforeOversized = open(model).send(UUID.randomUUID(), merged.revision, "晚上散步", null)
+        val sendBeforeOversized = open(model).send(UUID.randomUUID(), merged.revision, "Evening walk", null)
         val oversizedErr = runCatching { open(model).compress(sendBeforeOversized.revision) }.exceptionOrNull()
         assertTrue(oversizedErr is FollowUpFailure && oversizedErr.code == "SUMMARY_TOO_LONG")
         val afterOversized = open(model).read()
         assertEquals(sendBeforeOversized.revision + 1, afterOversized.revision)
-        assertEquals("早间安排已更新：改到下周一回复青梧客户。", afterOversized.summary)
+        assertEquals("Morning plans updated: reply to Acme client next Monday.", afterOversized.summary)
         assertEquals(1, afterOversized.recent.size)
 
         mode = "incomplete"
@@ -215,12 +215,12 @@ class CompanionDialogueTest {
         assertTrue(incompleteErr is FollowUpFailure && incompleteErr.code == "MODEL_INCOMPLETE")
         val afterIncomplete = open(model).read()
         assertEquals(afterOversized.revision + 1, afterIncomplete.revision)
-        assertEquals("早间安排已更新：改到下周一回复青梧客户。", afterIncomplete.summary)
+        assertEquals("Morning plans updated: reply to Acme client next Monday.", afterIncomplete.summary)
         assertEquals(1, afterIncomplete.recent.size)
 
         mode = "normal"
-        val next = open(model).send(UUID.randomUUID(), afterIncomplete.revision, "最后定哪天？", null)
-        assertEquals("记得，已经改到下周一。", next.recent.last().answer)
+        val next = open(model).send(UUID.randomUUID(), afterIncomplete.revision, "Which day in the end?", null)
+        assertEquals("Got it, changed to next Monday.", next.recent.last().answer)
 
         val wrongOwner = runCatching {
             CompanionDialogue(store(), owner.copy(registration = UUID.randomUUID().toString()), model) {}
@@ -246,12 +246,12 @@ class CompanionDialogueTest {
         store().initialize()
         val model = CompanionModel("fixture", TextModel { _, _ ->
             flow {
-                emit(ModelEvent.Text("API 压缩后的概述。"))
+                emit(ModelEvent.Text("API-compressed summary."))
                 emit(ModelEvent.Finish())
             }
         }) {}
         var state = CompanionDialogue(store(), owner, model) {}
-            .send(UUID.randomUUID(), 0L, "需要压缩的一句话", null)
+            .send(UUID.randomUUID(), 0L, "A line to compress", null)
         val clientId = UUID.randomUUID()
 
         fun envelope(operation: String, payload: JsonObject): ByteArray = JsonObject().apply {
@@ -296,7 +296,7 @@ class CompanionDialogueTest {
         val dialogue = okJson.getAsJsonObject("result").dialogue()
         assertEquals(state.revision + 2, dialogue.revision)
         assertTrue(dialogue.recent.isEmpty())
-        assertEquals("API 压缩后的概述。", dialogue.summary)
+        assertEquals("API-compressed summary.", dialogue.summary)
 
         val conflictReply = MemoryApi(store(), owner, model).handle(
             envelope("conversation.compress", JsonObject().apply { addProperty("revision", state.revision) }),
@@ -313,16 +313,16 @@ class CompanionDialogueTest {
             "fixture",
             TextModel { _, messages ->
                 flow {
-                    if (messages.last().content == "更新这份共同经历。") {
-                        emit(ModelEvent.Text("合并后的共同经历。"))
+                    if (messages.last().content == "Update this Shared Memory summary.") {
+                        emit(ModelEvent.Text("Merged Shared Memory."))
                         emit(ModelEvent.Finish(usage = if (includeUsage) ModelUsage(200, 40, 20) else null))
                     } else {
-                        emit(ModelEvent.Text("好的，先记着。"))
+                        emit(ModelEvent.Text("Got it, noted for now."))
                         emit(ModelEvent.Finish(usage = ModelUsage(50, 10, 5)))
                     }
                 }
             },
-            providerLabel = "Google AI Studio（gemini-3.8-flash）",
+            providerLabel = "Google AI Studio (gemini-3.8-flash)",
         ) {}
 
         val api = MemoryApi(store(), owner, model)
@@ -340,7 +340,7 @@ class CompanionDialogueTest {
 
         val initial = JsonParser.parseString(api.handle(envelope("conversation.get", JsonObject()), session).body.decodeToString())
             .asJsonObject.getAsJsonObject("result").dialogue()
-        assertEquals("Google AI Studio（gemini-3.8-flash）", initial.providerLabel)
+        assertEquals("Google AI Studio (gemini-3.8-flash)", initial.providerLabel)
         assertNull(initial.lastUsage)
 
         val turnId = UUID.randomUUID()
@@ -348,32 +348,32 @@ class CompanionDialogueTest {
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", initial.revision)
-                addProperty("question", "今天怎么样？")
+                addProperty("question", "How is today?")
             },
             id = turnId,
         )
         val sent = JsonParser.parseString(api.handle(sendReq, session).body.decodeToString())
             .asJsonObject.getAsJsonObject("result").dialogue()
-        assertEquals("Google AI Studio（gemini-3.8-flash）", sent.providerLabel)
+        assertEquals("Google AI Studio (gemini-3.8-flash)", sent.providerLabel)
         assertEquals(DialogueUsage(50, 10, 5), sent.lastUsage)
 
-        val replayed = CompanionDialogue(store(), owner, model) {}.send(turnId, initial.revision, "今天怎么样？", null)
-        assertEquals("Google AI Studio（gemini-3.8-flash）", replayed.providerLabel)
+        val replayed = CompanionDialogue(store(), owner, model) {}.send(turnId, initial.revision, "How is today?", null)
+        assertEquals("Google AI Studio (gemini-3.8-flash)", replayed.providerLabel)
         assertNull(replayed.lastUsage)
 
         val compressed = JsonParser.parseString(
             api.handle(envelope("conversation.compress", JsonObject().apply { addProperty("revision", sent.revision) }), session)
                 .body.decodeToString(),
         ).asJsonObject.getAsJsonObject("result").dialogue()
-        assertEquals("Google AI Studio（gemini-3.8-flash）", compressed.providerLabel)
+        assertEquals("Google AI Studio (gemini-3.8-flash)", compressed.providerLabel)
         assertEquals(DialogueUsage(200, 40, 20), compressed.lastUsage)
 
         // Trigger automatic history compression (>= 6 turns): combines compress + reply usage when both present.
         var cur = compressed
         repeat(6) { idx ->
-            cur = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "第 $idx 轮", null)
+            cur = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "Turn $idx", null)
         }
-        val autoCombined = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "触发合并", null)
+        val autoCombined = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "Trigger merge", null)
         assertEquals(2, autoCombined.recent.size)
         assertEquals(DialogueUsage(250, 50, 25), autoCombined.lastUsage)
 
@@ -381,41 +381,41 @@ class CompanionDialogueTest {
         includeUsage = false
         cur = autoCombined
         repeat(4) { idx ->
-            cur = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "再来 $idx", null)
+            cur = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "Again $idx", null)
         }
         assertEquals(6, cur.recent.size)
-        val autoPartial = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "触发缺失统计", null)
+        val autoPartial = CompanionDialogue(store(), owner, model) {}.send(UUID.randomUUID(), cur.revision, "Trigger missing usage", null)
         assertEquals(2, autoPartial.recent.size)
         assertNull(autoPartial.lastUsage)
     }
 
     @Test fun switchingCloudModelsPreservesSingleConversationAndInheritsFullMemory() = runBlocking {
         store().initialize()
-        val archiveText = "## 关于你\n用户叫小宇。\n\n## 相处默契\n自然陪伴。\n\n## 重要经历与情绪\n装修忙碌后散步。\n\n## 当前约定与未决事项\n下周一上午回信。"
+        val archiveText = "## About You\nThe user's name is Alex.\n\n## Rapport\nNatural companionship.\n\n## Shared Episodes & Emotions\nWalk after busy renovation.\n\n## Current Commitments\nReply Monday morning."
         val deepSeekModel = CompanionModel(
             "sk-deepseek",
             TextModel { _, messages ->
                 flow {
-                    if (messages.last().content == "更新这份共同经历。") {
+                    if (messages.last().content == "Update this Shared Memory summary.") {
                         val sys = messages.first { it.role == "system" }.content
-                        assertTrue(sys.contains("## 关于你"))
-                        assertTrue(sys.contains("## 相处默契"))
-                        assertTrue(sys.contains("## 重要经历与情绪"))
-                        assertTrue(sys.contains("## 当前约定与未决事项"))
+                        assertTrue(sys.contains("## About You"))
+                        assertTrue(sys.contains("## Rapport"))
+                        assertTrue(sys.contains("## Shared Episodes & Emotions"))
+                        assertTrue(sys.contains("## Current Commitments"))
                         emit(ModelEvent.Text(archiveText))
                     } else {
-                        emit(ModelEvent.Text("好，周五改到下周一再回信。"))
+                        emit(ModelEvent.Text("Okay, moving Friday's reply to next Monday."))
                     }
                     emit(ModelEvent.Finish())
                 }
             },
-            providerLabel = "DeepSeek（deepseek-flash）",
+            providerLabel = "DeepSeek (deepseek-flash)",
         ) {}
 
         var step = CompanionDialogue(store(), owner, deepSeekModel) {}.send(
             UUID.randomUUID(),
             0L,
-            "我是小宇，回信改到下周一上午。",
+            "I'm Alex, moving the reply to Monday morning.",
             null,
         )
         step = CompanionDialogue(store(), owner, deepSeekModel) {}.compress(step.revision)
@@ -423,10 +423,10 @@ class CompanionDialogueTest {
         step = CompanionDialogue(store(), owner, deepSeekModel) {}.send(
             UUID.randomUUID(),
             step.revision,
-            "晚饭后一起走十分钟。",
+            "Let's walk for ten minutes after dinner.",
             null,
         )
-        assertEquals("DeepSeek（deepseek-flash）", step.providerLabel)
+        assertEquals("DeepSeek (deepseek-flash)", step.providerLabel)
 
         val capturedGeminiMessages = mutableListOf<ModelMessage>()
         val geminiModel = CompanionModel(
@@ -434,16 +434,16 @@ class CompanionDialogueTest {
             TextModel { _, messages ->
                 capturedGeminiMessages += messages
                 flow {
-                    emit(ModelEvent.Text("记得你改到了下周一上午，刚才还说晚饭后散步。"))
+                    emit(ModelEvent.Text("Remembering you moved it to Monday morning, and you just mentioned a walk after dinner."))
                     emit(ModelEvent.Finish())
                 }
             },
-            providerLabel = "Google AI Studio（gemini-3.8-flash）",
+            providerLabel = "Google AI Studio (gemini-3.8-flash)",
         ) {}
         deepSeekModel.close()
 
         val closedError = runCatching {
-            CompanionDialogue(store(), owner, deepSeekModel) {}.send(UUID.randomUUID(), step.revision, "旧模型", null)
+            CompanionDialogue(store(), owner, deepSeekModel) {}.send(UUID.randomUUID(), step.revision, "Legacy model", null)
         }.exceptionOrNull()
         assertTrue(closedError is FollowUpFailure && closedError.code == "FOLLOWUP_DISABLED")
 
@@ -455,34 +455,34 @@ class CompanionDialogueTest {
         val switched = CompanionDialogue(store(), owner, geminiModel) {}.send(
             UUID.randomUUID(),
             reconciled.revision,
-            "我刚才说过晚上干嘛来着？",
+            "What did I just say we're doing tonight?",
             null,
         )
         assertEquals(reconciled.revision + 2L, switched.revision)
-        assertEquals("Google AI Studio（gemini-3.8-flash）", switched.providerLabel)
+        assertEquals("Google AI Studio (gemini-3.8-flash)", switched.providerLabel)
         assertEquals(2, switched.recent.size)
         assertEquals(archiveText, switched.summary)
-        assertTrue(capturedGeminiMessages.first { it.role == "system" }.content.contains("不要因切换模型而重新自我介绍"))
+        assertTrue(capturedGeminiMessages.first { it.role == "system" }.content.contains("Never re-introduce yourself"))
         assertTrue(capturedGeminiMessages.any { archiveText in it.content })
-        assertTrue(capturedGeminiMessages.any { it.content == "晚饭后一起走十分钟。" })
+        assertTrue(capturedGeminiMessages.any { it.content == "Let's walk for ten minutes after dinner." })
 
         val deepSeekAgain = CompanionModel(
             "sk-deepseek-new",
             TextModel { _, messages ->
                 flow {
                     assertTrue(messages.any { archiveText in it.content })
-                    assertTrue(messages.any { it.content == "晚饭后一起走十分钟。" })
-                    assertTrue(messages.any { it.content == "我刚才说过晚上干嘛来着？" })
-                    emit(ModelEvent.Text(archiveText + "\n今晚已陪散步。"))
+                    assertTrue(messages.any { it.content == "Let's walk for ten minutes after dinner." })
+                    assertTrue(messages.any { it.content == "What did I just say we're doing tonight?" })
+                    emit(ModelEvent.Text(archiveText + "\nWalked together tonight."))
                     emit(ModelEvent.Finish())
                 }
             },
-            providerLabel = "DeepSeek（deepseek-flash）",
+            providerLabel = "DeepSeek (deepseek-flash)",
         ) {}
         val compressedBack = CompanionDialogue(store(), owner, deepSeekAgain) {}.compress(switched.revision)
         assertEquals(switched.revision + 2L, compressedBack.revision)
         assertTrue(compressedBack.recent.isEmpty())
-        assertTrue(compressedBack.summary.contains("今晚已陪散步。"))
+        assertTrue(compressedBack.summary.contains("Walked together tonight."))
         assertEquals(compressedBack.summary, store().readCompanion(owner) {}.summary)
     }
 
@@ -498,17 +498,17 @@ class CompanionDialogueTest {
             TextModel { _, messages ->
                 turn1Messages += messages
                 flow {
-                    emit(ModelEvent.Text("早安，先记下明早要拿快递。"))
+                    emit(ModelEvent.Text("Good morning, noted to pick up the parcel tomorrow morning."))
                     emit(ModelEvent.Finish())
                 }
             },
-            providerLabel = "DeepSeek（deepseek-flash）",
+            providerLabel = "DeepSeek (deepseek-flash)",
         ) {}
         val afterTurn1 = CompanionDialogue(store(), owner, modelA, verify = {}, clock = { fakeNow }, zone = { zone })
-            .send(UUID.randomUUID(), 0L, "明早顺便去取快递。", null)
+            .send(UUID.randomUUID(), 0L, "Pick up the parcel tomorrow morning.", null)
         assertEquals(fakeNow, afterTurn1.recent.single().at)
         assertTrue(afterTurn1.supportsTimeZone)
-        assertTrue(turn1Messages.first { it.role == "system" }.content.contains("2026-11-25（周三）早上 08:30（时区 Asia/Shanghai，UTC+08:00）"))
+        assertTrue(turn1Messages.first { it.role == "system" }.content.contains("2026-11-25 (Wed) early morning 08:30 (zone Asia/Shanghai, UTC+08:00)"))
 
         fakeNow = eveningNow
         val turn2Messages = mutableListOf<ModelMessage>()
@@ -516,7 +516,7 @@ class CompanionDialogueTest {
         val modelB = CompanionModel(
             "gemini-key-time",
             TextModel { _, messages ->
-                if (messages.last().content == "更新这份共同经历。") {
+                if (messages.last().content == "Update this Shared Memory summary.") {
                     compressMessages += messages
                 } else {
                     turn2Messages += messages
@@ -524,17 +524,17 @@ class CompanionDialogueTest {
                 flow {
                     emit(
                         ModelEvent.Text(
-                            if (messages.last().content == "更新这份共同经历。") {
-                                "## 当前约定与未决事项\n2026-11-26（周四）取快递，今早改到了 2026-11-27。"
+                            if (messages.last().content == "Update this Shared Memory summary.") {
+                                "## Current Commitments\n2026-11-26 (Thu) parcel pickup moved to 2026-11-27."
                             } else {
-                                "记住是今天早上 08:30 说起这件事的。"
+                                "Remember we talked about this at 08:30 this morning."
                             },
                         ),
                     )
                     emit(ModelEvent.Finish())
                 }
             },
-            providerLabel = "Google AI Studio（gemini-3.8-flash）",
+            providerLabel = "Google AI Studio (gemini-3.8-flash)",
         ) {}
         modelA.close()
 
@@ -559,14 +559,14 @@ class CompanionDialogueTest {
         assertEquals(afterTurn1.recent.single().at, readViaApi.recent.single().at)
 
         val afterTurn2 = CompanionDialogue(store(), owner, modelB, verify = {}, clock = { fakeNow }, zone = { zone })
-            .send(UUID.randomUUID(), afterTurn1.revision, "还是改到周五取吧", null)
+            .send(UUID.randomUUID(), afterTurn1.revision, "Let's move pickup to Friday instead", null)
         assertEquals(2, afterTurn2.recent.size)
         assertEquals(eveningNow, afterTurn2.recent[1].at)
-        assertTrue(turn2Messages.first { it.role == "system" }.content.contains("2026-11-25（周三）晚上 20:10（时区 Asia/Shanghai，UTC+08:00）"))
-        assertTrue(turn2Messages.any { "第 1 轮：2026-11-25（周三）早上 08:30" in it.content })
+        assertTrue(turn2Messages.first { it.role == "system" }.content.contains("2026-11-25 (Wed) evening 20:10 (zone Asia/Shanghai, UTC+08:00)"))
+        assertTrue(turn2Messages.any { "Turn 1: 2026-11-25 (Wed) early morning 08:30" in it.content })
         // Verbatim user/assistant turn texts remain untouched by timestamps.
-        assertTrue(turn2Messages.any { it.role == "user" && it.content == "明早顺便去取快递。" })
-        assertTrue(turn2Messages.any { it.role == "assistant" && it.content == "早安，先记下明早要拿快递。" })
+        assertTrue(turn2Messages.any { it.role == "user" && it.content == "Pick up the parcel tomorrow morning." })
+        assertTrue(turn2Messages.any { it.role == "assistant" && it.content == "Good morning, noted to pick up the parcel tomorrow morning." })
 
         val snapshot = store().snapshotForBackup()
         val encrypted = MemoryBackup.prepare(snapshot)
@@ -576,9 +576,9 @@ class CompanionDialogueTest {
 
         val compressed = CompanionDialogue(store(), owner, modelB, verify = {}, clock = { fakeNow }, zone = { zone })
             .compress(afterTurn2.revision)
-        assertTrue(compressMessages.any { "第 1 轮：2026-11-25（周三）早上 08:30" in it.content })
-        assertTrue(compressMessages.any { "第 2 轮：2026-11-25（周三）晚上 20:10" in it.content })
-        assertTrue(compressed.summary.contains("## 当前约定与未决事项"))
+        assertTrue(compressMessages.any { "Turn 1: 2026-11-25 (Wed) early morning 08:30" in it.content })
+        assertTrue(compressMessages.any { "Turn 2: 2026-11-25 (Wed) evening 20:10" in it.content })
+        assertTrue(compressed.summary.contains("## Current Commitments"))
 
         // MemoryApi accepts client's explicit time_zone override and rejects invalid zone names.
         val apiWithClock = MemoryApi(store(), owner, modelB, clock = { fakeNow })
@@ -590,7 +590,7 @@ class CompanionDialogueTest {
                 addProperty("operation", "conversation.send")
                 add("payload", JsonObject().apply {
                     addProperty("revision", compressed.revision)
-                    addProperty("question", "时区校验")
+                    addProperty("question", "Time zone check")
                     addProperty("time_zone", "Mars/Olympus")
                 })
             }.toString().encodeToByteArray(),
@@ -606,7 +606,7 @@ class CompanionDialogueTest {
                 addProperty("operation", "conversation.send")
                 add("payload", JsonObject().apply {
                     addProperty("revision", compressed.revision)
-                    addProperty("question", "我现在当地几点？")
+                    addProperty("question", "What time is it locally for me now?")
                     addProperty("time_zone", "America/Los_Angeles")
                 })
             }.toString().encodeToByteArray(),
@@ -614,14 +614,14 @@ class CompanionDialogueTest {
         )
         assertEquals(200, validLaZone.status)
         assertTrue(
-            turn2Messages.first { it.role == "system" }.content.contains("2026-11-25（周三）凌晨 04:10（时区 America/Los_Angeles，UTC-08:00）"),
+            turn2Messages.first { it.role == "system" }.content.contains("2026-11-25 (Wed) late night 04:10 (zone America/Los_Angeles, UTC-08:00)"),
         )
     }
 
     @Test fun explicitNoteReferencesVerifyVersionsIsolateSingleTurnAndRejectStaleOrOversized() = runBlocking {
         store().initialize()
-        var noteA = checkNotNull(store().save("note-a-selected：客厅筒灯预算 480 元").latest)
-        val noteB = checkNotNull(store().save("note-b-unselected：卫生间防水备忘").latest)
+        var noteA = checkNotNull(store().save("note-a-selected: living room downlight budget 480").latest)
+        val noteB = checkNotNull(store().save("note-b-unselected: bathroom waterproofing memo").latest)
         val largeC = checkNotNull(store().save("c".repeat(3_500)).latest)
         val largeD = checkNotNull(store().save("d".repeat(3_500)).latest)
 
@@ -631,10 +631,10 @@ class CompanionDialogueTest {
             flow {
                 emit(
                     ModelEvent.Text(
-                        if (messages.last().content == "更新这份共同经历。") {
-                            "## 当前约定与未决事项\n已完成对话归档。"
+                        if (messages.last().content == "Update this Shared Memory summary.") {
+                            "## Current Commitments\nConversation archived."
                         } else {
-                            "好的，已结合本轮参考笔记答复。"
+                            "Okay, replied using the attached reference notes."
                         },
                     ),
                 )
@@ -669,7 +669,7 @@ class CompanionDialogueTest {
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", initial.revision)
-                addProperty("question", "帮我看下客厅预算")
+                addProperty("question", "Check the living room budget")
                 add(
                     "sources",
                     com.google.gson.JsonArray().apply {
@@ -684,7 +684,7 @@ class CompanionDialogueTest {
         assertEquals(200, s1Status)
         val afterS1 = s1Body.getAsJsonObject("result").dialogue()
         assertEquals(1, calls.size)
-        assertTrue(calls[0].any { "note-a-selected：客厅筒灯预算 480 元" in it.content })
+        assertTrue(calls[0].any { "note-a-selected: living room downlight budget 480" in it.content })
         assertFalse(calls[0].any { noteB.content in it.content || noteA.memoryId in it.content || noteA.sourceId in it.content })
         assertFalse(store().readCompanion(owner) {}.recent.contains("note-a-selected"))
 
@@ -693,7 +693,7 @@ class CompanionDialogueTest {
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", afterS1.revision)
-                addProperty("question", "今晚早点休息")
+                addProperty("question", "Get some rest early tonight")
             },
         )
         assertEquals(200, s2Status)
@@ -702,13 +702,13 @@ class CompanionDialogueTest {
         assertFalse(calls[1].any { "note-a-selected" in it.content })
 
         // 3. Stale revision after note correction is rejected BEFORE reservation or model call.
-        val updatedNoteA = store().correctMemory(noteA.memoryId, noteA.revision, "note-a-corrected：客厅筒灯预算 620 元")
+        val updatedNoteA = store().correctMemory(noteA.memoryId, noteA.revision, "note-a-corrected: living room downlight budget 620")
         assertEquals(2, updatedNoteA.revision)
         val (staleStatus, staleBody) = apiRequest(
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", afterS2.revision)
-                addProperty("question", "再算一遍")
+                addProperty("question", "Recalculate")
                 add(
                     "sources",
                     com.google.gson.JsonArray().apply {
@@ -733,7 +733,7 @@ class CompanionDialogueTest {
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", afterS2.revision)
-                addProperty("question", "看卫生间备忘")
+                addProperty("question", "Read bathroom memo")
                 add(
                     "sources",
                     com.google.gson.JsonArray().apply {
@@ -754,7 +754,7 @@ class CompanionDialogueTest {
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", afterS2.revision)
-                addProperty("question", "带超长笔记")
+                addProperty("question", "Attach oversized note")
                 add(
                     "sources",
                     com.google.gson.JsonArray().apply {
@@ -777,7 +777,7 @@ class CompanionDialogueTest {
             "conversation.send",
             JsonObject().apply {
                 addProperty("revision", afterS2.revision)
-                addProperty("question", "重复笔记")
+                addProperty("question", "Duplicate note")
                 add(
                     "sources",
                     com.google.gson.JsonArray().apply {
@@ -811,13 +811,13 @@ class CompanionDialogueTest {
         var fakeNow = 1_000_000L
         val clockedStore = DeviceStore(context, dir, dir.name, clock = { fakeNow })
         clockedStore.initialize()
-        val note = checkNotNull(clockedStore.save("交期核对备忘").latest)
+        val note = checkNotNull(clockedStore.save("Delivery check memo").latest)
         val otherOwner = AccountTaskOwner("https://example.invalid/", UUID.randomUUID().toString())
 
         val dueTask = clockedStore.createAccountTask(
             owner,
             UUID.randomUUID(),
-            "提醒核对交期邮件",
+            "Remind to check delivery email",
             listOf(SelectedVersion(note.memoryId, note.revision)),
         ) {}
         val dueToken = UUID.randomUUID()
@@ -833,7 +833,7 @@ class CompanionDialogueTest {
         val futureTask = clockedStore.createAccountTask(
             owner,
             UUID.randomUUID(),
-            "下周计划",
+            "Next week plan",
             listOf(SelectedVersion(note.memoryId, note.revision)),
         ) {}
         clockedStore.changeAccountReminder(
@@ -848,7 +848,7 @@ class CompanionDialogueTest {
         val otherTask = clockedStore.createAccountTask(
             otherOwner,
             UUID.randomUUID(),
-            "其他账号任务",
+            "Other account task",
             listOf(SelectedVersion(note.memoryId, note.revision)),
         ) {}
         clockedStore.changeAccountReminder(
@@ -868,7 +868,7 @@ class CompanionDialogueTest {
             captured += messages
             if (failRateLimit) throw ChatFailure(ChatIssue.RATE_LIMIT, retryAfterSeconds = 45)
             flow {
-                emit(ModelEvent.Text("收到，我在呢。"))
+                emit(ModelEvent.Text("Got it, I'm here."))
                 emit(ModelEvent.Finish())
             }
         }) {}
@@ -903,9 +903,9 @@ class CompanionDialogueTest {
         assertEquals(1, parsedGet.dueReviewCount)
 
         // Normal dialogue reply never receives reminder/task text.
-        val replyOk = dialogue.send(UUID.randomUUID(), parsedGet.revision, "下午好", null)
+        val replyOk = dialogue.send(UUID.randomUUID(), parsedGet.revision, "Good afternoon", null)
         assertEquals(1, replyOk.dueReviewCount)
-        assertFalse(captured.any { "提醒核对交期邮件" in it.content || "下周计划" in it.content })
+        assertFalse(captured.any { "Remind to check delivery email" in it.content || "Next week plan" in it.content })
 
         // Rate limit Retry-After propagates in MemoryApi error JSON.
         failRateLimit = true
@@ -916,7 +916,7 @@ class CompanionDialogueTest {
                 addProperty("operation", "conversation.send")
                 add("payload", JsonObject().apply {
                     addProperty("revision", replyOk.revision)
-                    addProperty("question", "再问一句")
+                    addProperty("question", "Ask one more thing")
                 })
             }.toString().encodeToByteArray(),
             session,
@@ -942,10 +942,10 @@ class CompanionDialogueTest {
         var fakeNow = 2_000_000L
         val clockedStore = DeviceStore(context, dir, dir.name, clock = { fakeNow })
         clockedStore.initialize()
-        val savedNote = checkNotNull(clockedStore.save("周五前核对青梧客户交期并回复").latest)
+        val savedNote = checkNotNull(clockedStore.save("Check Acme client delivery date and reply before Friday").latest)
         val model = CompanionModel("sk-task-bridge", TextModel { _, _ ->
             flow {
-                emit(ModelEvent.Text("已收到。"))
+                emit(ModelEvent.Text("Got it."))
                 emit(ModelEvent.Finish())
             }
         }) {}
@@ -975,7 +975,7 @@ class CompanionDialogueTest {
 
         val createPayload = JsonObject().apply {
             addProperty("task_id", taskId.toString())
-            addProperty("instruction", "整理：周五前核对青梧客户交期并回复")
+            addProperty("instruction", "Draft: check Acme client delivery date and reply before Friday")
             add("sources", sources)
         }
         val firstCreate = callApi("task.create", createPayload)
@@ -993,7 +993,7 @@ class CompanionDialogueTest {
             "task.create",
             JsonObject().apply {
                 addProperty("task_id", taskId.toString())
-                addProperty("instruction", "改写另一个要求")
+                addProperty("instruction", "Rewrite another instruction")
                 add("sources", sources)
             },
         )
@@ -1008,7 +1008,7 @@ class CompanionDialogueTest {
             "task.create",
             JsonObject().apply {
                 addProperty("task_id", UUID.randomUUID().toString())
-                addProperty("instruction", "整理：过期来源")
+                addProperty("instruction", "Draft: stale source")
                 add("sources", com.google.gson.JsonArray().apply {
                     add(JsonObject().apply {
                         addProperty("memory_id", savedNote.memoryId)

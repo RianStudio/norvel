@@ -129,7 +129,7 @@ internal fun DeviceShell(
     openBackup: () -> Unit,
     openPersonaMemory: () -> Unit = {},
     openE2eeSync: () -> Unit = {},
-    e2eeSyncSummary: String = "口令派生密钥 · 点击配置跨设备零知识同步",
+    e2eeSyncSummary: String = "Passphrase-derived key · Tap to configure zero-knowledge sync",
     workspaceAccountControls: @Composable () -> Unit,
     reminderSettings: @Composable () -> Unit = { ReminderNoticeSettings() },
     speakerFactory: (Context, () -> Boolean) -> CompanionSpeaker = { context, hasFocus ->
@@ -152,19 +152,19 @@ internal fun DeviceShell(
         listOf(
             NorvelNavItem(
                 route = DeviceTab.CHAT,
-                label = "对话",
+                label = "Chat",
                 icon = DesignR.drawable.ic_rs_comment,
                 selectedIcon = DesignR.drawable.ic_rs_comment_fill,
             ),
             NorvelNavItem(
                 route = DeviceTab.WORKSPACE,
-                label = "记忆",
+                label = "Memory",
                 icon = DesignR.drawable.ic_rs_folder,
                 selectedIcon = DesignR.drawable.ic_rs_folder_fill,
             ),
             NorvelNavItem(
                 route = DeviceTab.HOST,
-                label = "我的",
+                label = "Me",
                 icon = DesignR.drawable.ic_rs_person,
                 selectedIcon = DesignR.drawable.ic_rs_person_fill,
             ),
@@ -213,7 +213,7 @@ internal fun DeviceShell(
                                     )
                                 }
                                 if (state.presenceIssue) {
-                                    NorvelStatusBanner("暂时无法更新本机在线状态，正在重试。", isError = false)
+                                    NorvelStatusBanner("Unable to update online presence. Retrying.", isError = false)
                                 }
                                 if (state.message.isNotEmpty()) {
                                     NorvelStatusBanner(state.message, isError = true)
@@ -321,9 +321,9 @@ private fun CloudAuthorizationStrip(
                 }
                 Text(
                     if (followUpProvider != null) {
-                        "云端模型已启用：${followUpProvider.label}（$activeModel）"
+                        "Cloud model enabled: ${followUpProvider.label} ($activeModel)"
                     } else {
-                        "本机已就绪 · 未启用云端模型"
+                        "Device ready · Cloud model not enabled"
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -335,7 +335,7 @@ private fun CloudAuthorizationStrip(
                         colors = RianDefaults.textButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text(if (managedEnabled) "使用托管模型" else "启用云端对话")
+                        Text(if (managedEnabled) "Use Managed Model" else "Enable Cloud Chat")
                     }
                 }
             }
@@ -346,14 +346,14 @@ private fun CloudAuthorizationStrip(
                         colors = RianDefaults.textButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text("切换模型")
+                        Text("Switch Model")
                     }
                     TextButton(
                         onClick = onDisableCloud,
                         colors = RianDefaults.textButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text("停用云端对话")
+                        Text("Disable Cloud Chat")
                     }
                 }
             }
@@ -377,7 +377,7 @@ private fun DeviceWorkspaceTab(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "记忆与任务", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = "Memory & Tasks", scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(
             Modifier.fillMaxSize().padding(insets).imePadding(),
@@ -390,83 +390,83 @@ private fun DeviceWorkspaceTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (state.presenceIssue) {
-                    NorvelStatusBanner("暂时无法更新在线状态，正在重试。", isError = false)
+                    NorvelStatusBanner("Unable to update online status. Retrying.", isError = false)
                 }
                 if (state.message.isNotEmpty()) {
                     NorvelStatusBanner(state.message, isError = true)
                 }
                 NorvelHeroCard(
-                    title = "记忆与整理",
-                    metricValue = "长期记忆与整理",
+                    title = "Memory & Tasks",
+                    metricValue = "Long-Term Memory",
                     metricUnit = null,
-                    supporting = "在同一处管理长期记忆、整理任务、复查清单，以及按需使用的语音与视觉提问。",
-                    actionLabel = "打开整理任务",
+                    supporting = "Manage long-term memories, draft tasks, review reminders, and on-demand voice or vision queries in one place.",
+                    actionLabel = "Open Tasks",
                     onAction = { openDraftTasks(false) },
                 )
 
-                NorvelSectionHeader("整理与笔记")
+                NorvelSectionHeader("Tasks & Notes")
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 4,
-                        headline = "整理任务与复查",
-                        supporting = "创建、审阅草稿并保存为加密记忆",
+                        headline = "Tasks & Reviews",
+                        supporting = "Create drafts, review citations, and save as encrypted memories",
                         leadingIcon = DesignR.drawable.ic_rs_list,
                         onClick = { openDraftTasks(false) },
                     )
                     NorvelSegmentedItem(
                         index = 1,
                         count = 4,
-                        headline = "到期复查清单",
-                        supporting = "处理待回看或延后的整理提醒",
+                        headline = "Due Review Queue",
+                        supporting = "Handle due or snoozed review reminders",
                         leadingIcon = DesignR.drawable.ic_rs_bell,
                         onClick = { openDraftTasks(true) },
                     )
                     NorvelSegmentedItem(
                         index = 2,
                         count = 4,
-                        headline = "记忆与笔记",
-                        supporting = "搜索、查阅与纠正本机长期记忆",
+                        headline = "Memories & Notes",
+                        supporting = "Search, read, and edit local long-term memories",
                         leadingIcon = DesignR.drawable.ic_rs_file,
                         onClick = openMemories,
                     )
                     NorvelSegmentedItem(
                         index = 3,
                         count = 4,
-                        headline = "人格与情景记忆",
-                        supporting = "查看与微调 Norvel 的说话锚点与情景时间轴",
+                        headline = "Persona & Episodic Memory",
+                        supporting = "View and tune Norvel's style anchors and episodic timeline",
                         leadingIcon = DesignR.drawable.ic_rs_person,
                         onClick = openPersonaMemory,
                     )
                 }
 
-                NorvelSectionHeader("本地语音与视觉")
+                NorvelSectionHeader("Local Voice & Vision")
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 2,
-                        headline = "本地语音工具",
-                        supporting = "离线中文识别与自然朗读测试（语音对话请直接在「对话」页使用）",
+                        headline = "Local Voice Tools",
+                        supporting = "Offline speech recognition and read-aloud testing (use the Chat tab for voice dialogue)",
                         leadingIcon = DesignR.drawable.ic_rs_comment,
                         onClick = openLocalVoice,
                     )
                     NorvelSegmentedItem(
                         index = 1,
                         count = 2,
-                        headline = "单次视觉提问",
-                        supporting = "显式开启预览并可随时停止",
+                        headline = "Single Vision Query",
+                        supporting = "Explicitly start camera preview and stop anytime",
                         leadingIcon = DesignR.drawable.ic_rs_camera,
                         onClick = openLocalVision,
                     )
                 }
 
-                NorvelSectionHeader("本机工作区与任务管理")
+                NorvelSectionHeader("Local Workspace & Tasks")
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "打开本机工作区",
-                        supporting = "快速写入本机笔记与查看本机状态",
+                        headline = "Open Local Workspace",
+                        supporting = "Quickly save local notes and inspect device status",
                         leadingIcon = DesignR.drawable.ic_rs_home,
                         onClick = openLocalDevice,
                     )
@@ -474,7 +474,7 @@ private fun DeviceWorkspaceTab(
                 NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "为账号整理任务生成草稿，或将未归属的本机任务归入当前账号。",
+                            "Generate drafts for account tasks, or assign unclaimed local tasks to this account.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -537,7 +537,7 @@ private fun DeviceHostTab(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "我的", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = "Me", scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(
             Modifier.fillMaxSize().padding(insets).imePadding(),
@@ -553,7 +553,7 @@ private fun DeviceHostTab(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = RianDefaults.progress)
                 }
                 if (state.presenceIssue) {
-                    NorvelStatusBanner("暂时无法更新在线状态，正在重试。", isError = false)
+                    NorvelStatusBanner("Unable to update online status. Retrying.", isError = false)
                 }
                 if (state.message.isNotEmpty()) {
                     NorvelStatusBanner(state.message, isError = true)
@@ -561,33 +561,33 @@ private fun DeviceHostTab(
 
                 val hasCloud = followUpProvider != null || activeManagedModel != null
                 NorvelHeroCard(
-                    title = if (state.presenceIssue) "在线状态同步重试中" else "Norvel · 在线",
+                    title = if (state.presenceIssue) "Syncing online status…" else "Norvel · Online",
                     metricValue = registeredName,
                     metricUnit = when {
-                        activeManagedModel != null -> "托管模型已就绪"
-                        followUpProvider != null -> "云端模型已就绪"
-                        else -> "仅本机就绪"
+                        activeManagedModel != null -> "Managed model ready"
+                        followUpProvider != null -> "Cloud model ready"
+                        else -> "On-device ready"
                     },
-                    supporting = "账号 ${state.username.ifBlank { "当前用户" }} · 本地加密存储，对话与长期记忆归你所有。",
+                    supporting = "Account ${state.username.ifBlank { "current user" }} · Encrypted locally; your chats and long-term memories belong to you.",
                     actionLabel = when {
-                        hasCloud -> "停用云端对话"
-                        managedCatalog?.enabled == true -> "使用托管模型"
-                        else -> "启用云端对话"
+                        hasCloud -> "Disable Cloud Chat"
+                        managedCatalog?.enabled == true -> "Use Managed Model"
+                        else -> "Enable Cloud Chat"
                     },
                     onAction = if (hasCloud) onDisableCloud else onRequestEnableCloud,
                 )
 
-                NorvelSectionHeader("账号与模型")
+                NorvelSectionHeader("Account & Models")
                 NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("本机已登记到此账号", style = MaterialTheme.typography.titleSmall)
+                        Text("This device is registered to this account", style = MaterialTheme.typography.titleSmall)
                         val draft = nameDraft
                         if (draft == null) {
                             Text(registeredName, style = MaterialTheme.typography.titleMedium)
                             if (showId) {
                                 SelectionContainer {
                                     Text(
-                                        "设备编号 $registeredId",
+                                        "Device ID: $registeredId",
                                         style = RianType.mono,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -598,21 +598,21 @@ private fun DeviceHostTab(
                                     onClick = { showId = !showId },
                                     colors = RianDefaults.textButtonColors(),
                                 ) {
-                                    Text(if (showId) "收起设备编号" else "查看设备编号")
+                                    Text(if (showId) "Hide Device ID" else "Show Device ID")
                                 }
                                 TextButton(
                                     onClick = { nameDraft = registeredName },
                                     enabled = !state.busy,
                                     colors = RianDefaults.textButtonColors(),
                                 ) {
-                                    Text("修改本机名称")
+                                    Text("Rename Device")
                                 }
                             }
                         } else {
                             OutlinedTextField(
                                 value = draft,
                                 onValueChange = { if (it.length <= 64) nameDraft = it },
-                                label = { Text("本机名称") },
+                                label = { Text("Device name") },
                                 singleLine = true,
                                 enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -630,20 +630,20 @@ private fun DeviceHostTab(
                                         }
                                     },
                                     shapes = ButtonDefaults.shapes(),
-                                ) { Text("保存名称") }
+                                ) { Text("Save Name") }
                                 TextButton(
                                     onClick = { nameDraft = null },
                                     enabled = !state.busy,
                                     colors = RianDefaults.textButtonColors(),
-                                ) { Text("取消") }
+                                ) { Text("Cancel") }
                             }
                         }
                         if (managedCatalog?.enabled == true && managedCatalog.models.isNotEmpty()) {
                             Text(
                                 if (activeManagedModel != null) {
-                                    "当前托管模型：${activeManagedModel.label}"
+                                    "Active managed model: ${activeManagedModel.label}"
                                 } else {
-                                    "托管云端模型（免填 API Key）"
+                                    "Managed Cloud Models (no API key needed)"
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                             )
@@ -663,9 +663,9 @@ private fun DeviceHostTab(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    val tierLabel = if (q.tier == "free") "免费版" else q.tier
+                                    val tierLabel = if (q.tier == "free") "Free" else q.tier
                                     Text(
-                                        "$tierLabel · 今日 ${q.dailyRequestsUsed}/${q.dailyRequestLimit} 次 · 本月 ${q.monthlyTokensUsed}/${q.monthlyTokenLimit} tokens",
+                                        "$tierLabel · Today ${q.dailyRequestsUsed}/${q.dailyRequestLimit} · Month ${q.monthlyTokensUsed}/${q.monthlyTokenLimit} tokens",
                                         style = RianType.mono,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
@@ -675,7 +675,7 @@ private fun DeviceHostTab(
                                         colors = RianDefaults.textButtonColors(),
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
-                                        Text("刷新额度")
+                                        Text("Refresh Quota")
                                     }
                                 }
                             }
@@ -684,21 +684,21 @@ private fun DeviceHostTab(
                                 colors = RianDefaults.textButtonColors(),
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) {
-                                Text("自备 API Key（高级）")
+                                Text("Bring Your Own API Key (Advanced)")
                             }
                         }
                         if (followUpProvider != null) {
                             val activeModel = followUpModelId?.takeIf { it.isNotBlank() } ?: followUpProvider.modelId
                             Text(
-                                "云端模型已启用：${followUpProvider.label}（$activeModel）",
+                                "Cloud model enabled: ${followUpProvider.label} ($activeModel)",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
                                 if (configuredProviderCount > 0) {
-                                    "已在本机加密保存 $configuredProviderCount 个供应商配置；切换供应商或模型会保留同一段对话与全部共同经历记忆。"
+                                    "$configuredProviderCount provider config${if (configuredProviderCount == 1) "" else "s"} saved locally. Switching providers or models keeps the same conversation and Shared Memory."
                                 } else {
-                                    "切换云端模型会保留同一段对话以及完整的人物与共同经历记忆。"
+                                    "Switching cloud models keeps the same conversation, persona, and Shared Memory intact."
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -707,11 +707,11 @@ private fun DeviceHostTab(
                                 onClick = onRequestSwitchCloud,
                                 colors = RianDefaults.textButtonColors(),
                             ) {
-                                Text("切换模型")
+                                Text("Switch Model")
                             }
                         } else if (configuredProviderCount > 0 && activeManagedModel == null) {
                             Text(
-                                "已在本机加密保存 $configuredProviderCount 个 AI 供应商密钥；可在对话页或上方启用。",
+                                "$configuredProviderCount AI provider key${if (configuredProviderCount == 1) "" else "s"} saved locally. Enable from the Chat tab or above.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -719,12 +719,12 @@ private fun DeviceHostTab(
                     }
                 }
 
-                NorvelSectionHeader("备份与提醒")
+                NorvelSectionHeader("Backup & Reminders")
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 2,
-                        headline = "E2EE 加密云同步",
+                        headline = "E2EE Cloud Sync",
                         supporting = e2eeSyncSummary,
                         leadingIcon = DesignR.drawable.ic_rs_refresh,
                         onClick = openE2eeSync,
@@ -732,8 +732,8 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 1,
                         count = 2,
-                        headline = "加密备份与恢复演练",
-                        supporting = "导出恢复代码备份或验证从密文恢复本机记忆",
+                        headline = "Encrypted Backup & Recovery",
+                        supporting = "Export recovery-key backups or rehearse restoring local memories from ciphertext",
                         leadingIcon = DesignR.drawable.ic_rs_lock,
                         onClick = openBackup,
                     )
@@ -741,7 +741,7 @@ private fun DeviceHostTab(
                 NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "本机在授权且解锁后处理到期复查提醒，受系统省电策略影响通知时间可能顺延。",
+                            "Due review reminders are processed after authorization and unlock. System battery policies may delay notification delivery.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -749,7 +749,7 @@ private fun DeviceHostTab(
                     }
                 }
 
-                NorvelSectionHeader("外观")
+                NorvelSectionHeader("Appearance")
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ThemeMode.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
@@ -760,16 +760,16 @@ private fun DeviceHostTab(
                     }
                 }
 
-                NorvelSectionHeader("高级 · 专用设备与伴侣模式")
+                NorvelSectionHeader("Advanced · Dedicated Device & Companion Mode")
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = if (companionExpanded) "收起专用设备与伴侣模式" else "展开专用设备与伴侣模式",
+                        headline = if (companionExpanded) "Hide Dedicated Device & Companion Mode" else "Show Dedicated Device & Companion Mode",
                         supporting = if (standbyActive) {
-                            "锁屏待命运行中 · 可配置底座模式与电源策略"
+                            "Lock-screen standby active · Configure dock mode and power policies"
                         } else {
-                            "仅当将闲置手机作为桌面伴侣终端时展开配置"
+                            "Expand only if using a spare phone as a dedicated companion terminal"
                         },
                         leadingIcon = DesignR.drawable.ic_rs_tools,
                         onClick = { companionExpanded = !companionExpanded },
@@ -792,24 +792,24 @@ private fun DeviceHostTab(
                     }
                     if (backgroundRestricted) {
                         NorvelStatusBanner(
-                            "系统已限制本应用后台运行，锁屏后会直接阻断网络。请点下方「系统电池优化」并在电池设置中改为「不受限制」。",
+                            "Background execution is restricted by the system, which blocks network access when locked. Tap \"Battery Optimization\" below and set it to Unrestricted.",
                             isError = true,
                         )
                     }
                     val standbyLockSummary = buildList {
-                        if (standbyWakeLock) add("CPU 唤醒锁")
-                        if (standbyWifiLock) add("Wi-Fi 锁")
-                        add("25s 闹钟兜底")
+                        if (standbyWakeLock) add("CPU wake lock")
+                        if (standbyWifiLock) add("Wi-Fi lock")
+                        add("25s alarm fallback")
                     }.joinToString(" · ")
                     NorvelSegmentedGroup {
                         NorvelSegmentedItem(
                             index = 0,
                             count = 5,
-                            headline = "锁屏保持连接",
+                            headline = "Keep Connected While Locked",
                             supporting = when {
-                                standbyActive && standbyCharging -> "已开启 · 插电强保活（$standbyLockSummary）"
-                                standbyActive -> "已开启 · 电池强保活（$standbyLockSummary · 建议插电以降低耗电）"
-                                else -> "已关闭 · 锁屏或离开本页即断开待命连接"
+                                standbyActive && standbyCharging -> "Enabled · Plugged-in keep-alive ($standbyLockSummary)"
+                                standbyActive -> "Enabled · Battery keep-alive ($standbyLockSummary · plugging in recommended)"
+                                else -> "Disabled · Host disconnects when locked or leaving this page"
                             },
                             leadingIcon = DesignR.drawable.ic_rs_link,
                             enabled = !standbyBusy && !state.busy,
@@ -818,19 +818,19 @@ private fun DeviceHostTab(
                         NorvelSegmentedItem(
                             index = 1,
                             count = 5,
-                            headline = "进入插电底座模式",
-                            supporting = "微光防烧屏时钟 · 保持屏幕防休眠与待命连接，适合闲置手机长期插电放置",
+                            headline = "Enter Charging Dock Mode",
+                            supporting = "Dimmed burn-in-safe clock · Keeps screen awake and standby active for plugged-in companion devices",
                             leadingIcon = DesignR.drawable.ic_rs_home,
                             onClick = onOpenDockMode,
                         )
                         NorvelSegmentedItem(
                             index = 2,
                             count = 5,
-                            headline = "插电自动进入底座模式",
+                            headline = "Auto-Dock When Charging",
                             supporting = if (autoDockOnCharge) {
-                                "已开启 · 伴侣终端插上电源时自动启动底座模式"
+                                "Enabled · Automatically launches Dock Mode when plugged in"
                             } else {
-                                "已关闭 · 需要时手动点击上方入口进入底座模式"
+                                "Disabled · Use the entry above to start Dock Mode manually"
                             },
                             leadingIcon = DesignR.drawable.ic_rs_tools,
                             onClick = onToggleAutoDock,
@@ -838,11 +838,11 @@ private fun DeviceHostTab(
                         NorvelSegmentedItem(
                             index = 3,
                             count = 5,
-                            headline = "系统电池优化",
+                            headline = "Battery Optimization",
                             supporting = when {
-                                backgroundRestricted -> "当前被系统设为「受限」（后台断网）· 点此前往系统设置放行"
-                                ignoringBatteryOptimizations -> "已设为不受限制 · 熄屏期间更不易被系统挂起"
-                                else -> "当前受系统省电限制 · 点此前往系统设置放行"
+                                backgroundRestricted -> "Restricted by system (no background network) · Tap to allow in Settings"
+                                ignoringBatteryOptimizations -> "Unrestricted · Less likely to be suspended when screen is off"
+                                else -> "Battery-restricted · Tap to allow unrestricted background use in Settings"
                             },
                             leadingIcon = DesignR.drawable.ic_rs_tools,
                             onClick = onOpenBatterySettings,
@@ -850,11 +850,11 @@ private fun DeviceHostTab(
                         NorvelSegmentedItem(
                             index = 4,
                             count = 5,
-                            headline = "待命通知权限",
+                            headline = "Standby Notification Permission",
                             supporting = if (notificationsGranted) {
-                                "已允许 · 前台待命通知可正常保护进程存活"
+                                "Allowed · Foreground standby notification keeps the service active"
                             } else {
-                                "未开启 · 屏蔽通知易被系统清理，点此前往系统设置放行"
+                                "Not granted · Blocking notifications increases system kills; tap to allow in Settings"
                             },
                             leadingIcon = DesignR.drawable.ic_rs_bell,
                             onClick = onOpenNotificationSettings,
@@ -864,12 +864,12 @@ private fun DeviceHostTab(
                         buildString {
                             append(
                                 when {
-                                    standbyActive && pushWakeReady -> "GMS 远程唤醒已注册（离线时可由服务器推送唤醒）。"
-                                    standbyActive -> "当前以本地前台待命运行（未检测到可用的 GMS/Firebase 唤醒配置）。"
-                                    else -> "开启「锁屏保持连接」后，若设备具备 GMS 与 Firebase 配置将自动注册远程唤醒。"
+                                    standbyActive && pushWakeReady -> "GMS remote wake registered (server can wake host when offline)."
+                                    standbyActive -> "Running in local foreground standby (no GMS/Firebase wake config detected)."
+                                    else -> "Enabling \"Keep Connected While Locked\" registers remote wake automatically when GMS and Firebase are configured."
                                 },
                             )
-                            append(" 建议开启「插电底座模式」或在系统最近任务中锁定应用卡片；不承诺 Android 无条件 24/7 常驻。")
+                            append(" Using Dock Mode or locking the app in Recents is recommended; unconditional 24/7 residency on Android is not guaranteed.")
                         },
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -877,11 +877,11 @@ private fun DeviceHostTab(
                     )
                 }
 
-                NorvelSectionHeader("关于与隐私")
+                NorvelSectionHeader("About & Privacy")
                 NorvelAboutSection(
                     appName = "Norvel",
                     versionName = BuildConfig.VERSION_NAME,
-                    privacySummary = "对话、四维共同经历、笔记与任务优先在本机 SQLCipher 加密库保存；云端模型仅在发送对话或按需压缩时接收必要上下文。默认离开前台即收起模型通道；如需将闲置手机作为桌面伴侣终端，可在上方「高级 · 专用设备与伴侣模式」中显式开启锁屏保持连接或底座模式。",
+                    privacySummary = "Chats, Shared Memory, notes, and tasks are stored locally first in an encrypted SQLCipher database. Cloud models receive only the context required when sending messages or compressing history. Channels close when leaving the foreground unless Dedicated Device & Companion Mode is explicitly enabled above.",
                 )
 
                 if (passwordNotice.isNotEmpty()) {
@@ -893,8 +893,8 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 3,
-                        headline = "修改账号密码",
-                        supporting = "更新密码后本台宿主保持在线，其他已登录设备将需重新验证",
+                        headline = "Change Password",
+                        supporting = "This host stays signed in while other signed-in devices must re-authenticate",
                         leadingIcon = DesignR.drawable.ic_rs_lock,
                         enabled = !state.busy,
                         onClick = { changePasswordOpen = true },
@@ -902,7 +902,7 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 1,
                         count = 3,
-                        headline = "退出账号",
+                        headline = "Sign Out",
                         supporting = state.username.takeIf { it.isNotBlank() },
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         destructive = true,
@@ -912,8 +912,8 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 2,
                         count = 3,
-                        headline = "注销账号",
-                        supporting = "永久删除云端账号与已登记设备",
+                        headline = "Delete Account",
+                        supporting = "Permanently delete cloud account and registered devices",
                         leadingIcon = DesignR.drawable.ic_rs_delete,
                         destructive = true,
                         enabled = !state.busy,
@@ -926,7 +926,7 @@ private fun DeviceHostTab(
                         onSubmit = { cur, next, done ->
                             actions.changePassword(cur, next) { err ->
                                 if (err == null) {
-                                    passwordNotice = "账号密码已更新，其他设备登录已自动失效。"
+                                    passwordNotice = "Password updated. Other device sessions have been signed out."
                                 }
                                 done(err)
                             }
@@ -959,28 +959,28 @@ private fun HostSetupChecklistCard(
     onEnableAutoDock: () -> Unit,
 ) {
     val steps = listOf(
-        Triple(hasModel, "配置 AI 模型", "去配置" to onConfigureModel),
-        Triple(standbyActive, "开启锁屏保持连接", "去开启" to onEnableStandby),
-        Triple(batteryUnrestricted, "系统电池优化设为不受限制", "去设置" to onOpenBatterySettings),
-        Triple(autoDockOnCharge, "开启插电自动进入底座模式", "开启底座" to onEnableAutoDock),
+        Triple(hasModel, "Configure AI model", "Configure" to onConfigureModel),
+        Triple(standbyActive, "Enable Keep Connected While Locked", "Enable" to onEnableStandby),
+        Triple(batteryUnrestricted, "Set battery optimization to Unrestricted", "Settings" to onOpenBatterySettings),
+        Triple(autoDockOnCharge, "Enable Auto-Dock When Charging", "Enable" to onEnableAutoDock),
     )
     val readyCount = steps.count { it.first }
     if (readyCount == steps.size) return
 
-    NorvelSectionHeader("闲置手机宿主引导")
+    NorvelSectionHeader("Dedicated Host Setup Guide")
     NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "闲置手机就绪进度（$readyCount / ${steps.size}）",
+                "Host readiness ($readyCount / ${steps.size})",
                 style = MaterialTheme.typography.titleSmall,
             )
             RianSegmentMeter(
                 lit = readyCount,
                 cells = steps.size,
-                label = "宿主就绪进度 $readyCount / ${steps.size}",
+                label = "Host readiness $readyCount / ${steps.size}",
             )
             Text(
-                "完成以下设置后，将手机插上电源即可作为稳定的长期宿主使用：",
+                "Complete these steps, then plug in the device to use it as a reliable long-term host:",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1023,7 +1023,7 @@ private fun UnregisteredHostScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "Norvel 设备", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = "Norvel Device", scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -1043,8 +1043,8 @@ private fun UnregisteredHostScreen(
                 }
                 if (!state.busy) {
                     NorvelEmptyStateCard(
-                        title = "本机尚未完成宿主登记",
-                        description = "账号已登录，本机尚未登记。",
+                        title = "Host registration incomplete",
+                        description = "Signed in, but this device is not registered yet.",
                         icon = DesignR.drawable.ic_rs_link,
                         actions = {
                             Button(
@@ -1052,13 +1052,13 @@ private fun UnregisteredHostScreen(
                                 enabled = !state.busy,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text("重新登记本机") }
+                            ) { Text("Register Device") }
                             OutlinedButton(
                                 onClick = { openLocalDevice(false) },
                                 enabled = !state.busy,
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("打开本机工作区") }
+                            ) { Text("Open Local Workspace") }
                         },
                     )
                 } else {
@@ -1067,20 +1067,20 @@ private fun UnregisteredHostScreen(
                         enabled = false,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) { Text("重新登记本机") }
+                    ) { Text("Register Device") }
                     OutlinedButton(
                         onClick = { openLocalDevice(false) },
                         enabled = false,
                         colors = RianDefaults.outlinedButtonColors(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text("打开本机工作区") }
+                    ) { Text("Open Local Workspace") }
                 }
                 reminderSettings()
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "退出账号",
+                        headline = "Sign Out",
                         destructive = true,
                         enabled = !state.busy,
                         onClick = actions.signOut,

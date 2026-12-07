@@ -70,13 +70,13 @@ class CalendarHandoffTest {
         try {
             val ui = ForegroundControls(runner.uiAutomation)
             ui.click(task.instruction)
-            ui.click("查看日历交接记录")
+            ui.click("View Calendar History")
             ui.visible("fixture/Calendar8")
-            ui.click("更早记录")
+            ui.click("Older")
             ui.visible("fixture/Calendar0")
-            ui.click("较新记录")
+            ui.click("Newer")
             ui.visible("fixture/Calendar8")
-            ui.click("关闭记录")
+            ui.click("Close")
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
@@ -94,38 +94,38 @@ class CalendarHandoffTest {
         val ui = ForegroundControls(runner.uiAutomation)
         try {
             ui.click(task.instruction)
-            ui.visible("设置复查提醒")
+            ui.visible("Set Review Reminder")
             fun schedule(delayMs: Long) = runBlocking {
                 val current = store.taskReminder(task.taskId)
                 store.setReminder(task, current, UUID.randomUUID(), System.currentTimeMillis() + delayMs)
             }
             fun checkExpired(reminder: TaskReminder) {
-                ui.visible("标记已查看", 50_000)
+                ui.visible("Mark Reviewed", 50_000)
                 val root = runner.uiAutomation.rootInActiveWindow
-                assertNull(ui.find(root, "在日历中安排复查"))
-                assertNull(ui.find(root, "选择日历应用"))
-                assertNull(ui.find(root, "确认打开编辑器"))
+                assertNull(ui.find(root, "Schedule Review in Calendar"))
+                assertNull(ui.find(root, "Choose Calendar App"))
+                assertNull(ui.find(root, "Open Calendar Editor"))
                 runBlocking {
                     assertNull(store.lastCalendarHandoff(task.taskId))
                     assertEquals(reminder, store.taskReminder(task.taskId))
                 }
             }
             val choosing = schedule(25_000)
-            ui.click("在日历中安排复查")
-            ui.visible("选择日历应用")
+            ui.click("Schedule Review in Calendar")
+            ui.visible("Choose Calendar App")
             checkExpired(choosing)
 
             val previewing = schedule(25_000)
-            ui.click("在日历中安排复查")
+            ui.click("Schedule Review in Calendar")
             val component = ComponentName(context.packageName + ".test", "app.rianstudio.norvel.calendar.CalendarFixtureActivity")
             ui.click(component.flattenToShortString())
-            ui.visible("确认打开编辑器")
+            ui.visible("Open Calendar Editor")
             checkExpired(previewing)
 
             schedule(3_600_000)
-            ui.click("在日历中安排复查")
-            ui.visible("选择日历应用")
-            ui.click("返回")
+            ui.click("Schedule Review in Calendar")
+            ui.visible("Choose Calendar App")
+            ui.click("Back")
             assertNull(runBlocking { store.lastCalendarHandoff(task.taskId) })
         } finally { runner.runOnMainSync { activity.finish() } }
     }
@@ -150,9 +150,9 @@ class CalendarHandoffTest {
             val ui = ForegroundControls(runner.uiAutomation)
             val editor = activity.calendarEditors().single { it.component.packageName == calendar }
             ui.click(task.instruction)
-            ui.click("在日历中安排复查")
+            ui.click("Schedule Review in Calendar")
             ui.click(editor.component.flattenToShortString())
-            ui.click("确认打开编辑器")
+            ui.click("Open Calendar Editor")
             val end = SystemClock.elapsedRealtime() + 20_000
             while (runner.uiAutomation.rootInActiveWindow?.packageName != calendar && SystemClock.elapsedRealtime() < end)
                 SystemClock.sleep(100)
@@ -164,7 +164,7 @@ class CalendarHandoffTest {
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP))
             try {
                 ui.click(task.instruction)
-                ui.visible("上次日历交接 · 系统已接受打开请求")
+                ui.visible("Last calendar handoff · Open request accepted by system")
                 runner.sendStatus(1, Bundle().apply { putString("norvelFixture", "stock-calendar-cancelled") })
             } finally { runner.runOnMainSync { reopened.finish() } }
         } finally {
@@ -195,10 +195,10 @@ class CalendarHandoffTest {
                 else ComponentName(context.packageName + ".test", "app.rianstudio.norvel.calendar.CalendarFixtureActivity")
             val choice = component.flattenToShortString()
             ui.click(task.instruction)
-            ui.click("在日历中安排复查")
+            ui.click("Schedule Review in Calendar")
             if (mode == "absent") {
-                ui.visible("这台设备上没有可编辑日程的日历应用。")
-                ui.click("返回")
+                ui.visible("No calendar apps available on this device.")
+                ui.click("Back")
                 assertNull(runBlocking { store.lastCalendarHandoff(task.taskId) })
                 return
             }
@@ -207,20 +207,20 @@ class CalendarHandoffTest {
                 assertFalse(activity.openApprovedCalendar(editor.copy(signer = "changed-fixture-signer"), reminder.dueAt))
             }
             ui.click(choice)
-            ui.visible("标题 · 任务复查")
-            ui.click("取消")
+            ui.visible("Title: Task Review")
+            ui.click("Cancel")
             assertNull(runBlocking { store.lastCalendarHandoff(task.taskId) })
-            ui.click("在日历中安排复查")
+            ui.click("Schedule Review in Calendar")
             ui.click(choice)
             if (mode == "expired") {
-                ui.visible("预览已过期，重新核对", 145_000)
-                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "确认打开编辑器"))
+                ui.visible("Preview expired; check again", 145_000)
+                assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "Open Calendar Editor"))
                 assertNull(runBlocking { store.lastCalendarHandoff(task.taskId) })
-                ui.click("预览已过期，重新核对")
-                ui.visible("选择日历应用")
+                ui.click("Preview expired; check again")
+                ui.visible("Choose Calendar App")
                 ui.click(choice)
             }
-            ui.click("确认打开编辑器")
+            ui.click("Open Calendar Editor")
             if (fossify) checkFossifyDraftAndDiscard(ui, component, start)
             else {
                 val discard = "Discard fixture " + reminder.dueAt
@@ -236,11 +236,11 @@ class CalendarHandoffTest {
             assertEquals(start + 30 * 60_000L, receipt.end)
             runBlocking { store.cancelLocalTask(task.taskId) }
             ui.click(task.instruction)
-            ui.visible("上次日历交接 · 系统已接受打开请求")
-            ui.click("查看日历交接记录")
+            ui.visible("Last calendar handoff · Open request accepted by system")
+            ui.click("View Calendar History")
             ui.visible(component.flattenToString())
-            ui.visible("系统已接受打开请求")
-            ui.click("关闭记录")
+            ui.visible("Open request accepted by system")
+            ui.click("Close")
         } finally {
             runner.runOnMainSync { activity.finish() }
             runBlocking { store.cancelLocalTask(task.taskId) }
@@ -250,10 +250,10 @@ class CalendarHandoffTest {
     private fun checkFossifyDraftAndDiscard(ui: ForegroundControls, component: ComponentName, start: Long) {
         val automation = runner.uiAutomation
         automation.serviceInfo = automation.serviceInfo.apply { flags = flags or AccessibilityServiceInfo.FLAG_REPORT_VIEW_IDS }
-        assertEquals(component.packageName, ui.visible("任务复查").packageName.toString())
+        assertEquals(component.packageName, ui.visible("Task Review").packageName.toString())
         val root = checkNotNull(automation.rootInActiveWindow)
         fun field(name: String) = root.findAccessibilityNodeInfosByViewId("${component.packageName}:id/$name").single().text.toString()
-        assertEquals("任务复查", field("event_title"))
+        assertEquals("Task Review", field("event_title"))
         assertEquals("Location", field("event_location"))
         assertEquals("Description", field("event_description"))
         val begin = java.time.Instant.ofEpochMilli(start).atZone(ZoneId.systemDefault())

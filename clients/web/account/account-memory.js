@@ -140,18 +140,18 @@ function validRecord(row) {
 function run(s, action) {
   if (s !== active || s.busy) return;
   s.busy = true;
-  show('正在访问设备…');
+  show('Accessing device…');
   Promise.resolve().then(action).catch(error => {
     if (s !== active) return;
     if ([401, 403, 404].includes(error.status) || error.deviceCode) {
       reset();
-      status.textContent = error.deviceCode === 'DEVICE_LOCKED' ? '设备已锁屏，解锁后可重试。' : '设备授权或状态已变化，请重新打开。';
+      status.textContent = error.deviceCode === 'DEVICE_LOCKED' ? 'Device is locked. Unlock it and try again.' : 'Device authorization or state changed. Please reopen.';
     } else if (s.pending) {
-      show('尚未确认设备回执。');
-      button('使用原请求确认', () => run(s, () => commit(s)));
+      show('Device receipt not yet confirmed.');
+      button('Confirm with Original Request', () => run(s, () => commit(s)));
     } else {
-      show('无法访问设备记忆，请检查设备是否在线、浏览器是否支持 X25519。');
-      button('重试', () => { reset(); begin(); });
+      show('Unable to access device memories. Check that the device is online and your browser supports X25519.');
+      button('Retry', () => { reset(); begin(); });
     }
   }).finally(() => { s.busy = false; });
 }
@@ -166,25 +166,25 @@ async function list(s, cursor = null, message = '') {
       page.next_cursor.length <= 1024 && page.next_cursor !== cursor && page.items.length > 0)));
   s.controller.signal.throwIfAborted();
   show(message);
-  if (!page.items.length) text('设备暂无记忆');
+  if (!page.items.length) text('No memories on this device');
   for (const row of page.items) button(row.content, () => run(s, () => detail(s, row.memory_id, cursor)));
-  if (page.next_cursor) button('下一页', () => run(s, () => list(s, page.next_cursor)));
-  button(cursor ? '返回首页' : '刷新记忆列表', () => run(s, () => list(s)));
+  if (page.next_cursor) button('Next Page', () => run(s, () => list(s, page.next_cursor)));
+  button(cursor ? 'Back to First Page' : 'Refresh Memories', () => run(s, () => list(s)));
   if (reviewRequired()) {
-    text('请先在原设备上核对上一次变更。');
-    button('我已在原设备上核对', () => run(s, () => { localStorage.removeItem(marker); return list(s); }));
+    text('Please review the previous change on the source device first.');
+    button('I Have Reviewed on Source Device', () => run(s, () => { localStorage.removeItem(marker); return list(s); }));
   } else {
     const label = document.createElement('label');
-    label.textContent = '新记忆正文';
+    label.textContent = 'New memory content';
     const draft = document.createElement('textarea');
     draft.maxLength = 4096;
     draft.id = 'draft';
     draft.autocomplete = 'off';
     label.htmlFor = draft.id;
     controls.append(label, draft);
-    button('保存到设备', () => {
+    button('Save to Device', () => {
       const content = draft.value.trim();
-      if (!content || encoder.encode(content).length > 4096) { status.textContent = '请输入 1 至 4096 字节的正文。'; return; }
+      if (!content || encoder.encode(content).length > 4096) { status.textContent = 'Enter 1 to 4,096 bytes of content.'; return; }
       run(s, () => prepare(s, 'memory.create', { content }));
     });
   }
@@ -195,13 +195,13 @@ async function detail(s, id, cursor) {
   requireValue(validRecord(row) && row.memory_id === id);
   s.controller.signal.throwIfAborted();
   show('');
-  text(row.content); text('版本 ' + row.revision); text('记录 ID  ' + row.memory_id);
-  if (!reviewRequired()) button('删除记忆', () => {
-    show('删除这条设备记忆？');
-    button('取消删除', () => run(s, () => detail(s, id, cursor)));
-    button('确认删除', () => run(s, () => prepare(s, 'memory.delete', { memory_id: id })));
+  text(row.content); text('Revision ' + row.revision); text('Record ID  ' + row.memory_id);
+  if (!reviewRequired()) button('Delete Memory', () => {
+    show('Delete this device memory?');
+    button('Cancel', () => run(s, () => detail(s, id, cursor)));
+    button('Confirm Delete', () => run(s, () => prepare(s, 'memory.delete', { memory_id: id })));
   });
-  button('返回记忆列表', () => run(s, () => list(s, cursor)));
+  button('Back to Memories', () => run(s, () => list(s, cursor)));
 }
 
 async function prepare(s, operation, payload) {
@@ -224,7 +224,7 @@ async function commit(s) {
   s.controller.signal.throwIfAborted();
   localStorage.removeItem(marker);
   s.pending = null;
-  await list(s, null, '设备回执 · 版本 ' + receipt.revision);
+  await list(s, null, 'Device receipt · Revision ' + receipt.revision);
 }
 
 function release(id, keepalive = false) {
@@ -244,7 +244,7 @@ function reset() {
     s.pending = s.keys = s.peer = null;
   }
   show('');
-  button('打开设备记忆', begin);
+  button('Open Device Memories', begin);
 }
 
 function begin() {
@@ -257,8 +257,8 @@ function begin() {
     const opened = await request(s, 'devices/' + device + '/memory-access', { body: {} });
     requireValue(uuid.test(opened.id) && opened.device_id === device);
     if (opened.client_key && opened.client_key !== s.publicKey) {
-      show('此登录已有页面打开了这台设备的记忆。');
-      button('结束旧页面授权并在此打开', () => run(s, async () => {
+      show('Another page in this session already has this device’s memories open.');
+      button('End Previous Session and Open Here', () => run(s, async () => {
         await request(s, 'memory-access/' + opened.id + '/release', { body: {} });
         reset(); begin();
       }));
@@ -277,9 +277,9 @@ function begin() {
       catch (error) {
         if (s === active) {
           if (s.pending && (!error.status || error.status >= 500)) {
-            show('尚未确认设备回执。');
-            button('使用原请求确认', () => run(s, () => commit(s)));
-          } else { reset(); status.textContent = '无法确认当前授权，请重新打开设备记忆。'; }
+            show('Device receipt not yet confirmed.');
+            button('Confirm with Original Request', () => run(s, () => commit(s)));
+          } else { reset(); status.textContent = 'Unable to confirm the current authorization. Please reopen device memories.'; }
         }
       } finally { s.checking = false; }
     }, 4000);

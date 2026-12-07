@@ -49,7 +49,7 @@ class ClientAccountActivity : AccountActivity() {
             onClick = { startActivity(Intent(this, ClientActivity::class.java)) },
             colors = RianDefaults.outlinedButtonColors(),
             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-        ) { Text("局域网 / 中继配对") }
+        ) { Text("LAN / Relay Pairing") }
     }
 
     override fun onPause() {

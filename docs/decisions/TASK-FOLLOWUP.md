@@ -1,5 +1,5 @@
-# 从日常手机追问同一项任务
+# Following Up on the Same Task from the Daily Phone
 
-2026-11-23，所有者允许宿主在本次前台账号会话内开启跨端追问，每轮由日常手机预览并确认发送。首次验收允许用合成数据调用一次真实 DeepSeek。手机的通知授权单独管理。
+On 2026-11-23, the owner permitted the host to enable cross-device follow-ups within the current foreground account session, with each turn previewed and confirmed for sending from the daily phone. Initial verification allowed one real DeepSeek call with synthetic data. Phone notification authorization is managed separately.
 
-手机重新登录，在任务详情输入问题、逐条选择来源。宿主按账号、任务要求版本和本地来源版本生成一次性预览。确认后只向 DeepSeek 提交 Norvel 人格、本轮问题及预览中的来源片段。任务编号、标题、来源编号、未选笔记、历史问答和提醒时间均留在模型请求之外。回答通过现有端到端加密通道回到该手机的当前页面。复查状态和长期记忆由用户另行操作。
+After re-logging in on the phone, the user enters a question in task details and selects sources individually. The host builds a one-time preview pinned to account, task requirement version, and local source revisions. Upon confirmation, only the Norvel persona, the current question, and the source excerpts in the preview are sent to DeepSeek. Task ID, title, source IDs, unselected notes, prior Q&A turns, and reminder timestamps stay outside the model request. Answers return to the current screen on that phone over the existing E2EE channel. Review status and long-term memory updates remain separate user actions.

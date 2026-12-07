@@ -210,7 +210,7 @@ class DeviceAccountActivity : AccountActivity() {
                 modelId = option.id,
                 calls = api.managedAiCallFactory(),
             ),
-            providerLabel = "Norvel 托管 · ${option.label}",
+            providerLabel = "Norvel Managed · ${option.label}",
             supportsImages = option.supportsImages,
         ) { if (!HostStandbyRuntime.isActive()) requireDeviceUnlocked(this@DeviceAccountActivity) }
         userDisabledCloud = false
@@ -413,7 +413,7 @@ class DeviceAccountActivity : AccountActivity() {
             lifecycleScope.launch(Dispatchers.IO) {
                 HostPushWake.clearTokenBestEffort(state.api)
             }
-            standbyNotice = "已关闭锁屏保持连接，锁屏或离开页面时将断开宿主连接。"
+            standbyNotice = "Keep connected while locked turned off. Host will disconnect when locked or leaving this page."
             return
         }
         val registeredDevice = state.registeredDevice ?: return
@@ -435,11 +435,11 @@ class DeviceAccountActivity : AccountActivity() {
                         followUpModelId = followUpModelId,
                     )
                     attachedToStandby = true
-                    standbyNotice = "已开启锁屏保持连接；通知栏「停止待命」可随时关闭。"
+                    standbyNotice = "Keep connected while locked enabled. Use \"Stop Standby\" in the notification to turn it off anytime."
                 } catch (_: StoreFailure) {
-                    standbyNotice = "请先解锁设备并初始化加密库，再开启锁屏保持连接。"
+                    standbyNotice = "Unlock the device and initialize the encrypted store before enabling standby."
                 } catch (_: Exception) {
-                    standbyNotice = "开启锁屏保持连接失败，请重试。"
+                    standbyNotice = "Failed to enable lock-screen standby. Please try again."
                 } finally {
                     standbyBusy = false
                 }
@@ -597,7 +597,7 @@ class DeviceAccountActivity : AccountActivity() {
             startWorkspaceTracking(registered)
             startActivity(intent)
         }
-        var e2eeSyncSummary by remember { mutableStateOf("口令派生密钥 · 点击配置跨设备零知识同步") }
+        var e2eeSyncSummary by remember { mutableStateOf("Passphrase-derived key · Tap to configure zero-knowledge sync") }
         LaunchedEffect(state.api, state.username, syncStateRefresh) {
             val loaded = withContext(Dispatchers.IO) {
                 SyncKeyStore.load(applicationContext, state.api.serviceOrigin, state.username)
@@ -605,9 +605,9 @@ class DeviceAccountActivity : AccountActivity() {
             e2eeSyncSummary = if (loaded != null) {
                 val ver = loaded.lastSyncedVersion
                 loaded.wipeKey()
-                "已解锁 · 本机同步版本 v$ver"
+                "Unlocked · Local sync v$ver"
             } else {
-                "未解锁或未配置 · 口令派生密钥零知识加密"
+                "Locked or unconfigured · Passphrase-derived zero-knowledge encryption"
             }
         }
         DeviceShell(

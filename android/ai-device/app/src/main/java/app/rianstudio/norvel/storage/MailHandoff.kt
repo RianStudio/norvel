@@ -11,7 +11,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 
-internal const val MAIL_SUBJECT = "整理草稿"
+internal const val MAIL_SUBJECT = "Task Draft"
 internal fun validMailRecipient(address: String): Boolean =
     address.length in 3..254 && address.all { it.code in 33..126 } && Patterns.EMAIL_ADDRESS.matcher(address).matches()
 

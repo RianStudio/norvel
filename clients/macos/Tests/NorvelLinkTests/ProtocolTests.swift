@@ -70,12 +70,12 @@ import Testing
 
 @Test func encodesTheSameNormalizedMutationForTheSameTicket() throws {
     let request = "00000000-0000-4000-8000-000000000001"
-    let mutation = try #require(MemoryMutation.draft(" \n合成记忆 / 测试\n "))
+    let mutation = try #require(MemoryMutation.draft(" \nSynthetic memory / test\n "))
     let body = try mutation.body(id: request)
     #expect(body == (try mutation.body(id: request)))
     let envelope = try #require(JSONSerialization.jsonObject(with: body) as? [String: Any])
     #expect(envelope["request_id"] as? String == request)
-    #expect((envelope["payload"] as? [String: String])?["content"] == "合成记忆 / 测试")
+    #expect((envelope["payload"] as? [String: String])?["content"] == "Synthetic memory / test")
     #expect(MemoryMutation.draft("\n ") == nil)
     #expect(MemoryMutation.draft(String(repeating: "é", count: 2048)) != nil)
     #expect(MemoryMutation.draft(String(repeating: "é", count: 2049)) == nil)
@@ -89,7 +89,7 @@ import Testing
     let receipt = try JSONDecoder().decode(MemoryReceipt.self, from: fixture)
     #expect(receipt.matches(.delete(record)))
     #expect(!receipt.matches(.delete(other)))
-    #expect(receipt.matches(.create("合成记忆")))
+    #expect(receipt.matches(.create("Synthetic memory")))
     let missingTime = MemoryReceipt(id: record, revision: 1, committedAt: 0, state: .deleted)
     #expect(!missingTime.matches(.delete(record)))
     let present = MemoryReceipt(id: record, revision: 1, committedAt: 2, state: .present)

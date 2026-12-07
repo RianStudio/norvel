@@ -1,7 +1,7 @@
 // RianStudio design system · instruments (5.0): the metric readout and the calibrated parts that carry the signal.
 // 6.0: the readout and the meter are also what the home hero card is made of.
 // 6.1: readouts use the numeral face (RianFontMetric); a meter with a real scale can carry a ruler.
-// Copy next to RianTheme.kt. Specs: references/components.md "读数和仪表部件".
+// Copy next to RianTheme.kt. Specs: references/components.md "Readouts and Instrument Parts".
 
 package com.rianstudio.designsystem.theme
 

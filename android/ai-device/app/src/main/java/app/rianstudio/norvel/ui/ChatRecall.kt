@@ -60,23 +60,23 @@ internal fun RecallSendControls(conversation: Conversation, store: DeviceStore, 
     val stale = current != null && (current.question != question || current.epoch != epoch)
     if (enabled) {
         TextButton(enabled = !view.generating && !checking && !voiceBusy, onClick = { selecting = true }) {
-            Text(if (stale) "重新核对本轮引用" else "本轮引用 ${current?.records?.size ?: 0} 条 · 查看与选择")
+            Text(if (stale) "Re-verify Cited Notes" else "${current?.records?.size ?: 0} Cited · Review & Select")
         }
-        if (stale) Text("问题或记忆已变化，请重新核对，或关闭回想后发送。")
+        if (stale) Text("Question or memories changed. Re-verify or turn off recall before sending.")
         TextButton(onClick = {
             if (view.generating && view.turns.last().referencedMemories.isNotEmpty()) conversation.stop()
             enabled = false
             approval = null
             selecting = false
-            notice = "已关闭回想。已发出的资料可能已被模型接收。"
-        }) { Text("关闭回想") }
+            notice = "Recall turned off. Any already-sent context may have been received by the model."
+        }) { Text("Turn Off Recall") }
     } else if (!view.generating) {
         TextButton(enabled = !voiceBusy && !checking, onClick = {
             enabled = true
             selecting = true
             notice = ""
         }) {
-            Text("回想本机记忆")
+            Text("Recall Local Memories")
         }
     }
     if (notice.isNotEmpty()) Text(notice)
@@ -101,12 +101,12 @@ internal fun RecallSendControls(conversation: Conversation, store: DeviceStore, 
                             approval = null
                             draft.clearText()
                             notice = ""
-                        } else notice = "本轮引用可能超过上下文容量，请减少选择后重试。"
+                        } else notice = "Selected references may exceed context capacity. Deselect some and retry."
                     }
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (_: Exception) {
-                    if (enabled) notice = "无法核对所选版本，本次未发送。请解锁或重新选择。"
+                    if (enabled) notice = "Could not verify selected versions, so nothing was sent. Unlock or re-select."
                 } finally {
                     checking = false
                 }
@@ -128,7 +128,7 @@ internal fun RecallSendControls(conversation: Conversation, store: DeviceStore, 
 private suspend fun candidates(store: DeviceStore, query: String): List<Memory> {
     val exact = if (validMemorySearch(query)) store.listLocalMemories(null, MAX_CANDIDATES, query).items else emptyList()
     if (exact.isNotEmpty() || query.isBlank()) return exact
-    val words = BreakIterator.getWordInstance(Locale.SIMPLIFIED_CHINESE)
+    val words = BreakIterator.getWordInstance()
     words.setText(query)
     val terms = mutableSetOf<String>()
     var start = words.first()
@@ -165,46 +165,46 @@ private fun RecallPicker(store: DeviceStore, question: String, initial: List<Mem
             failed = true
         }
     }
-    AlertDialog(onDismissRequest = dismiss, properties = secureDialog, title = { Text("选择本轮引用") },
+    AlertDialog(onDismissRequest = dismiss, properties = secureDialog, title = { Text("Select References") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("勾选的正文仅在点“发送给 $providerLabel”后发给模型。")
+                Text("Checked note content is sent only when you tap \"Send to $providerLabel\".")
                 OutlinedTextField(
                     value = query,
                     onValueChange = { query = it },
-                    label = { Text("本机搜索词") },
+                    label = { Text("Local search query") },
                     colors = RianDefaults.textFieldColors(),
                     keyboardOptions = KeyboardOptions(autoCorrectEnabled = false),
                 )
-                TextButton(onClick = { search = query }) { Text("搜索本机记忆") }
+                TextButton(onClick = { search = query }) { Text("Search Local Memories") }
                 if (selected.isNotEmpty()) {
-                    TextButton(onClick = { selected = emptyList() }) { Text("清空选择") }
+                    TextButton(onClick = { selected = emptyList() }) { Text("Clear Selection") }
                 }
                 when {
-                    failed -> Text("无法读取本机记忆，请解锁后重试。")
-                    results == null -> Text("正在查找…")
-                    results.orEmpty().isEmpty() -> Text("没有找到相关记忆。可改单个关键词，清空搜索可查看最近记忆。")
+                    failed -> Text("Unable to read local memories. Unlock and retry.")
+                    results == null -> Text("Searching…")
+                    results.orEmpty().isEmpty() -> Text("No matching memories found. Try a single keyword or clear search to view recent notes.")
                 }
                 for (record in (selected + results.orEmpty()).distinctBy { it.memoryId }) {
                     val checked = record in selected
                     OutlinedButton(onClick = { selected = if (checked) selected - record else selected + record }) {
                         Column {
-                            Text("${if (checked) "已选" else "未选"} · ${record.sourceLabel()} · 版本 ${record.revision}")
+                            Text("${if (checked) "Selected" else "Not selected"} · ${record.sourceLabel()} · v${record.revision}")
                             Text(record.content)
                         }
                     }
                 }
             }
-        }, confirmButton = { TextButton(onClick = { approve(selected) }) { Text("使用所选记忆") } },
-        dismissButton = { TextButton(onClick = dismiss) { Text("返回") } })
+        }, confirmButton = { TextButton(onClick = { approve(selected) }) { Text("Use Selected") } },
+        dismissButton = { TextButton(onClick = dismiss) { Text("Back") } })
 }
 
-private fun Memory.sourceLabel() = if (sourceKind == "device") "设备保存" else "客户端保存"
+private fun Memory.sourceLabel() = if (sourceKind == "device") "Saved on device" else "Saved by client"
 
 @Composable
 internal fun TurnReferences(store: DeviceStore, references: List<SelectedVersion>) {
     var opened by remember(references) { mutableStateOf(false) }
-    TextButton(onClick = { opened = true }) { Text("查看本轮引用（${references.size}）") }
+    TextButton(onClick = { opened = true }) { Text("View Cited (${references.size})") }
     if (opened) {
         val epoch by DeviceStore.memoryContentChanges.collectAsState()
         key(epoch) {
@@ -212,23 +212,23 @@ internal fun TurnReferences(store: DeviceStore, references: List<SelectedVersion
             var details by remember { mutableStateOf<List<String>>(emptyList()) }
             LaunchedEffect(references) {
                 details = references.mapIndexed { i, ref ->
-                    val label = "资料 ${i + 1} · 版本 ${ref.revision}"
+                    val label = "Source ${i + 1} · v${ref.revision}"
                     try {
                         val record = store.getMemory(UUID.fromString(ref.memoryId)) { requireDeviceUnlocked(context) }
                         if (record.revision == ref.revision) {
                             "$label · ${record.sourceLabel()}\n${record.content}"
                         } else {
-                            "$label · 来源已更正"
+                            "$label · Source updated"
                         }
                     } catch (cancelled: CancellationException) {
                         throw cancelled
-                    } catch (_: Exception) { "$label · 来源已删除或暂不可读" }
+                    } catch (_: Exception) { "$label · Source deleted or unreadable" }
                 }
             }
             AlertDialog(onDismissRequest = { opened = false }, properties = secureDialog,
-                title = { Text("本轮尝试发送的引用") },
+                title = { Text("References Sent in This Turn") },
                 text = { Column(Modifier.verticalScroll(rememberScrollState())) { details.forEach { Text(it) } } },
-                confirmButton = { TextButton(onClick = { opened = false }) { Text("返回") } })
+                confirmButton = { TextButton(onClick = { opened = false }) { Text("Back") } })
         }
     }
 }

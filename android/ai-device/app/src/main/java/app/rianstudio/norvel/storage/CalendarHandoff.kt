@@ -10,7 +10,7 @@ import androidx.room.Insert
 import androidx.room.PrimaryKey
 import androidx.room.Query
 
-internal const val REVIEW_EVENT_TITLE = "任务复查"
+internal const val REVIEW_EVENT_TITLE = "Task Review"
 internal const val REVIEW_EVENT_DURATION = 30 * 60_000L
 
 @Entity(tableName = "calendar_handoffs", indices = [Index("task_id", "approved_at")], foreignKeys = [

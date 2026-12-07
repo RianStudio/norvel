@@ -267,9 +267,9 @@ internal sealed interface DeviceConfirmation {
     data class Confirmed(val at: Instant) : DeviceConfirmation
 
     fun description(): String = when (this) {
-        Pending -> "正在等待设备响应。"
-        Expired -> "设备未在 45 秒内响应。"
-        is Confirmed -> "设备已响应，确认时间  " + DateFormat.getDateTimeInstance().format(Date.from(at))
+        Pending -> "Waiting for device response."
+        Expired -> "Device did not respond within 45 seconds."
+        is Confirmed -> "Device responded · confirmed " + DateFormat.getDateTimeInstance().format(Date.from(at))
     }
 }
 

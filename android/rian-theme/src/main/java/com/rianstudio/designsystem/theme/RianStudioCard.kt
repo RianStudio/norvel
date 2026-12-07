@@ -1,4 +1,4 @@
-// RianStudio design system · the RianStudio card for About pages (references/brand.md "RianStudio 卡片").
+// RianStudio design system · the RianStudio card for About pages (references/brand.md "RianStudio Card").
 // The developer credit: lockup, tagline, the other RianStudio apps, a link to the developer page. Brand layer, so it is
 // neutral in every app (no theme colour, no signal) and the same on both platforms apart from the native shapes.
 // Assets: `rianstudio-logo/assets/lockups/lockup-ink.svg` as a VectorDrawable (tinted onSurface here); each other app's

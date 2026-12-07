@@ -37,11 +37,11 @@ internal fun AccountTaskReminder(
 ) {
     var request by remember(taskId, revision, reminder) { mutableStateOf<ReminderRequest?>(null) }
     val active = reminder?.takeIf { it.closed == null }
-    if (active != null) Text((if (reviewDue(active.due)) "已到复查时间  " else "复查时间  ") + reviewTime(active.due))
+    if (active != null) Text((if (reviewDue(active.due)) "Review due  " else "Review scheduled  ") + reviewTime(active.due))
     OutlinedButton(onClick = { request = ReminderRequest(due = System.currentTimeMillis() + 15 * 60_000) }) {
-        Text(if (active == null) "设置复查提醒" else "修改复查时间")
+        Text(if (active == null) "Set Review Reminder" else "Change Review Time")
     }
-    if (active != null) TextButton(onClick = { request = ReminderRequest() }) { Text("结束复查提醒") }
+    if (active != null) TextButton(onClick = { request = ReminderRequest() }) { Text("Clear Reminder") }
     val change = request ?: return
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -55,17 +55,17 @@ internal fun AccountTaskReminder(
         return
     }
     AlertDialog(onDismissRequest = close, properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text(if (change.due == null) "结束这项提醒？" else "设置设备复查时间") },
+        title = { Text(if (change.due == null) "Clear this reminder?" else "Set Host Review Time") },
         text = {
             Column(Modifier.verticalScroll(rememberScrollState())) {
                 Text(instruction)
                 Text(reviewTime(change.due ?: checkNotNull(active).due))
                 if (change.due != null && !attempted) {
-                    Text("系统通知遵循设备上的提醒设置。")
-                    TextButton(onClick = { picking = true }) { Text("指定日期和时间") }
+                    Text("System notifications follow your device reminder settings.")
+                    TextButton(onClick = { picking = true }) { Text("Pick Date & Time") }
                     for (minutes in listOf(15, 60, 1440)) {
                         TextButton(onClick = { request = ReminderRequest(due = System.currentTimeMillis() + minutes * 60_000L) }) {
-                            Text(when (minutes) { 15 -> "15 分钟后"; 60 -> "1 小时后"; else -> "24 小时后" })
+                            Text(when (minutes) { 15 -> "In 15 min"; 60 -> "In 1 hour"; else -> "In 24 hours" })
                         }
                     }
                 }
@@ -98,16 +98,16 @@ internal fun AccountTaskReminder(
                     } catch (cancelled: CancellationException) {
                         throw cancelled
                     } catch (failure: ProtocolFailure) {
-                        error = if (failure.code in setOf("CONFLICT", "NOT_FOUND")) "任务或提醒已改变，请返回刷新。"
-                            else "未能核对设备回执，可用原请求重试。"
+                        error = if (failure.code in setOf("CONFLICT", "NOT_FOUND")) "Task or reminder changed. Go back and refresh."
+                            else "Could not confirm device receipt. Retry with the original request."
                     } catch (_: Exception) {
-                        error = "未能核对设备回执，可用原请求重试。"
+                        error = "Could not confirm device receipt. Retry with the original request."
                     } finally {
                         busy = false
                     }
                 }
             }
-        }) { Text(if (attempted) "核对提醒结果" else if (change.due == null) "确认结束提醒" else "确认提醒时间") } },
-        dismissButton = { TextButton(onClick = close) { Text("返回详情") } },
+        }) { Text(if (attempted) "Verify Reminder" else if (change.due == null) "Confirm Clear" else "Confirm Time") } },
+        dismissButton = { TextButton(onClick = close) { Text("Back to Details") } },
     )
 }

@@ -35,7 +35,7 @@ internal class AndroidCompanionDictation(
     private val audio = VoiceAudioFocus(appContext) {
         main.post {
             if (activeSession != null || state.active) {
-                cancelDictation("音频已中断，语音输入已停止。", isError = false, clearModel = true)
+                cancelDictation("Audio interrupted. Voice input stopped.", isError = false, clearModel = true)
             }
         }
     }
@@ -50,7 +50,7 @@ internal class AndroidCompanionDictation(
         activeSession?.let { session ->
             state = state.copy(
                 phase = CompanionDictationPhase.FINISHING,
-                notice = "单次最长录入 30 秒，正在整理识别内容…",
+                notice = "30-second single-input limit reached. Finalizing transcript…",
                 isError = false,
             )
             session.stop()
@@ -62,7 +62,7 @@ internal class AndroidCompanionDictation(
             if (state.phase == CompanionDictationPhase.FINISHING) return
             state = state.copy(
                 phase = CompanionDictationPhase.FINISHING,
-                notice = "正在整理语音识别结果…",
+                notice = "Finalizing speech recognition…",
                 isError = false,
             )
             session.stop()
@@ -70,24 +70,24 @@ internal class AndroidCompanionDictation(
         }
         if (state.active) return
         if (!hasFocus() || !appContext.canStartLocalMedia()) {
-            state = CompanionDictationState(notice = "设备未处于解锁前台，无法开启语音输入。", isError = true)
+            state = CompanionDictationState(notice = "Device must be unlocked and in the foreground for voice input.", isError = true)
             return
         }
         if (appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
-            state = CompanionDictationState(notice = "需要麦克风权限，授权后请再次点「语音输入」。", isError = false)
+            state = CompanionDictationState(notice = "Microphone permission required. After granting, tap \"Voice input\" again.", isError = false)
             requestMicrophonePermission { granted ->
                 main.post {
                     state = if (granted) {
-                        CompanionDictationState(notice = "麦克风已授权，请点「语音输入」开始说话。", isError = false)
+                        CompanionDictationState(notice = "Microphone granted. Tap \"Voice input\" to start speaking.", isError = false)
                     } else {
-                        CompanionDictationState(notice = "未授予麦克风权限，无法进行离线语音输入。", isError = true)
+                        CompanionDictationState(notice = "Microphone permission denied. Offline voice input is unavailable.", isError = true)
                     }
                 }
             }
             return
         }
         if (!audio.acquire()) {
-            state = CompanionDictationState(notice = "当前音频被其他应用占用，暂时无法录音。", isError = true)
+            state = CompanionDictationState(notice = "Audio is currently in use by another app. Cannot record.", isError = true)
             return
         }
         val request = ++generation
@@ -95,7 +95,7 @@ internal class AndroidCompanionDictation(
         activeSession = session
         state = CompanionDictationState(
             phase = CompanionDictationPhase.LOADING,
-            notice = "正在准备离线语音识别…",
+            notice = "Preparing offline speech recognition…",
             isError = false,
         )
         activeJob = scope.launch {
@@ -109,7 +109,7 @@ internal class AndroidCompanionDictation(
                             ) {
                                 state = state.copy(
                                     phase = CompanionDictationPhase.LISTENING,
-                                    notice = "麦克风已开启，请说话（最长 30 秒）。",
+                                    notice = "Microphone on. Speak now (up to 30 seconds).",
                                     isError = false,
                                 )
                                 main.postDelayed(inputLimit, 30_000)
@@ -128,27 +128,27 @@ internal class AndroidCompanionDictation(
                 )
                 if (request != generation) return@launch
                 if (transcript.isBlank()) {
-                    state = CompanionDictationState(notice = "未识别到语音，请重新说话。", isError = false)
+                    state = CompanionDictationState(notice = "No speech detected. Please speak again.", isError = false)
                 } else {
                     onTranscript(transcript)
-                    state = CompanionDictationState(notice = "语音已填入输入框，可修改后发送。", isError = false)
+                    state = CompanionDictationState(notice = "Voice transcript added to input box.", isError = false)
                 }
             } catch (_: CancellationException) {
                 if (request == generation) state = CompanionDictationState()
             } catch (_: MicrophoneSilenced) {
                 if (request == generation) {
                     state = CompanionDictationState(
-                        notice = "系统已暂停麦克风输入，请检查权限或占用后再试。",
+                        notice = "Microphone input was paused by the system. Check permissions or other apps and retry.",
                         isError = true,
                     )
                 }
             } catch (_: LocalMediaInterrupted) {
                 if (request == generation) {
-                    state = CompanionDictationState(notice = "设备状态变化，语音输入已停止。", isError = false)
+                    state = CompanionDictationState(notice = "Device state changed. Voice input stopped.", isError = false)
                 }
             } catch (_: Exception) {
                 if (request == generation) {
-                    state = CompanionDictationState(notice = "离线语音识别暂时不可用，请改用键盘输入。", isError = true)
+                    state = CompanionDictationState(notice = "Offline voice recognition is unavailable. Use keyboard input.", isError = true)
                 }
             } finally {
                 if (request == generation) {

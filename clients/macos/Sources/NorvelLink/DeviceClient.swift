@@ -21,31 +21,31 @@ extension LinkError: LocalizedError {
     public var errorDescription: String? {
         switch self {
         case .invalidAddress:
-            "请输入设备显示的局域网 HTTPS 地址。"
+            "Enter the LAN HTTPS address shown on the device."
         case .invalidCertificate:
-            "请选择有效的设备叶证书文件。"
+            "Please select a valid device leaf certificate file."
         case .certificateRejected:
-            "设备证书验证失败。请核对地址和证书。"
+            "Device certificate verification failed. Check the address and certificate."
         case .secureConnectionFailed:
-            "无法建立安全连接。请检查网络、设备服务和证书。"
+            "Could not establish a secure connection. Check your network, device service, and certificate."
         case .offline, .rejected("SERVICE_STOPPED"):
-            "设备不可达。请检查本地网络权限、连接及设备服务。"
+            "Device unreachable. Check local network permissions, connection, and the device service."
         case .rejected("REVOKED"), .rejected("SESSION_EXPIRED"), .rejected("UNAUTHENTICATED"):
-            "设备已撤销授权或会话已过期。请重新配对。"
+            "Device authorization was revoked or the session expired. Please pair again."
         case .rejected("PAIRING_EXPIRED"):
-            "配对已过期。请在 Android 上重新开启配对。"
+            "Pairing expired. Start pairing again on Android."
         case .rejected("DEVICE_LOCKED"):
-            "请解锁 Android 设备后重试。"
+            "Unlock the Android device and try again."
         case .rejected("FORBIDDEN"):
-            "设备未授予此记忆操作的权限。"
+            "The device has not granted permission for this memory operation."
         case .rejected("NOT_FOUND"):
-            "这条记忆已无法读取。请刷新列表。"
+            "This memory is no longer available. Refresh the list."
         case .rejected("KEY_UNAVAILABLE"), .rejected("STORAGE_UNAVAILABLE"):
-            "Android 设备暂时无法访问记忆。"
+            "The Android device is temporarily unable to access memories."
         case .rejected("RATE_LIMITED"):
-            "请求过于频繁，请稍后再试。"
+            "Too many requests. Please wait and try again."
         default:
-            "设备返回了无法使用的响应。请重新连接后重试。"
+            "The device returned an unusable response. Please reconnect and try again."
         }
     }
 }

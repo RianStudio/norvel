@@ -50,26 +50,26 @@ class AccountTaskAssignmentTest {
         val activity = runner.startActivitySync(Intent(context, DeviceAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("directoryFixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("我的")
-            ui.visible("本机已登记到此账号")
+            fill(ui, "Username", checkNotNull(args.getString("directoryFixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Me")
+            ui.visible("This device is registered to this account")
             fun rename(value: String) {
-                ui.click("修改本机名称")
-                fill(ui, "本机名称", value)
+                ui.click("Rename Device")
+                fill(ui, "Device name", value)
                 ui.visible(value)
-                ui.click("保存名称")
-                ui.visible("修改本机名称")
+                ui.click("Save Name")
+                ui.visible("Rename Device")
                 ui.visible(value)
             }
             rename("Directory twins")
-            ui.click("查看设备编号")
-            ui.visible("收起设备编号")
+            ui.click("Show Device ID")
+            ui.visible("Hide Device ID")
             fun number(node: AccessibilityNodeInfo?): String? {
                 if (node == null || !node.isVisibleToUser) return null
                 val text = node.text?.toString().orEmpty()
-                if (text.startsWith("设备编号 ")) return UUID.fromString(text.removePrefix("设备编号 ")).toString()
+                if (text.startsWith("Device ID: ")) return UUID.fromString(text.removePrefix("Device ID: ")).toString()
                 for (i in 0 until node.childCount) number(node.getChild(i))?.let { return it }
                 return null
             }
@@ -79,7 +79,7 @@ class AccountTaskAssignmentTest {
             if (marker == "Alpha") {
                 runBlocking { awaitFixtureSignal(context, "rename-device-", token, 360_000) }
                 rename("Directory renamed")
-                ui.visible("设备编号 $id")
+                ui.visible("Device ID: $id")
                 runner.sendStatus(1, Bundle().apply { putString("fixtureName", "renamed") })
             }
             runBlocking { awaitFixtureSignal(context, "queue-finished-", token, 360_000) }
@@ -101,13 +101,13 @@ class AccountTaskAssignmentTest {
         val ui = ForegroundControls(runner.uiAutomation)
         try {
             assertTrue(store.databaseFile.renameTo(held))
-            fill(ui, "用户名", checkNotNull(args.getString("registrationFixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.visible("账号已登录，本机尚未登记。")
+            fill(ui, "Username", checkNotNull(args.getString("registrationFixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.visible("Signed in, but this device is not registered yet.")
             ui.visible(context.getString(app.rianstudio.norvel.R.string.storage_unavailable))
-            ui.visible("重新登记本机")
-            assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "归入本机整理任务"))
+            ui.visible("Register Device")
+            assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "Assign Local Task"))
             assertTrue(!store.databaseFile.exists())
             runner.sendStatus(1, Bundle().apply {
                 putString("registrationFixture", "pending")
@@ -120,13 +120,13 @@ class AccountTaskAssignmentTest {
             runBlocking { delay(5_000) }
             assertTrue(held.renameTo(store.databaseFile))
             assertEquals(installation, runBlocking { store.installationId() })
-            ui.click("重新登记本机")
-            ui.click("我的")
-            ui.visible("本机已登记到此账号")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
-            ui.visible("没有待归入的本机任务")
+            ui.click("Register Device")
+            ui.click("Me")
+            ui.visible("This device is registered to this account")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
+            ui.visible("No unassigned local tasks")
             runBlocking {
                 assertEquals(installation, store.installationId())
                 assertEquals(note.content, store.getMemory(UUID.fromString(note.memoryId)) {}.content)
@@ -160,15 +160,15 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", fixtureUser)
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", fixtureUser)
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click("Assign this fixture")
-            ui.visible("账号  $fixtureUser")
-            ui.click("查看选定来源")
+            ui.visible("Account: $fixtureUser")
+            ui.click("View Selected Sources")
             ui.scrollTo("Before assignment correction", true)
             runBlocking {
                 val sources = store.localTaskDetail(chosen.taskId).sources
@@ -182,26 +182,26 @@ class AccountTaskAssignmentTest {
             val remaining = runBlocking { store.localTaskDetail(chosen.taskId).sources }
             assertEquals(3, remaining.size)
             assertEquals(listOf("Fixture selected source"), remaining.mapNotNull { it.content })
-            ui.scrollTo("收起选定来源", false)
-            ui.scrollTo("来源已改为版本 2", true)
-            ui.scrollTo("收起选定来源", false)
-            ui.scrollTo("来源已删除", true)
-            ui.scrollTo("收起选定来源", false)
-            ui.click("收起选定来源")
-            ui.click("关闭")
+            ui.scrollTo("Hide Selected Sources", false)
+            ui.scrollTo("Source updated to v2", true)
+            ui.scrollTo("Hide Selected Sources", false)
+            ui.scrollTo("Source deleted", true)
+            ui.scrollTo("Hide Selected Sources", false)
+            ui.click("Hide Selected Sources")
+            ui.click("Close")
             assertNull(runBlocking { store.localTaskDetail(chosen.taskId).task.assignedAt })
-            ui.click("归入本机整理任务")
+            ui.click("Assign Local Task")
             ui.click("Assign this fixture")
-            ui.visible("整理要求版本 1")
+            ui.visible("Instructions v1")
             runBlocking { store.changeLocalTask(UUID.fromString(chosen.taskId), 1, TaskChange.Revise("Updated assignment fixture")) {} }
-            ui.click("确认归入")
-            ui.visible("任务或归属已变化，请重新核对。")
+            ui.click("Assign")
+            ui.visible("Task or ownership changed. Please check again.")
             assertNull(runBlocking { store.localTaskDetail(chosen.taskId).task.assignedAt })
-            ui.click("重新核对")
+            ui.click("Re-check")
             ui.click("Updated assignment fixture")
-            ui.visible("整理要求版本 2")
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
+            ui.visible("Instructions v2")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
             val assigned = runBlocking { store.localTaskDetail(chosen.taskId).task }
             assertNotNull(assigned.ownerRegistration)
             assertNotNull(assigned.assignedAt)
@@ -228,15 +228,15 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("taskSearchUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", checkNotNull(args.getString("taskSearchUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click("ArchiveFixtureOld")
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
             runBlocking {
                 val row = store.localTaskDetail(anchor.toString()).task
                 val owner = AccountTaskOwner(checkNotNull(row.ownerOrigin), checkNotNull(row.ownerRegistration))
@@ -264,37 +264,37 @@ class AccountTaskAssignmentTest {
                     if (index == 0) store.cancelLocalTask(id.toString())
                 }
             }
-            for (label in listOf("打开本机工作区", "管理记忆", "整理任务")) {
+            for (label in listOf("Open Local Workspace", "Manage Memories", "Tasks")) {
                 ui.scrollTo(label, true)
                 ui.click(label)
             }
-            ui.scrollTo("草稿已存为记忆", true)
-            ui.scrollTo("草稿待审阅", true)
-            ui.scrollTo("所选来源已变化", true)
-            ui.scrollTo("搜索整理要求或完整任务编号", false)
-            fill(ui, "搜索整理要求或完整任务编号", "archivefixtureold")
-            ui.click("搜索任务")
-            ui.scrollTo("没有匹配的任务", true)
-            ui.scrollTo("搜索整理要求或完整任务编号", false)
-            fill(ui, "搜索整理要求或完整任务编号", "LOCAL ONLY")
-            ui.click("搜索任务")
+            ui.scrollTo("Draft saved as memory", true)
+            ui.scrollTo("Draft ready for review", true)
+            ui.scrollTo("Selected sources changed", true)
+            ui.scrollTo("Search instructions or full task ID", false)
+            fill(ui, "Search instructions or full task ID", "archivefixtureold")
+            ui.click("Search Tasks")
+            ui.scrollTo("No matching tasks", true)
+            ui.scrollTo("Search instructions or full task ID", false)
+            fill(ui, "Search instructions or full task ID", "LOCAL ONLY")
+            ui.click("Search Tasks")
             ui.scrollTo("RoomTask local only", true)
             ui.click("RoomTask local only")
-            ui.visible("修改整理要求")
-            ui.click("返回")
-            ui.scrollTo("清除搜索", true)
+            ui.visible("Edit Instructions")
+            ui.click("Back")
+            ui.scrollTo("Clear Search", true)
             ui.visible("LOCAL ONLY")
             val observeFilter = args.getString("observeFilter") == "true"
             if (observeFilter) {
-                fill(ui, "搜索整理要求或完整任务编号", "RoomTask 07")
-                ui.click("搜索任务")
-                ui.scrollTo("曾存为记忆，记忆已删除", true)
+                fill(ui, "Search instructions or full task ID", "RoomTask 07")
+                ui.click("Search Tasks")
+                ui.scrollTo("Saved as memory, then deleted", true)
             }
             runner.sendStatus(1, Bundle().apply { putString("taskSearchFixture", "ready") })
             runBlocking { awaitClientReceipt(context, args) }
             if (observeFilter) {
-                ui.scrollTo("没有匹配的任务", true)
-                ui.scrollTo("清除搜索", false)
+                ui.scrollTo("No matching tasks", true)
+                ui.scrollTo("Clear Search", false)
                 ui.visible("RoomTask 07")
             }
         } finally { runner.runOnMainSync { activity.finish() } }
@@ -323,15 +323,15 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("reviseFixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", checkNotNull(args.getString("reviseFixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click(initial)
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
             val (saved, reminder) = runBlocking {
                 val detail = store.localTaskDetail(id.toString())
                 val owner = AccountTaskOwner(checkNotNull(detail.task.ownerOrigin), checkNotNull(detail.task.ownerRegistration))
@@ -340,18 +340,18 @@ class AccountTaskAssignmentTest {
                     store.setReminder(detail.task, null, UUID.randomUUID(), System.currentTimeMillis() + 3_600_000)
             }
             fun status(stage: String) = runner.sendStatus(1, Bundle().apply { putString("revisionFixture", stage) })
-            for (label in listOf("打开本机工作区", "管理记忆", "整理任务", initial)) {
+            for (label in listOf("Open Local Workspace", "Manage Memories", "Tasks", initial)) {
                 ui.scrollTo(label, forward = true)
                 ui.click(label)
             }
             if (cancel) {
                 fun openCancel() {
-                    ui.scrollTo("取消此任务", true)
-                    ui.click("取消此任务")
-                    ui.visible("取消这项任务？")
+                    ui.scrollTo("Cancel Task", true)
+                    ui.click("Cancel Task")
+                    ui.visible("Cancel this task?")
                 }
                 openCancel()
-                ui.click("返回")
+                ui.click("Back")
                 runBlocking {
                     assertNotNull(store.localTaskDetail(id.toString()).draft)
                     assertEquals(reminder, store.taskReminder(id.toString()))
@@ -365,8 +365,8 @@ class AccountTaskAssignmentTest {
                     val owner = AccountTaskOwner(checkNotNull(edited.task.ownerOrigin), checkNotNull(edited.task.ownerRegistration))
                     store.storeGeneratedDraft(owner, edited, "RevisionReplacementDraft [1]") {}
                 }
-                ui.click("确认取消任务")
-                ui.scrollTo("整理要求或任务状态已改变，请核对当前任务。", false)
+                ui.click("Confirm Cancel")
+                ui.scrollTo("Instructions or task status changed. Review the current task.", false)
                 ui.visible("RevisionClientSaved")
                 runBlocking {
                     val current = store.localTaskDetail(id.toString())
@@ -376,8 +376,8 @@ class AccountTaskAssignmentTest {
                 }
                 openCancel()
                 ui.visible("RevisionClientSaved")
-                ui.click("确认取消任务")
-                ui.scrollTo("已取消", false)
+                ui.click("Confirm Cancel")
+                ui.scrollTo("Cancelled", false)
                 status("device-committed")
                 runBlocking {
                     awaitClientReceipt(context, args)
@@ -390,18 +390,18 @@ class AccountTaskAssignmentTest {
                 }
                 return
             }
-            ui.click("修改整理要求")
-            fill(ui, "整理要求", "RevisionDeviceStale")
+            ui.click("Edit Instructions")
+            fill(ui, "Instructions", "RevisionDeviceStale")
             status("device-editing")
             runBlocking { awaitFixtureSignal(context, "client-revised-", token) }
-            ui.click("保存整理要求")
-            ui.visible("整理要求或任务状态已改变，请核对当前任务。")
+            ui.click("Save Instructions")
+            ui.visible("Instructions or task status changed. Review the current task.")
             ui.visible("RevisionClientSaved")
-            ui.click("修改整理要求")
-            fill(ui, "整理要求", "RevisionDeviceFinal")
+            ui.click("Edit Instructions")
+            fill(ui, "Instructions", "RevisionDeviceFinal")
             status("device-ready")
             runBlocking { awaitFixtureSignal(context, "client-editing-", token) }
-            ui.click("保存整理要求")
+            ui.click("Save Instructions")
             ui.visible("RevisionDeviceFinal")
             status("device-committed")
             runBlocking {
@@ -435,15 +435,15 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("pickerFixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", checkNotNull(args.getString("pickerFixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click(instruction)
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
             runBlocking {
                 val detail = store.localTaskDetail(id.toString())
                 val owner = AccountTaskOwner(checkNotNull(detail.task.ownerOrigin), checkNotNull(detail.task.ownerRegistration))
@@ -452,41 +452,41 @@ class AccountTaskAssignmentTest {
                 store.createAccountTask(owner, twin, instruction, listOf(SelectedVersion(source.memoryId, source.revision),
                     SelectedVersion(note.memoryId, note.revision))) {}
             }
-            ui.click("生成整理草稿")
+            ui.click("Generate Draft")
             fill(ui, "DeepSeek API Key", "sk-" + "0".repeat(32))
-            ui.click("启用本次会话")
-            ui.visible("首次生成")
-            fill(ui, "搜索整理要求或完整任务编号", "no such fixture")
-            ui.click("搜索任务")
-            ui.visible("没有匹配的可生成任务")
-            fill(ui, "搜索整理要求或完整任务编号", twin.toString().uppercase())
-            ui.click("搜索任务")
-            ui.visible("任务编号 $twin")
-            ui.visible("已选 2 条来源")
-            assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "任务编号 $id"))
-            fill(ui, "搜索整理要求或完整任务编号", "PICKER")
-            ui.click("搜索任务")
-            ui.visible("首次生成")
-            ui.scrollTo("任务编号 $twin", true)
-            ui.scrollTo("已选 2 条来源", true)
-            ui.scrollTo("任务编号 $id", true)
-            ui.scrollTo("已选 1 条来源", true)
+            ui.click("Enable Session")
+            ui.visible("First generation")
+            fill(ui, "Search instructions or full task ID", "no such fixture")
+            ui.click("Search Tasks")
+            ui.visible("No matching tasks")
+            fill(ui, "Search instructions or full task ID", twin.toString().uppercase())
+            ui.click("Search Tasks")
+            ui.visible("Task ID $twin")
+            ui.visible("2 sources selected")
+            assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, "Task ID $id"))
+            fill(ui, "Search instructions or full task ID", "PICKER")
+            ui.click("Search Tasks")
+            ui.visible("First generation")
+            ui.scrollTo("Task ID $twin", true)
+            ui.scrollTo("2 sources selected", true)
+            ui.scrollTo("Task ID $id", true)
+            ui.scrollTo("1 source selected", true)
             val draft = runBlocking {
                 val detail = store.localTaskDetail(id.toString())
                 val owner = AccountTaskOwner(checkNotNull(detail.task.ownerOrigin), checkNotNull(detail.task.ownerRegistration))
                 store.storeGeneratedDraft(owner, detail, "Picker draft [1]") {}
             }
             fun refuseStale() {
-                ui.scrollTo("任务编号 $id", true)
-                ui.click("任务编号 $id")
-                ui.visible("任务、来源或草稿已变化，请重新读取任务。")
-                ui.click("重新读取任务")
+                ui.scrollTo("Task ID $id", true)
+                ui.click("Task ID $id")
+                ui.visible("Task, sources, or draft changed. Reload tasks.")
+                ui.click("Reload Tasks")
             }
             refuseStale()
-            ui.scrollTo("重新生成 · 替换待审阅草稿", true)
+            ui.scrollTo("Regenerate · Replaces draft pending review", true)
             runBlocking { store.saveLocalDraft(id, UUID.fromString(draft.draftId), "Picker final") {} }
             refuseStale()
-            ui.scrollTo("重新生成 · 原草稿已存为记忆", true)
+            ui.scrollTo("Regenerate · Previous draft saved as memory", true)
             runBlocking {
                 val other = store.localTaskDetail(twin.toString())
                 assertEquals(2, other.sources.size)
@@ -496,9 +496,9 @@ class AccountTaskAssignmentTest {
                 store.cancelLocalTask(id.toString())
             }
             refuseStale()
-            ui.visible("没有匹配的可生成任务")
-            ui.click("清除搜索")
-            ui.visible("没有可生成草稿的任务")
+            ui.visible("No matching tasks")
+            ui.click("Clear Search")
+            ui.visible("No tasks ready for draft generation")
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
@@ -511,12 +511,12 @@ class AccountTaskAssignmentTest {
         val file = java.io.File(context.filesDir, "draft-test-key")
         val secret = try { file.readText().trim() } finally { check(file.delete()) }
         val store = DeviceStore(context)
-        val instruction = "按房间列出要采购的物品和数量，每行引用来源序号"
+        val instruction = "List the items and quantities to buy by room, citing the source number on each line"
         val task = runBlocking {
             store.initialize()
-            val kitchen = checkNotNull(store.save("厨房采购两盏吸顶灯。").latest)
-            val bedroom = checkNotNull(store.save("卧室采购三支灯泡。").latest)
-            store.save("未选择的测试笔记")
+            val kitchen = checkNotNull(store.save("Kitchen: buy two ceiling lights.").latest)
+            val bedroom = checkNotNull(store.save("Bedroom: buy three light bulbs.").latest)
+            store.save("Unselected test note")
             store.createLocalTask(UUID.randomUUID(), instruction,
                 listOf(kitchen, bedroom).map { SelectedVersion(it.memoryId, it.revision) })
         }
@@ -524,25 +524,25 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", "task-owner")
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", "task-owner")
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click(instruction)
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
-            ui.click("生成整理草稿")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
+            ui.click("Generate Draft")
             fill(ui, "DeepSeek API Key", secret)
-            ui.click("启用本次会话")
+            ui.click("Enable Session")
             ui.click(instruction)
-            ui.visible("草稿已保存，可在任务详情查看", 110_000)
+            ui.visible("Draft saved. View it in task details.", 110_000)
             val detail = runBlocking { store.localTaskDetail(task.taskId) }
             val draft = checkNotNull(detail.draft).content
-            assertTrue(draft.contains("吸顶灯") && draft.contains("灯泡"))
+            assertTrue(draft.contains("ceiling lights", ignoreCase = true) && draft.contains("light bulbs", ignoreCase = true))
             assertTrue(draft.contains("[1]") && draft.contains("[2]"))
-            assertTrue(!draft.contains("未选择的测试笔记"))
+            assertTrue(!draft.contains("Unselected test note"))
         } finally { runner.runOnMainSync { activity.finish() } }
     }
 
@@ -571,12 +571,12 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("fixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("生成整理草稿", true)
-            ui.visible("生成整理草稿")
+            fill(ui, "Username", checkNotNull(args.getString("fixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Generate Draft", true)
+            ui.visible("Generate Draft")
             runner.sendStatus(1, Bundle().apply { putString("procurementFixture", "registered") })
             runBlocking { awaitFixtureSignal(context, "begin-model-", token) }
             val request = runBlocking {
@@ -589,13 +589,13 @@ class AccountTaskAssignmentTest {
                 assertNull(detail.draft)
                 row
             }
-            ui.click("生成整理草稿")
+            ui.click("Generate Draft")
             fill(ui, "DeepSeek API Key", secret)
-            ui.click("启用本次会话")
-            ui.visible("首次生成")
+            ui.click("Enable Session")
+            ui.visible("First generation")
             ui.click(instruction)
-            ui.visible("草稿已保存，可在任务详情查看", 120_000)
-            ui.click("停用草稿云推理")
+            ui.visible("Draft saved. View it in task details.", 120_000)
+            ui.click("Disable Draft Cloud Inference")
             val draft = runBlocking { checkNotNull(store.localTaskDetail(request.taskId).draft) }
             assertNull(draft.savedMemoryId)
             assertTrue("SKU-AM17" in draft.content && "SKU-BL23" in draft.content && "SKU-ZZ90" !in draft.content)
@@ -615,11 +615,11 @@ class AccountTaskAssignmentTest {
                 assertEquals(4, store.listLocalMemories(null, 10).items.size)
                 result
             }
-            for (label in listOf("打开本机工作区", "管理记忆", "整理任务", instruction, "查看已保存的记忆")) {
+            for (label in listOf("Open Local Workspace", "Manage Memories", "Tasks", instruction, "View Saved Memory")) {
                 ui.scrollTo(label, forward = true)
                 ui.click(label)
             }
-            ui.visible("当前版本 1")
+            ui.visible("Version 1")
             ui.visible(finalText)
             runner.sendStatus(1, Bundle().apply { putString("procurementMemory", saved.memoryId) })
         } finally { runner.runOnMainSync { activity.finish() } }
@@ -640,11 +640,11 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", "task-owner")
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("我的")
-            ui.visible("本机已登记到此账号")
+            fill(ui, "Username", "task-owner")
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Me")
+            ui.visible("This device is registered to this account")
             val controlled = TextModel { _, _ -> flow {
                 emit(ModelEvent.Text("partial fixture"))
                 runner.sendStatus(1, Bundle().apply { putString("norvelFixture", "streaming") })
@@ -699,13 +699,13 @@ class AccountTaskAssignmentTest {
         val activity = runner.startActivitySync(Intent(context, DeviceAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("reviewFixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("我的")
-            ui.visible("本机已登记到此账号")
-            ui.click("记忆")
-            val path = listOf("打开本机工作区", "管理记忆") + if (creatingTask) listOf("整理任务", "新建整理任务") else listOf("纠正记忆")
+            fill(ui, "Username", checkNotNull(args.getString("reviewFixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Me")
+            ui.visible("This device is registered to this account")
+            ui.click("Memory")
+            val path = listOf("Open Local Workspace", "Manage Memories") + if (creatingTask) listOf("Tasks", "New Task") else listOf("Edit Memory")
             for (label in path) {
                 ui.scrollTo(label, true)
                 ui.click(label)
@@ -713,12 +713,12 @@ class AccountTaskAssignmentTest {
             val visibleText = if (creatingTask) {
                 ui.scrollTo(text, true)
                 ui.click(text)
-                ui.scrollTo("核对已选笔记", false)
-                ui.click("核对已选笔记")
-                ui.click("查看未变化的笔记（1）")
+                ui.scrollTo("Verify Selected Notes", false)
+                ui.click("Verify Selected Notes")
+                ui.click("Show unchanged notes (1)")
                 text
             } else {
-                ui.visible("当前版本 1")
+                ui.visible("Version 1")
                 val edited = "$text edited locally"
                 fill(ui, context.getString(app.rianstudio.norvel.R.string.memory_label), edited)
                 edited
@@ -733,21 +733,21 @@ class AccountTaskAssignmentTest {
             if (!creatingTask) {
                 val root = ui.visible(context.getString(app.rianstudio.norvel.R.string.memory_editor_deleted)).window.root
                 assertNull(ui.find(root, visibleText))
-                assertNull(ui.find(root, "确认保存"))
+                assertNull(ui.find(root, "Save"))
                 ui.scrollTo(context.getString(app.rianstudio.norvel.R.string.no_memory), true)
                 assertTrue(runBlocking { store.listLocalMemories(null, 10).items.isEmpty() })
                 return
             }
-            val missing = ui.visible("已删除 · 原选版本 1").window.root
+            val missing = ui.visible("Deleted · Previously selected v1").window.root
             assertNull(ui.find(missing, text))
-            ui.click("返回编辑")
-            ui.visible("选择来源（1/16）")
+            ui.click("Back to Edit")
+            ui.visible("Select Sources (1/16)")
             ui.scrollTo(context.getString(app.rianstudio.norvel.R.string.no_memory), true)
-            ui.scrollTo("核对已选笔记", false)
-            ui.click("核对已选笔记")
-            ui.click("移除已删除笔记")
-            ui.click("应用核对结果")
-            ui.visible("选择来源（0/16）")
+            ui.scrollTo("Verify Selected Notes", false)
+            ui.click("Verify Selected Notes")
+            ui.click("Remove deleted note")
+            ui.click("Apply")
+            ui.visible("Select Sources (0/16)")
             assertTrue(runBlocking { store.listLocalTasks(null, 10).isEmpty() })
         } finally { runner.runOnMainSync { activity.finish() } }
     }
@@ -779,25 +779,25 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("reviewFixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", checkNotNull(args.getString("reviewFixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click("SharedReview task")
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
             runBlocking {
                 val detail = store.localTaskDetail(id.toString())
                 val owner = AccountTaskOwner(checkNotNull(detail.task.ownerOrigin), checkNotNull(detail.task.ownerRegistration))
                 store.storeGeneratedDraft(owner, detail, finalText) {}
             }
-            for (label in listOf("打开本机工作区", "管理记忆", "整理任务", "SharedReview task", "审阅并保存为记忆")) {
+            for (label in listOf("Open Local Workspace", "Manage Memories", "Tasks", "SharedReview task", "Review & Save as Memory")) {
                 ui.scrollTo(label, forward = true)
                 ui.click(label)
             }
-            ui.visible("确认记忆")
+            ui.visible("Review Memory")
             val localEdit = "$finalText local edit"
             if (action == OpenReviewAction.CLIENT_SAVES) {
                 fill(ui, context.getString(app.rianstudio.norvel.R.string.memory_label), localEdit)
@@ -805,16 +805,16 @@ class AccountTaskAssignmentTest {
             }
             runner.sendStatus(1, Bundle().apply { putString("norvelFixture", "device-review") })
             if (action == OpenReviewAction.CLIENT_SAVES) {
-                ui.visible("这份草稿已有保存记录", timeoutMs = 180_000)
+                ui.visible("This draft has already been saved", timeoutMs = 180_000)
                 val stored = runBlocking { store.listLocalMemories(null, 10, finalText).items.single() }
                 assertEquals(finalText, stored.content)
                 assertEquals("client", stored.sourceKind)
-                ui.visible("已保存的记忆编号 ${stored.memoryId}")
+                ui.visible("Saved memory ID: ${stored.memoryId}")
                 val root = ui.visible(localEdit).window.root
-                assertNull(ui.find(root, "确认保存"))
-                ui.click("返回详情核对")
-                ui.scrollTo("查看已保存的记忆", true)
-                ui.click("查看已保存的记忆")
+                assertNull(ui.find(root, "Save"))
+                ui.click("Back to Details")
+                ui.scrollTo("View Saved Memory", true)
+                ui.click("View Saved Memory")
                 ui.visible(finalText)
                 assertNull(ui.find(runner.uiAutomation.rootInActiveWindow, localEdit))
                 runner.sendStatus(1, Bundle().apply { putString("savedFixtureMemory", stored.memoryId) })
@@ -824,14 +824,14 @@ class AccountTaskAssignmentTest {
             if (action == OpenReviewAction.DELETE_SOURCE) {
                 val token = checkNotNull(args.getString("clientDone"))
                 runBlocking { awaitFixtureSignal(context, "declined-delete-", token) }
-                ui.visible("确认记忆")
+                ui.visible("Review Memory")
                 assertNotNull(runBlocking { store.localTaskDetail(id.toString()).draft })
                 runner.sendStatus(1, Bundle().apply { putString("norvelFixture", "review-retained") })
                 runBlocking { awaitFixtureSignal(context, "source-deleted-", token) }
-                ui.scrollTo("所选来源已变化", false)
-                ui.scrollTo("来源已删除", true)
+                ui.scrollTo("Selected sources changed", false)
+                ui.scrollTo("Source deleted", true)
                 val root = runner.uiAutomation.rootInActiveWindow
-                assertNull(ui.find(root, "确认记忆"))
+                assertNull(ui.find(root, "Review Memory"))
                 assertNull(ui.find(root, "SharedReview source"))
                 assertNull(ui.find(root, finalText))
                 val after = runBlocking { store.localTaskDetail(id.toString()) }
@@ -851,9 +851,9 @@ class AccountTaskAssignmentTest {
                     historical.saveLocalDraft(id, UUID.fromString(draft.draftId), finalText) {}
                 }
             } else {
-                ui.click("确认保存")
+                ui.click("Save")
             }
-            ui.scrollTo("草稿已存为记忆", forward = false)
+            ui.scrollTo("Draft saved as memory", forward = false)
             val saved = runBlocking { checkNotNull(store.localTaskDetail(id.toString()).draft?.savedMemoryId) }
             runner.sendStatus(1, Bundle().apply { putString("savedFixtureMemory", saved) })
             runBlocking {
@@ -887,15 +887,15 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString("fixtureUser")))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", checkNotNull(args.getString("fixtureUser")))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click(task.currentInstruction)
-            ui.click("确认归入")
-            ui.visible("所选任务已归入当前账号")
+            ui.click("Assign")
+            ui.visible("Selected task assigned to this account")
             if (args.getString("watchDue") == "true") {
                 val signal = checkNotNull(args.getString("clientDone"))
                 runner.sendStatus(1, Bundle().apply { putString("norvelFixture", "ready") })
@@ -978,14 +978,14 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString(userArgument)))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("记忆")
-            ui.scrollTo("归入本机整理任务", true)
-            ui.click("归入本机整理任务")
+            fill(ui, "Username", checkNotNull(args.getString(userArgument)))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Memory")
+            ui.scrollTo("Assign Local Task", true)
+            ui.click("Assign Local Task")
             ui.click(task.currentInstruction)
-            ui.click("确认归入")
+            ui.click("Assign")
             runBlocking {
                 val original = withTimeout(30_000) {
                     var assigned = store.localTaskDetail(task.taskId)
@@ -1072,11 +1072,11 @@ class AccountTaskAssignmentTest {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         val ui = ForegroundControls(runner.uiAutomation)
         try {
-            fill(ui, "用户名", checkNotNull(args.getString(userArg)))
-            fill(ui, "密码", checkNotNull(args.getString("fixturePassword")))
-            ui.click("登录并登记本机")
-            ui.click("我的")
-            ui.visible("本机已登记到此账号")
+            fill(ui, "Username", checkNotNull(args.getString(userArg)))
+            fill(ui, "Password", checkNotNull(args.getString("fixturePassword")))
+            ui.click("Sign In & Register Device")
+            ui.click("Me")
+            ui.visible("This device is registered to this account")
             runner.sendStatus(1, Bundle().apply { putString("norvelFixture", "sources-ready") })
             runBlocking {
                 if (browseOnly) {

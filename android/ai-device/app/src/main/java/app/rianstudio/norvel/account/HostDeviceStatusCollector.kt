@@ -252,7 +252,7 @@ internal data class HostDockSummary(
     val batteryLevel: Int? = null,
     val charging: Boolean = false,
     val batteryTempC: Double? = null,
-    val networkLabel: String = "未知",
+    val networkLabel: String = "Unknown",
     val storageAvailableBytes: Long? = null,
     val memoryUsedPercent: Int? = null,
     val thermalStatus: String = "unknown",
@@ -285,7 +285,7 @@ private fun collectNetworkLabel(context: Context): String {
     val cm = runCatching { context.getSystemService(ConnectivityManager::class.java) }.getOrNull()
     val caps = runCatching {
         cm?.activeNetwork?.let { cm.getNetworkCapabilities(it) }
-    }.getOrNull() ?: return "无网络"
+    }.getOrNull() ?: return "No network"
     return when {
         caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) -> {
             val std = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -299,10 +299,10 @@ private fun collectNetworkLabel(context: Context): String {
                 else -> "Wi-Fi"
             }
         }
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> readCellularGeneration(context) ?: "移动网络"
-        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "有线网络"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_CELLULAR) -> readCellularGeneration(context) ?: "Cellular"
+        caps.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET) -> "Ethernet"
         caps.hasTransport(NetworkCapabilities.TRANSPORT_VPN) -> "VPN"
-        else -> "已联网"
+        else -> "Connected"
     }
 }
 

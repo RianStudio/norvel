@@ -25,14 +25,14 @@ class DayRecallWalkthrough {
         val ui = ForegroundControls(runner.uiAutomation)
         runner.startActivitySync(context.packageManager.getLaunchIntentForPackage(context.packageName)!!
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK))
-        ui.scrollTo("打开本机工作区", true)
-        ui.click("打开本机工作区")
+        ui.scrollTo("Open Local Workspace", true)
+        ui.click("Open Local Workspace")
         if (step == "morning") {
-            ui.visible("初始化设备")
-            ui.click("初始化设备")
+            ui.visible("Initialize Device")
+            ui.click("Initialize Device")
         }
-        ui.scrollTo("文字对话", true)
-        ui.click("文字对话")
+        ui.scrollTo("Text Chat", true)
+        ui.click("Text Chat")
         fun edit(text: String) {
             fun field(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
                 if (n == null) return null
@@ -45,18 +45,18 @@ class DayRecallWalkthrough {
         }
         ui.visible("DeepSeek API Key")
         edit(key)
-        ui.click("启用本次会话")
-        val question = "早上那封邮件，我答应先做什么？只回答待办和标记，没有记录就回答没有记录。"
-        val note = "早上的邮件：我答应先核对交期，内部标记是青梧47。"
-        ui.visible("发送给 DeepSeek")
+        ui.click("Enable Session")
+        val question = "What did I promise to do first for that morning email? Reply only with the action and tag, or say no record if none."
+        val note = "Morning email: I promised to check delivery date first, internal tag Azure47."
+        ui.visible("Send to DeepSeek")
         edit(if (step == "morning") note else question)
         if (step == "recall") chooseRecall(ui)
-        ui.click("发送给 DeepSeek")
-        ui.scrollTo("保存我的消息为记忆", true)
+        ui.click("Send to DeepSeek")
+        ui.scrollTo("Save my message as memory", true)
         if (step == "morning") {
-            ui.click("保存我的消息为记忆")
-            ui.click("确认保存")
-            ui.visible("已保存为记忆")
+            ui.click("Save my message as memory")
+            ui.click("Save")
+            ui.visible("Saved as memory")
         } else {
             val end = SystemClock.elapsedRealtime() + 15000
             var matched = false
@@ -70,8 +70,8 @@ class DayRecallWalkthrough {
                 collect(runner.uiAutomation.rootInActiveWindow)
                 matched = lines.any { line ->
                     when (step) {
-                        "baseline" -> line != question && line.contains("没有记录") && !line.contains("青梧47")
-                        else -> line != note && line.contains("青梧47") && line.contains("核对交期")
+                        "baseline" -> line != question && line.contains("no record", ignoreCase = true) && !line.contains("Azure47")
+                        else -> line != note && line.contains("Azure47") && line.contains("delivery date", ignoreCase = true)
                     }
                 }
                 if (matched) break
@@ -86,18 +86,18 @@ class DayRecallWalkthrough {
             }
             assertTrue("Expected answer absent from the new conversation", matched)
             if (step == "recall") {
-                ui.scrollTo("查看本轮引用（1）", true)
-                ui.click("查看本轮引用（1）")
-                ui.visible("资料 1 · 版本 1 · 设备保存\n$note")
-                ui.click("返回")
+                ui.scrollTo("View Cited (1)", true)
+                ui.click("View Cited (1)")
+                ui.visible("Source 1 · v1 · Saved on device\n$note")
+                ui.click("Back")
             }
         }
     }
 
     private fun chooseRecall(ui: ForegroundControls) {
-        ui.click("回想本机记忆")
-        ui.click("早上的邮件：我答应先核对交期，内部标记是青梧47。")
-        ui.click("使用所选记忆")
-        ui.scrollTo("发送给 DeepSeek", true)
+        ui.click("Recall Local Memories")
+        ui.click("Morning email: I promised to check delivery date first, internal tag Azure47.")
+        ui.click("Use Selected")
+        ui.scrollTo("Send to DeepSeek", true)
     }
 }

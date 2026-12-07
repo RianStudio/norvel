@@ -22,7 +22,7 @@ import app.rianstudio.norvel.core.account.parseServiceConfig
 class ManagedGatewayChatTest {
     private val sampleMessages = listOf(
         ModelMessage("system", "Persona"),
-        ModelMessage("user", "看看这张图", listOf(ModelImage("image/png", Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))))),
+        ModelMessage("user", "Look at this image", listOf(ModelImage("image/png", Base64.getEncoder().encodeToString(byteArrayOf(1, 2, 3))))),
     )
 
     @Test
@@ -35,10 +35,10 @@ class ManagedGatewayChatTest {
         val msgs = payload.getAsJsonArray("messages")
         val contentArr = msgs[1].asJsonObject.getAsJsonArray("content")
         assertEquals("text", contentArr[0].asJsonObject["type"].asString)
-        assertEquals("看看这张图", contentArr[0].asJsonObject["text"].asString)
+        assertEquals("Look at this image", contentArr[0].asJsonObject["text"].asString)
         assertEquals("image_url", contentArr[1].asJsonObject["type"].asString)
 
-        val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"托管模型已收到。\"},\"finish_reason\":null}]}\n\n" +
+        val sse = "data: {\"choices\":[{\"delta\":{\"content\":\"Managed model received.\"},\"finish_reason\":null}]}\n\n" +
             "data: {\"choices\":[{\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":14,\"completion_tokens\":6,\"total_tokens\":20,\"prompt_tokens_details\":{\"cached_tokens\":2}}}\n\n" +
             "data: [DONE]\n\n"
         exchange.responseHeaders.set("Content-Type", "text/event-stream; charset=utf-8")
@@ -52,7 +52,7 @@ class ManagedGatewayChatTest {
             calls = localClient(),
         )
         val events = runBlocking { model.stream("managed-gateway", sampleMessages).toList() }
-        assertEquals(listOf("托管模型已收到。"), events.filterIsInstance<ModelEvent.Text>().map { it.value })
+        assertEquals(listOf("Managed model received."), events.filterIsInstance<ModelEvent.Text>().map { it.value })
         val finish = events.last() as ModelEvent.Finish
         assertFalse(finish.limited)
         assertEquals(ModelUsage(14, 6, 2), finish.usage)
@@ -111,7 +111,7 @@ class ManagedGatewayChatTest {
                   "id": "gemini/gemini-2.5-flash",
                   "provider": "gemini",
                   "model": "gemini-2.5-flash",
-                  "label": "Google AI Studio（gemini-2.5-flash）",
+                  "label": "Google AI Studio (gemini-2.5-flash)",
                   "supports_images": true
                 }
               ],

@@ -44,11 +44,11 @@ class ChatRecallControlTest {
         val store = DeviceStore(context)
         val first = runBlocking {
             store.initialize()
-            store.confirmMemory(MemoryReviewTicket(), "南向那套临街太吵，标记青竹12")
+            store.confirmMemory(MemoryReviewTicket(), "South-facing unit is noisy by street, tag Bamboo12")
         }
-        val other = runBlocking { store.confirmMemory(MemoryReviewTicket(), "南向备选，标记白桦23") }
-        val unrelated = runBlocking { store.confirmMemory(MemoryReviewTicket(), "游泳课，标记红枫34") }
-        val updatedText = "南向那套已换隔音窗，标记紫藤56"
+        val other = runBlocking { store.confirmMemory(MemoryReviewTicket(), "South-facing backup, tag Birch23") }
+        val unrelated = runBlocking { store.confirmMemory(MemoryReviewTicket(), "Swim class, tag Maple34") }
+        val updatedText = "South-facing unit installed soundproof windows, tag Wisteria56"
         val requests = CopyOnWriteArrayList<String>()
         val delayed = CountDownLatch(1)
         val release = CountDownLatch(1)
@@ -62,18 +62,18 @@ class ChatRecallControlTest {
                 check(release.await(30, TimeUnit.SECONDS))
                 if (chain.call().isCanceled()) cancelled.countDown()
             }
-            val stream = """data: {"choices":[{"delta":{"content":"合成回显紫藤56"},"finish_reason":"stop"}]}""" + "\n\n"
+            val stream = """data: {"choices":[{"delta":{"content":"Synthetic echo Wisteria56"},"finish_reason":"stop"}]}""" + "\n\n"
             Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1).code(200).message("OK")
                 .body(stream.toResponseBody("text/event-stream".toMediaType())).build()
         }.build()
         val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
         val conversation = Conversation(scope, DeepSeekChat(client))
-        val draft = TextFieldState("幽兰9988")
+        val draft = TextFieldState("Orchid9988")
         val key = TextFieldState()
         val activity = runner.startActivitySync(Intent(context, ChatActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) as ChatActivity
         val ui = ForegroundControls(runner.uiAutomation)
-        val send = "发送给 DeepSeek"
+        val send = "Send to DeepSeek"
         try {
             runner.runOnMainSync {
                 conversation.enable("fixture-key")
@@ -85,97 +85,97 @@ class ChatRecallControlTest {
                     }
                 }
             }
-            ui.click("回想本机记忆")
-            ui.visible("没有找到相关记忆。可改单个关键词，清空搜索可查看最近记忆。")
-            ui.click("返回")
+            ui.click("Recall Local Memories")
+            ui.visible("No matching memories found. Try a single keyword or clear search to view recent notes.")
+            ui.click("Back")
             assertEquals(0, requests.size)
-            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("南向") }
-            ui.click("本轮引用 0 条 · 查看与选择")
+            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("South-facing") }
+            ui.click("0 Cited · Review & Select")
             ui.visible(first.content)
             ui.visible(other.content)
             ui.click(other.content)
             ui.click(other.content)
             ui.click(first.content)
-            ui.click("使用所选记忆")
+            ui.click("Use Selected")
             runBlocking { store.correctMemory(first.memoryId, first.revision, updatedText) }
-            ui.visible("重新核对本轮引用")
+            ui.visible("Re-verify Cited Notes")
             fun assertSendDisabled() {
                 var button = ui.visible(send)
                 while (!button.isClickable && button.parent != null) button = button.parent
                 assertFalse(button.isEnabled)
             }
             assertSendDisabled()
-            ui.click("重新核对本轮引用")
+            ui.click("Re-verify Cited Notes")
             ui.click(updatedText)
-            ui.click("使用所选记忆")
-            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("南向房怎么样") }
-            ui.visible("重新核对本轮引用")
+            ui.click("Use Selected")
+            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("How is the south-facing unit") }
+            ui.visible("Re-verify Cited Notes")
             assertSendDisabled()
-            ui.click("重新核对本轮引用")
+            ui.click("Re-verify Cited Notes")
             ui.click(updatedText)
-            ui.click("使用所选记忆")
+            ui.click("Use Selected")
             assertEquals(0, requests.size)
             ui.click(send)
-            ui.scrollTo("合成回显紫藤56", true)
+            ui.scrollTo("Synthetic echo Wisteria56", true)
             val body = requests.single()
             val messages = JSONObject(body).getJSONArray("messages")
             assertEquals(3, messages.length())
-            assertEquals("本轮参考资料 1：\n$updatedText", messages.getJSONObject(1).getString("content"))
-            assertEquals("南向房怎么样", messages.getJSONObject(2).getString("content"))
+            assertEquals("Reference note 1:\n$updatedText", messages.getJSONObject(1).getString("content"))
+            assertEquals("How is the south-facing unit", messages.getJSONObject(2).getString("content"))
             for (excluded in listOf(first.content, other.content, unrelated.content, first.memoryId, first.sourceId)) {
                 assertFalse(body.contains(excluded))
             }
-            val receipt = "查看本轮引用（1）"
+            val receipt = "View Cited (1)"
             ui.scrollTo(receipt, true)
             ui.click(receipt)
-            ui.visible("资料 1 · 版本 2 · 设备保存\n$updatedText")
-            runBlocking { store.correctMemory(first.memoryId, 2, "南向更新版本") }
-            ui.visible("资料 1 · 版本 2 · 来源已更正")
-            ui.click("返回")
-            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("南向") }
-            val picker = "本轮引用 0 条 · 查看与选择"
+            ui.visible("Source 1 · v2 · Saved on device\n$updatedText")
+            runBlocking { store.correctMemory(first.memoryId, 2, "South-facing updated version") }
+            ui.visible("Source 1 · v2 · Source updated")
+            ui.click("Back")
+            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("South-facing") }
+            val picker = "0 Cited · Review & Select"
             ui.scrollTo(picker, false)
             ui.click(picker)
             ui.click(other.content)
-            ui.click("使用所选记忆")
+            ui.click("Use Selected")
             runBlocking {
                 val clientId = UUID.randomUUID()
                 val ticket = store.prepareMutation(clientId, MutationKind.DELETE) {}
                 store.mutateMemory(clientId, UUID.fromString(ticket.requestId),
                     MemoryMutation.Delete(UUID.fromString(other.memoryId))) {}
             }
-            ui.visible("重新核对本轮引用")
+            ui.visible("Re-verify Cited Notes")
             assertSendDisabled()
-            ui.click("关闭回想")
+            ui.click("Turn Off Recall")
             ui.click(send)
-            ui.scrollTo("发送时保留的对话中，已带入 0 轮，略过 1 轮。", true)
+            ui.scrollTo("Included 0 recent turn(s), skipped 1.", true)
             assertEquals(2, requests.size)
             val next = JSONObject(requests.last()).getJSONArray("messages")
             assertEquals(2, next.length())
-            assertEquals("南向", next.getJSONObject(1).getString("content"))
-            assertFalse(next.toString().contains("紫藤56"))
+            assertEquals("South-facing", next.getJSONObject(1).getString("content"))
+            assertFalse(next.toString().contains("Wisteria56"))
 
-            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("游泳课") }
-            ui.scrollTo("回想本机记忆", false)
-            ui.click("回想本机记忆")
+            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("Swim class") }
+            ui.scrollTo("Recall Local Memories", false)
+            ui.click("Recall Local Memories")
             ui.click(unrelated.content)
-            ui.click("使用所选记忆")
+            ui.click("Use Selected")
             ui.click(send)
             check(delayed.await(10, TimeUnit.SECONDS))
-            ui.click("关闭回想")
-            ui.scrollTo("已停止生成", true)
+            ui.click("Turn Off Recall")
+            ui.scrollTo("Generation stopped", true)
             release.countDown()
             check(cancelled.await(10, TimeUnit.SECONDS))
 
-            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("游泳课") }
-            ui.scrollTo("回想本机记忆", false)
-            ui.click("回想本机记忆")
+            runner.runOnMainSync { draft.setTextAndPlaceCursorAtEnd("Swim class") }
+            ui.scrollTo("Recall Local Memories", false)
+            ui.click("Recall Local Memories")
             ui.click(unrelated.content)
-            ui.click("使用所选记忆")
+            ui.click("Use Selected")
             val keys = DeviceKeys(DEVICE_KEY_PREFIX)
             keys.keystore.deleteEntry(keys.wrappingAlias)
             ui.click(send)
-            ui.visible("无法核对所选版本，本次未发送。请解锁或重新选择。")
+            ui.visible("Unable to verify selected version; message not sent. Unlock or reselect.")
             assertEquals(3, requests.size)
         } finally {
             release.countDown()

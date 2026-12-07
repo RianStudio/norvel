@@ -98,48 +98,48 @@ internal class AccountWindow {
         if (!signedIn) {
             username.isEnabled = worker == null
             password.isEnabled = worker == null
-            controls += label("登录 Norvel 账号")
-            controls += label("用户名").apply { labelFor = username }
+            controls += label("Sign in to Norvel")
+            controls += label("Username").apply { labelFor = username }
             controls += username
-            controls += label("密码").apply { labelFor = password }
+            controls += label("Password").apply { labelFor = password }
             controls += password
-            controls += button("登录", ::signIn).apply {
+            controls += button("Sign In", ::signIn).apply {
                 background = primary
                 foreground = Color.WHITE
                 isEnabled = isEnabled && origin.isNotEmpty()
             }
-            if (origin.isEmpty()) controls += label("此构建尚未配置账号服务器。")
+            if (origin.isEmpty()) controls += label("Account server is not configured in this build.")
         } else {
             controls += label(username.text)
             val detail = selected
             if (detail == null) {
-                controls += label("我的设备")
-                if (devices.isEmpty() && worker == null && feedback.text.isNullOrEmpty()) controls += label("此账号尚未登记设备")
+                controls += label("My Devices")
+                if (devices.isEmpty() && worker == null && feedback.text.isNullOrEmpty()) controls += label("No devices registered to this account")
                 devices.forEach { device -> controls += button("${device.name} · ${status(device)}") { showDevice(device) } }
-                controls += button("刷新设备列表", ::refresh)
+                controls += button("Refresh Devices", ::refresh)
             } else if (memory != null) {
                 controls += label(detail.device.name)
                 controls += memoryControls(checkNotNull(memory))
-                controls += button("返回设备状态") { clearMemory(); render() }
+                controls += button("Back to Device Status") { clearMemory(); render() }
             } else {
                 controls += label(detail.device.name)
                 controls += label(status(detail.device))
-                detail.lastSeen?.let { controls += label("最近联系  " + DateFormat.getDateTimeInstance().format(Date.from(it))) }
-                controls += label("设备编号  ${detail.device.id}")
+                detail.lastSeen?.let { controls += label("Last seen  " + DateFormat.getDateTimeInstance().format(Date.from(it))) }
+                controls += label("Device ID  ${detail.device.id}")
                 detail.confirmation?.let { controls += label(it.description()) }
-                if (detail.device.online) controls += button("查看设备记忆") { openMemory(detail.device) }
+                if (detail.device.online) controls += button("View Device Memories") { openMemory(detail.device) }
                 if (detail.canRequestConfirmation) {
-                    controls += button("请求设备确认") { showDevice(detail.device, confirm = true) }
+                    controls += button("Request Device Confirmation") { showDevice(detail.device, confirm = true) }
                 }
-                controls += button("刷新设备状态") { showDevice(detail.device) }
-                controls += button("返回设备列表") { selected = null; feedback.text = ""; render() }
+                controls += button("Refresh Device Status") { showDevice(detail.device) }
+                controls += button("Back to Devices") { selected = null; feedback.text = ""; render() }
             }
-            controls += button("退出账号") {
+            controls += button("Sign Out") {
                 val current = checkNotNull(api)
                 run({ current.logout() }) { reset() }
             }
         }
-        if (worker != null) controls += label("正在访问账号服务…")
+        if (worker != null) controls += label("Contacting account service…")
         content.removeAll()
         content.add(column(*controls.toTypedArray()), BorderLayout.NORTH)
         content.revalidate()
@@ -154,39 +154,39 @@ internal class AccountWindow {
     private fun memoryControls(commands: AccountMemoryCommands): List<JComponent> {
         val controls = mutableListOf<JComponent>()
         val marker = DesktopReview.accountDevice(commands.access.deviceId)
-        receipt?.let { controls += label("设备回执 · 版本 " + it.revision) }
+        receipt?.let { controls += label("Device receipt · Revision " + it.revision) }
         if (pending != null) {
-            controls += button("使用原请求确认", ::submitPending)
+            controls += button("Confirm with Original Request", ::submitPending)
             return controls
         }
         val item = record
         if (item != null) {
             controls += JTextArea(item.content).apply { isEditable = false; lineWrap = true; wrapStyleWord = true }
-            controls += label("版本 " + item.revision)
-            controls += label("记录 ID  " + item.id)
+            controls += label("Revision " + item.revision)
+            controls += label("Record ID  " + item.id)
             if (confirmingDelete) {
-                controls += label("删除这条设备记忆？")
-                controls += button("取消删除") { confirmingDelete = false; render() }
-                controls += button("确认删除") { changeMemory(MemoryMutation.Delete(item.id)) }
+                controls += label("Delete this device memory?")
+                controls += button("Cancel") { confirmingDelete = false; render() }
+                controls += button("Confirm Delete") { changeMemory(MemoryMutation.Delete(item.id)) }
             } else if (!marker.isRequired()) {
-                controls += button("删除记忆") { confirmingDelete = true; render() }
+                controls += button("Delete Memory") { confirmingDelete = true; render() }
             }
-            controls += button("返回记忆列表") { listMemories(cursor) }
+            controls += button("Back to Memories") { listMemories(cursor) }
         } else {
             val result = page ?: return controls
-            if (result.records.isEmpty()) controls += label("设备暂无记忆")
+            if (result.records.isEmpty()) controls += label("No memories on this device")
             result.records.forEach { row -> controls += button(row.content.take(100)) { readMemory(row.id) } }
-            result.next?.let { token -> controls += button("下一页") { listMemories(token) } }
-            controls += button(if (cursor == null) "刷新记忆列表" else "返回首页") { listMemories(null) }
+            result.next?.let { token -> controls += button("Next Page") { listMemories(token) } }
+            controls += button(if (cursor == null) "Refresh Memories" else "Back to First Page") { listMemories(null) }
             if (marker.isRequired()) {
-                controls += label("请先在原设备上核对上一次变更。")
-                controls += button("我已在原设备上核对") { run({ marker.open().use { it.clear() } }) {} }
+                controls += label("Please review the previous change on the source device first.")
+                controls += button("I Have Reviewed on Source Device") { run({ marker.open().use { it.clear() } }) {} }
             } else {
-                controls += label("新记忆正文").apply { labelFor = draft }
+                controls += label("New memory content").apply { labelFor = draft }
                 controls += draft
-                controls += button("保存到设备") {
+                controls += button("Save to Device") {
                     val text = validMemoryDraft(draft.text)
-                    if (text == null) feedback.text = "请输入 1 至 4096 字节的记忆正文。"
+                    if (text == null) feedback.text = "Enter 1 to 4,096 bytes of memory content."
                     else changeMemory(MemoryMutation.Create(text))
                 }
             }
@@ -214,7 +214,7 @@ internal class AccountWindow {
                 record = null
                 submitPending()
             } catch (_: Exception) {
-                feedback.text = "请核对上一次变更，并检查本机存储或其他窗口。"
+                feedback.text = "Please review the previous change and check local storage or another window."
             }
         }
     }
@@ -232,7 +232,7 @@ internal class AccountWindow {
                 receipt = result
             } catch (_: Exception) {
                 clearMemory()
-                feedback.text = "设备已回执，请在原设备上核对结果并检查本机存储。"
+                feedback.text = "Device acknowledged the change. Please verify the result on the source device and check local storage."
                 return@run
             }
             releasePending()
@@ -298,7 +298,7 @@ internal class AccountWindow {
                     worker = null
                     previous?.cancel(true)
                     clearMemory()
-                    feedback.text = "无法确认当前授权，请重新打开设备记忆。"
+                    feedback.text = "Unable to confirm the current authorization. Please reopen device memories."
                     render()
                 }
             }
@@ -317,7 +317,7 @@ internal class AccountWindow {
         cursor = null
     }
 
-    private fun status(device: AccountDevice) = if (device.online) "在线" else "离线"
+    private fun status(device: AccountDevice) = if (device.online) "Online" else "Offline"
 
     private fun signIn() {
         if (worker != null || origin.isEmpty()) return
@@ -325,11 +325,11 @@ internal class AccountWindow {
         val name = username.text.trim()
         val secret = try { String(input) } finally { input.fill('\u0000'); password.text = "" }
         if (name.isEmpty() || secret.isEmpty()) {
-            feedback.text = "请输入用户名和密码。"
+            feedback.text = "Please enter both username and password."
             return
         }
         val current = try { AccountApi(origin) } catch (_: IllegalArgumentException) {
-            feedback.text = "此构建的账号服务器地址无效。"
+            feedback.text = "The account server URL in this build is invalid."
             return
         }
         api?.close()
@@ -365,21 +365,21 @@ internal class AccountWindow {
                     success(get())
                 } catch (failure: ExecutionException) {
                     if (pending != null && transient(failure.cause)) {
-                        feedback.text = "尚未确认设备回执，可使用原请求再次核对。"
+                        feedback.text = "Device receipt not yet confirmed. You can retry with the original request."
                         render()
                         return
                     }
                     clearMemory()
                     when ((failure.cause as? AccountFailure)?.status) {
                         401 -> {
-                            val message = if (signedIn) "登录已过期，请重新登录。" else "用户名或密码错误。"
+                            val message = if (signedIn) "Session expired. Please sign in again." else "Incorrect username or password."
                             reset()
                             feedback.text = message
                         }
-                        404 -> { selected = null; devices = emptyList(); feedback.text = "当前账号中找不到这台设备。请刷新列表。" }
-                        409 -> feedback.text = "设备状态已变化，请刷新后重试。"
-                        429 -> feedback.text = "尝试过于频繁，请稍后再试。"
-                        else -> feedback.text = "操作未完成，请检查账号服务后重试。"
+                        404 -> { selected = null; devices = emptyList(); feedback.text = "Device not found in this account. Please refresh the list." }
+                        409 -> feedback.text = "Device state changed. Please refresh and try again."
+                        429 -> feedback.text = "Too many attempts. Please try again later."
+                        else -> feedback.text = "Operation did not complete. Please check the account service and try again."
                     }
                 }
                 render()

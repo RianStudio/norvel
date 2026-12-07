@@ -30,17 +30,25 @@ class SpeechChunksTest {
 
     @Test fun splitsDecimalPriceSentenceAtNaturalBoundaryWithSmallLimit() {
         assertValidChunks(
-            "价格12.50元。还有灯泡！",
+            "\u4ef7\u683c12.50\u5143\u3002\u8fd8\u6709\u706f\u6ce1\uff01",
             limit = 9,
-            expected = listOf("价格12.50元。", "还有灯泡！"),
+            expected = listOf("\u4ef7\u683c12.50\u5143\u3002", "\u8fd8\u6709\u706f\u6ce1\uff01"),
+        )
+        assertValidChunks(
+            "Price is $12.50. Need a lamp!",
+            limit = 20,
+            expected = listOf("Price is $12.50. ", "Need a lamp!"),
         )
     }
 
     @Test fun handlesChineseAndEnglishTerminalsAndClosingQuotes() {
+        val c1 = "\u4ed6\u8bf4\uff1a\u201c\u597d\u3002\u201d"
+        val c2 = "\u4e0b\u4e00\u53e5\uff1f"
+        val c3 = "\u771f\u7684\u5417\uff1f\uff01"
         assertValidChunks(
-            "他说：“好。”下一句？真的吗？！",
+            "$c1$c2$c3",
             limit = 20,
-            expected = listOf("他说：“好。”", "下一句？", "真的吗？！"),
+            expected = listOf(c1, c2, c3),
         )
         assertValidChunks(
             "Hello Dr. Wang. Visit https://example.com/a.b?x=1! Done.",
@@ -51,45 +59,45 @@ class SpeechChunksTest {
 
     @Test fun protectsNumberedListsCodeAndMathPeriods() {
         assertValidChunks(
-            "1. 价格12.50元。\n2. 还有灯泡！",
+            "1. Price is $12.50.\n2. Need a lamp!",
             limit = 24,
-            expected = listOf("1. 价格12.50元。\n", "2. 还有灯泡！"),
+            expected = listOf("1. Price is $12.50.\n", "2. Need a lamp!"),
         )
         assertValidChunks(
-            "运行 `foo.bar()` 完成。下一句。",
+            "Run `foo.bar()` now. Next line.",
             limit = 32,
-            expected = listOf("运行 `foo.bar()` 完成。", "下一句。"),
+            expected = listOf("Run `foo.bar()` now. ", "Next line."),
         )
         assertValidChunks(
-            "```kotlin\nval a = b.c()\n```\n继续说明。结束。",
-            limit = 40,
-            expected = listOf("```kotlin\nval a = b.c()\n```\n继续说明。", "结束。"),
+            "```kotlin\nval a = b.c()\n```\nKeep going. End.",
+            limit = 42,
+            expected = listOf("```kotlin\nval a = b.c()\n```\nKeep going. ", "End."),
         )
         assertValidChunks(
-            "公式 \$a。b = 1.5\$ 成立。第二句。",
+            "Formula \$a.b = 1.5\$ holds. Second sentence.",
             limit = 32,
-            expected = listOf("公式 \$a。b = 1.5\$ 成立。", "第二句。"),
+            expected = listOf("Formula \$a.b = 1.5\$ holds. ", "Second sentence."),
         )
         assertValidChunks(
-            "推导 \$\$x。y = 2.5\$\$ 完成！继续。",
+            "Proof \$\$x.y = 2.5\$\$ done! Continue.",
             limit = 32,
-            expected = listOf("推导 \$\$x。y = 2.5\$\$ 完成！", "继续。"),
+            expected = listOf("Proof \$\$x.y = 2.5\$\$ done! ", "Continue."),
         )
         assertValidChunks(
-            "预算\$100，运费\$20。明天结算。",
+            "Budget \$100, shipping \$20. Settle tomorrow.",
             limit = 32,
-            expected = listOf("预算\$100，运费\$20。", "明天结算。"),
+            expected = listOf("Budget \$100, shipping \$20. ", "Settle tomorrow."),
         )
     }
 
     @Test fun longReplyKeepsEmojiAcrossEngineLimitAndHandlesEmptyInput() {
         assertValidChunks("", limit = 9, expected = emptyList())
-        assertValidChunks("答🌱复。", limit = 2, expected = listOf("答", "🌱", "复。"))
-        assertValidChunks("一二🌱三四", limit = 3, expected = listOf("一二", "🌱三", "四"))
-        val unpunctuated = "没有标点的超长单句".repeat(12)
+        assertValidChunks("A🌱B.", limit = 2, expected = listOf("A", "🌱", "B."))
+        assertValidChunks("ab🌱cd", limit = 3, expected = listOf("ab", "🌱c", "d"))
+        val unpunctuated = "unpunctuatedlongword".repeat(12)
         val sliced = assertValidChunks(unpunctuated, limit = 15)
         assertTrue(sliced.size > 1)
-        val reply = "测试🌱".repeat(1300)
+        val reply = "test🌱".repeat(1300)
         assertValidChunks(reply, limit = 4000)
     }
 
@@ -116,13 +124,13 @@ class SpeechChunksTest {
         assertTrue(runner.submit("", 20).isEmpty())
         assertTrue(queued.isEmpty())
 
-        val submitted = runner.submit("价格12.50元。还有灯泡！第三句。", 20)
-        assertEquals(listOf("价格12.50元。", "还有灯泡！", "第三句。"), submitted)
+        val submitted = runner.submit("Price is $12.50. Need a lamp! Third.", 20)
+        assertEquals(listOf("Price is $12.50. ", "Need a lamp! ", "Third."), submitted)
         assertEquals(
             listOf(
-                Triple("价格12.50元。", true, "7-0"),
-                Triple("还有灯泡！", false, "7-1"),
-                Triple("第三句。", false, "7-2"),
+                Triple("Price is $12.50. ", true, "7-0"),
+                Triple("Need a lamp! ", false, "7-1"),
+                Triple("Third.", false, "7-2"),
             ),
             queued,
         )
@@ -142,16 +150,16 @@ class SpeechChunksTest {
 
     @Test fun markdownToSpokenTextStripsMarkupWhilePreservingProseNumbersAndIdentifiers() {
         val raw = """
-            ## 核对清单
-            > 请检查 **门号7号** 与 *客厅* 的 `amber-7` 参数。
-            - [x] 已核对价格12.50元，计算 2 * 3 = 6 与 2 * 3 * 4。
-            - 说明文档：[点击查看](https://untrusted.example/path) 与 !["示意图"](https://img.example/a.png)
-            - 标识符 foo_bar_baz 保持原样，但 _斜体词_ 去掉下划线，~~作废项~~ 去掉删除线。
+            ## Checklist
+            > Check **Door 7** and *living room* `amber-7` value.
+            - [x] Verified price $12.50, computed 2 * 3 = 6 and 2 * 3 * 4.
+            - Docs: [View guide](https://untrusted.example/path) and !["Diagram"](https://img.example/a.png)
+            - Identifier foo_bar_baz stays intact, while _italic_ loses underscores and ~~strikethrough~~ loses tildes.
             ```kotlin
             val ignored = 42
             ```
             ---
-            最后核对 \*重要\* 标记。
+            Finally verify \*important\* flag.
         """.trimIndent()
         val spoken = markdownToSpokenText(raw)
         assertFalse(spoken.contains("##"))
@@ -160,28 +168,28 @@ class SpeechChunksTest {
         assertFalse(spoken.contains("`"))
         assertFalse(spoken.contains("untrusted.example"))
         assertFalse(spoken.contains("val ignored = 42"))
-        assertTrue(spoken.contains("核对清单。"))
-        assertTrue(spoken.contains("门号7号"))
-        assertTrue(spoken.contains("客厅"))
+        assertTrue(spoken.contains("Checklist."))
+        assertTrue(spoken.contains("Door 7"))
+        assertTrue(spoken.contains("living room"))
         assertTrue(spoken.contains("amber-7"))
-        assertTrue(spoken.contains("12.50元"))
+        assertTrue(spoken.contains("$12.50"))
         assertTrue(spoken.contains("2 * 3 = 6"))
         assertTrue(spoken.contains("2 * 3 * 4"))
-        assertTrue(spoken.contains("点击查看"))
+        assertTrue(spoken.contains("View guide"))
         assertTrue(spoken.contains("foo_bar_baz"))
-        assertTrue(spoken.contains("斜体词"))
-        assertTrue(spoken.contains("作废项"))
-        assertTrue(spoken.contains("代码片段已略过。"))
-        assertTrue(spoken.contains("*重要*"))
+        assertTrue(spoken.contains("italic"))
+        assertTrue(spoken.contains("strikethrough"))
+        assertTrue(spoken.contains("Code snippet skipped."))
+        assertTrue(spoken.contains("*important*"))
         assertTrue(speechChunks(spoken, 48).isNotEmpty())
     }
 
     @Test fun appendCompanionTranscriptAppendsAndEnforcesUtf8Cap() {
         assertEquals("" to false, appendCompanionTranscript("", "   "))
-        assertEquals("明天买灯泡" to false, appendCompanionTranscript("", " 明天买灯泡 "))
-        assertEquals("第一句\n第二句" to false, appendCompanionTranscript("第一句", "第二句"))
+        assertEquals("Buy bulbs tomorrow" to false, appendCompanionTranscript("", " Buy bulbs tomorrow "))
+        assertEquals("First line\nSecond line" to false, appendCompanionTranscript("First line", "Second line"))
         val nearLimit = "a".repeat(2_045)
-        val (kept, exceeded) = appendCompanionTranscript(nearLimit, "中文字")
+        val (kept, exceeded) = appendCompanionTranscript(nearLimit, "\u4e2d\u6587\u5b57")
         assertTrue(exceeded)
         assertEquals(nearLimit, kept)
     }

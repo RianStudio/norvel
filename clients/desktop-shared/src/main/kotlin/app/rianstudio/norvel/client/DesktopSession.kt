@@ -87,7 +87,7 @@ internal class DesktopSession(
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                state = state.copy(loading = false, message = "请选择有效的设备叶证书文件。")
+                state = state.copy(loading = false, message = "Please select a valid device leaf certificate file.")
             }
         }
     }
@@ -97,12 +97,12 @@ internal class DesktopSession(
         if (state.stage != DesktopStage.SETUP || !fingerprintConfirmed || state.loading) return
         val origin = deviceOrigin(address)
         if (origin == null) {
-            state = state.copy(message = "请输入设备显示的局域网 HTTPS 地址。")
+            state = state.copy(message = "Enter the LAN HTTPS address shown on the device.")
             return
         }
         val code = input.trim()
         if (!shortSecret.matches(code)) {
-            state = state.copy(message = "请输入设备显示的一次性配对码。")
+            state = state.copy(message = "Enter the one-time pairing code shown on the device.")
             return
         }
         state = state.copy(stage = DesktopStage.CONNECTING, message = null)
@@ -163,7 +163,7 @@ internal class DesktopSession(
         if (!state.canSubmitDraft) return
         val content = validMemoryDraft(text)
         if (content == null) {
-            state = state.copy(message = "请输入有效正文，最多 4096 个 UTF-8 字节。")
+            state = state.copy(message = "Enter valid content, up to 4,096 UTF-8 bytes.")
             return
         }
         startMutation(MemoryMutation.Create(content))
@@ -319,9 +319,9 @@ internal class DesktopSession(
 
 private fun closeReview(handle: DesktopReview.Handle) { runCatching { handle.close() } }
 
-private const val reviewStorageMessage = "请检查本机存储，或关闭正在变更记忆的另一窗口。"
-private const val offlineMessage = "设备不可达。请检查局域网和设备服务。"
-private const val certificateMessage = "设备证书验证失败。请核对地址和证书。"
+private const val reviewStorageMessage = "Please check local storage or close another window that is modifying memories."
+private const val offlineMessage = "Device unreachable. Check your LAN connection and the device service."
+private const val certificateMessage = "Device certificate verification failed. Check the address and certificate."
 private val sessionFailures = setOf("REVOKED", "UNAUTHENTICATED", "SESSION_EXPIRED", "SERVICE_STOPPED")
 
 private val memoryFailures = setOf("FORBIDDEN", "NOT_FOUND", "DEVICE_LOCKED", "KEY_UNAVAILABLE", "STORAGE_UNAVAILABLE", "RATE_LIMITED")
@@ -331,20 +331,20 @@ private fun messageFor(failure: Exception): String = when (failure) {
     is SSLException -> when (failure.kind()) {
         TlsFailure.CERTIFICATE -> certificateMessage
         TlsFailure.NETWORK -> offlineMessage
-        TlsFailure.NEGOTIATION -> "无法建立安全连接。请检查网络、设备服务和证书。"
+        TlsFailure.NEGOTIATION -> "Could not establish a secure connection. Check your network, device service, and certificate."
     }
     is IOException -> offlineMessage
     is ProtocolFailure -> when (failure.code) {
-        "REVOKED", "UNAUTHENTICATED", "SESSION_EXPIRED" -> "设备授权已撤销或会话已过期。请重新配对。"
-        "PAIRING_EXPIRED" -> "配对已过期。请在 Android 上重新开启配对。"
-        "DEVICE_LOCKED" -> "请解锁 Android 设备后重试。"
-        "FORBIDDEN" -> "设备未授予此记忆操作的权限。"
-        "NOT_FOUND" -> "这条记忆已无法读取。请刷新列表。"
-        "KEY_UNAVAILABLE", "STORAGE_UNAVAILABLE" -> "Android 设备暂时无法读取记忆。"
-        "RATE_LIMITED" -> "请求过于频繁，请稍后再试。"
-        "SERVICE_STOPPED" -> "设备服务已停止。请重新开启配对。"
-        "CONFLICT", "REQUEST_EXPIRED" -> "原请求无法重试。请到设备核对记录。"
-        else -> "设备返回的响应无效。请重新连接。"
+        "REVOKED", "UNAUTHENTICATED", "SESSION_EXPIRED" -> "Device authorization was revoked or the session expired. Please pair again."
+        "PAIRING_EXPIRED" -> "Pairing expired. Start pairing again on Android."
+        "DEVICE_LOCKED" -> "Unlock the Android device and try again."
+        "FORBIDDEN" -> "The device has not granted permission for this memory operation."
+        "NOT_FOUND" -> "This memory is no longer available. Refresh the list."
+        "KEY_UNAVAILABLE", "STORAGE_UNAVAILABLE" -> "The Android device is temporarily unable to read memories."
+        "RATE_LIMITED" -> "Too many requests. Please wait and try again."
+        "SERVICE_STOPPED" -> "Device service stopped. Start pairing again."
+        "CONFLICT", "REQUEST_EXPIRED" -> "The original request cannot be retried. Verify records on the device."
+        else -> "The device returned an invalid response. Please reconnect."
     }
-    else -> "无法建立设备连接。请重试。"
+    else -> "Could not connect to the device. Please try again."
 }

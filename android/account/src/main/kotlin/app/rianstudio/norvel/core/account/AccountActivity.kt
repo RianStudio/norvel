@@ -215,7 +215,7 @@ abstract class AccountActivity : ComponentActivity() {
         }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            topBar = { NorvelTopBar(title = if (isDevice) "Norvel 设备" else "Norvel") },
+            topBar = { NorvelTopBar(title = if (isDevice) "Norvel Device" else "Norvel") },
         ) { insets ->
             Box(
                 Modifier.fillMaxSize().padding(insets).imePadding(),
@@ -229,20 +229,20 @@ abstract class AccountActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (!signedIn && checkingSavedSession && AccountLoginState.retained == null) {
-                        Text("正在恢复账号…", style = MaterialTheme.typography.titleMedium)
+                        Text("Restoring account…", style = MaterialTheme.typography.titleMedium)
                     } else if (!signedIn && AccountLoginState.retained != null) {
-                        Text(if (busy) "正在恢复账号…" else "需要连接账号服务以恢复使用。", style = MaterialTheme.typography.titleMedium)
+                        Text(if (busy) "Restoring account…" else "Connect to the account service to resume.", style = MaterialTheme.typography.titleMedium)
                         if (!busy) {
                             Button(
                                 onClick = ::restoreLogin,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text("重试连接") }
+                            ) { Text("Retry Connection") }
                             OutlinedButton(
                                 onClick = ::signOut,
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("退出账号") }
+                            ) { Text("Sign Out") }
                         }
                     } else if (!signedIn) {
                         if (accountOrigin.isNotBlank()) {
@@ -268,19 +268,19 @@ abstract class AccountActivity : ComponentActivity() {
                             NorvelBrandMark(size = 64.dp, shape = RoundedCornerShape(18.dp))
                             Text(
                                 when {
-                                    signupMode && isDevice -> "创建账号并初始化宿主"
-                                    signupMode -> "创建 Norvel 账号"
-                                    isDevice -> "登录 Norvel 设备端"
-                                    else -> "登录 Norvel"
+                                    signupMode && isDevice -> "Create Account & Initialize Host"
+                                    signupMode -> "Create Norvel Account"
+                                    isDevice -> "Sign In to Norvel Device"
+                                    else -> "Sign In to Norvel"
                                 },
                                 style = MaterialTheme.typography.headlineSmall,
                                 textAlign = TextAlign.Center,
                             )
                             Text(
                                 if (isDevice) {
-                                    "登录账号并登记本机为你的唯一权威长期记忆宿主。"
+                                    "Sign in and register this device as your authoritative long-term memory host."
                                 } else {
-                                    "连接你的权威宿主设备，继续日常陪伴与加密笔记管理。"
+                                    "Connect to your authoritative host device to continue daily chats and encrypted notes."
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -309,7 +309,7 @@ abstract class AccountActivity : ComponentActivity() {
                                             },
                                             shape = SegmentedButtonDefaults.itemShape(0, 2),
                                             enabled = !busy,
-                                        ) { Text("登录") }
+                                        ) { Text("Sign In") }
                                         SegmentedButton(
                                             selected = creatingAccount,
                                             onClick = {
@@ -318,14 +318,14 @@ abstract class AccountActivity : ComponentActivity() {
                                             },
                                             shape = SegmentedButtonDefaults.itemShape(1, 2),
                                             enabled = !busy,
-                                        ) { Text("创建账号") }
+                                        ) { Text("Create Account") }
                                     }
                                 } else {
-                                    Text("账号登录", style = MaterialTheme.typography.titleMedium)
+                                    Text("Account Sign In", style = MaterialTheme.typography.titleMedium)
                                 }
                                 OutlinedTextField(
                                     state = username,
-                                    label = { Text("用户名") },
+                                    label = { Text("Username") },
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = !busy,
                                     lineLimits = TextFieldLineLimits.SingleLine,
@@ -334,7 +334,7 @@ abstract class AccountActivity : ComponentActivity() {
                                 )
                                 OutlinedSecureTextField(
                                     state = password,
-                                    label = { Text(if (signupMode) "密码（至少 12 位）" else "密码") },
+                                    label = { Text(if (signupMode) "Password (at least 12 characters)" else "Password") },
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),
                                     textObfuscationMode = if (showPassword) {
@@ -349,7 +349,7 @@ abstract class AccountActivity : ComponentActivity() {
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
                                         ) {
-                                            Text(if (showPassword) "隐藏" else "显示")
+                                            Text(if (showPassword) "Hide" else "Show")
                                         }
                                     },
                                     shape = ContinuousRoundedRectangle(16.dp),
@@ -358,7 +358,7 @@ abstract class AccountActivity : ComponentActivity() {
                                 if (signupMode) {
                                     OutlinedSecureTextField(
                                         state = confirmPassword,
-                                        label = { Text("确认密码") },
+                                        label = { Text("Confirm password") },
                                         enabled = !busy,
                                         modifier = Modifier.fillMaxWidth(),
                                         textObfuscationMode = if (showPassword) {
@@ -372,7 +372,7 @@ abstract class AccountActivity : ComponentActivity() {
                                     if (serviceConfig.inviteRequired) {
                                         OutlinedTextField(
                                             state = inviteCode,
-                                            label = { Text("邀请码") },
+                                            label = { Text("Invite code") },
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !busy,
                                             lineLimits = TextFieldLineLimits.SingleLine,
@@ -381,7 +381,7 @@ abstract class AccountActivity : ComponentActivity() {
                                         )
                                     }
                                     Text(
-                                        "用户名支持 3–32 位字母、数字、点、下划线或短横线。",
+                                        "Usernames must be 3–32 characters (letters, digits, '.', '_', or '-').",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -397,15 +397,15 @@ abstract class AccountActivity : ComponentActivity() {
                                 ) {
                                     Text(
                                         when {
-                                            signupMode && isDevice -> "创建账号并登记本机"
-                                            signupMode -> "创建账号"
-                                            isDevice -> "登录并登记本机"
-                                            else -> "登录"
+                                            signupMode && isDevice -> "Create Account & Register Device"
+                                            signupMode -> "Create Account"
+                                            isDevice -> "Sign In & Register Device"
+                                            else -> "Sign In"
                                         },
                                     )
                                 }
                                 if (accountOrigin.isBlank()) {
-                                    NorvelStatusBanner("此构建尚未配置账号服务器。", isError = false)
+                                    NorvelStatusBanner("Account server is not configured in this build.", isError = false)
                                 }
                             }
                         }
@@ -415,20 +415,20 @@ abstract class AccountActivity : ComponentActivity() {
                         if (isDevice) {
                             val device = registeredDevice
                             if (device != null) {
-                                Text("本机已登记到此账号")
+                                Text("This device is registered to this account")
                                 DeviceName(device)
                                 session?.let { api -> key(api) { LocalTaskAssignment(api) } }
                             } else {
-                                if (!busy) Text("账号已登录，本机尚未登记。")
-                                Button(onClick = ::loadDevices, enabled = !busy) { Text("重新登记本机") }
+                                if (!busy) Text("Signed in, but this device is not registered yet.")
+                                Button(onClick = ::loadDevices, enabled = !busy) { Text("Register Device") }
                             }
                         } else {
                             DeviceDirectory()
                         }
-                        TextButton(onClick = ::signOut, enabled = !busy) { Text("退出账号") }
+                        TextButton(onClick = ::signOut, enabled = !busy) { Text("Sign Out") }
                     }
                     LocalNoticeSettings()
-                    if (presenceIssue) Text("暂时无法更新本机在线状态，正在重试。")
+                    if (presenceIssue) Text("Unable to update online presence. Retrying.")
                     if (busy) {
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxWidth(),
@@ -437,7 +437,7 @@ abstract class AccountActivity : ComponentActivity() {
                         )
                     }
                     if (message.isNotEmpty()) NorvelStatusBanner(message, isError = true)
-                    if (isDevice) TextButton(onClick = { openLocalDevice(registeredDevice != null) }, enabled = !busy) { Text("打开本机工作区") }
+                    if (isDevice) TextButton(onClick = { openLocalDevice(registeredDevice != null) }, enabled = !busy) { Text("Open Local Workspace") }
                 }
             }
         }
@@ -449,14 +449,14 @@ abstract class AccountActivity : ComponentActivity() {
         BackHandler(enabled = selected != null) { leaveDetail() }
         if (selected != null) {
             Text(selected.device.name, style = MaterialTheme.typography.headlineSmall)
-            Text(if (selected.device.online) "在线" else "离线")
+            Text(if (selected.device.online) "Online" else "Offline")
             selected.lastSeen?.let {
-                Text("最近联系  " + DateFormat.getDateTimeInstance().format(Date.from(it)))
+                Text("Last seen " + DateFormat.getDateTimeInstance().format(Date.from(it)))
             }
             if (!selected.device.online) {
-                Text("请让宿主联网、解锁，并回到同一账号的 Norvel 页面。此页会自动检查宿主是否恢复在线。")
+                Text("Keep the host device online, unlocked, and open on the same Norvel account. This page checks automatically.")
             }
-            Text("设备编号", style = MaterialTheme.typography.labelMedium)
+            Text("Device ID", style = MaterialTheme.typography.labelMedium)
             Text(selected.device.id.toString())
             val api = session
             val keys = memoryKeys
@@ -466,24 +466,24 @@ abstract class AccountActivity : ComponentActivity() {
                     SelectedMemory(api, keys, selected.device) { DeviceResponseCheck(selected) }
                 }
             } else DeviceResponseCheck(selected)
-            OutlinedButton(onClick = { showDetail(selected.device.id) }, enabled = !busy) { Text("刷新设备状态") }
-            TextButton(onClick = ::leaveDetail) { Text("返回设备列表") }
+            OutlinedButton(onClick = { showDetail(selected.device.id) }, enabled = !busy) { Text("Refresh Status") }
+            TextButton(onClick = ::leaveDetail) { Text("Back to Devices") }
         } else {
-            Text("我的设备", style = MaterialTheme.typography.headlineSmall)
-            if (!busy && devices.isEmpty() && message.isEmpty()) Text("此账号尚未登记设备")
+            Text("My Devices", style = MaterialTheme.typography.headlineSmall)
+            if (!busy && devices.isEmpty() && message.isEmpty()) Text("No devices registered to this account yet.")
             val nameCounts = remember(devices) { devices.groupingBy { it.name }.eachCount() }
             for (device in devices) {
                 OutlinedButton(onClick = { showDetail(device.id) }, enabled = !busy, modifier = Modifier.fillMaxWidth()) {
                     Column(Modifier.weight(1f)) {
                         Text(device.name)
                         if (nameCounts.getValue(device.name) > 1) {
-                            Text("设备编号 ${device.id}", style = MaterialTheme.typography.bodySmall)
+                            Text("Device ID: ${device.id}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    Text(if (device.online) "在线" else "离线")
+                    Text(if (device.online) "Online" else "Offline")
                 }
             }
-            OutlinedButton(onClick = ::loadDevices, enabled = !busy) { Text("刷新设备列表") }
+            OutlinedButton(onClick = ::loadDevices, enabled = !busy) { Text("Refresh Devices") }
         }
     }
 
@@ -502,7 +502,7 @@ abstract class AccountActivity : ComponentActivity() {
         }
         if (selected.canRequestConfirmation) {
             TextButton(onClick = { showDetail(selected.device.id, confirm = true) }, enabled = !busy) {
-                Text("检查设备响应")
+                Text("Check Device Response")
             }
         }
     }
@@ -535,12 +535,12 @@ abstract class AccountActivity : ComponentActivity() {
         val draft = nameDraft
         if (draft == null) {
             Text(device.name, style = MaterialTheme.typography.titleMedium)
-            if (showId) Text("设备编号 ${device.id}", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { showId = !showId }) { Text(if (showId) "收起设备编号" else "查看设备编号") }
-            TextButton(onClick = { nameDraft = device.name }, enabled = !busy) { Text("修改本机名称") }
+            if (showId) Text("Device ID: ${device.id}", style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { showId = !showId }) { Text(if (showId) "Hide Device ID" else "Show Device ID") }
+            TextButton(onClick = { nameDraft = device.name }, enabled = !busy) { Text("Rename Device") }
         } else {
             OutlinedTextField(value = draft, onValueChange = { if (it.length <= 64) nameDraft = it },
-                label = { Text("本机名称") }, singleLine = true, enabled = !busy)
+                label = { Text("Device name") }, singleLine = true, enabled = !busy)
             Row {
                 Button(enabled = !busy && draft.isNotBlank(), onClick = {
                     val name = nameDraft?.takeIf { it.isNotBlank() } ?: return@Button
@@ -549,8 +549,8 @@ abstract class AccountActivity : ComponentActivity() {
                         registeredDevice = device.copy(name = withContext(Dispatchers.IO) { api.rename(name) })
                         nameDraft = null
                     }
-                }) { Text("保存名称") }
-                TextButton(onClick = { nameDraft = null }, enabled = !busy) { Text("取消") }
+                }) { Text("Save Name") }
+                TextButton(onClick = { nameDraft = null }, enabled = !busy) { Text("Cancel") }
             }
         }
     }
@@ -612,7 +612,7 @@ abstract class AccountActivity : ComponentActivity() {
         val keys = memoryKeys
         val name = username.text.toString().trim()
         if (active == null || keys == null || name.isEmpty()) {
-            onResult("当前未登录。")
+            onResult("Not signed in.")
             return
         }
         lifecycleScope.launch {
@@ -631,13 +631,13 @@ abstract class AccountActivity : ComponentActivity() {
                     clearSession()
                 }
                 val msg = if (failure.status == 401 && failure.errorCode == "INVALID_CREDENTIALS") {
-                    "当前密码不正确。"
+                    "Current password is incorrect."
                 } else {
                     accountErrorMessage(failure.status, failure.errorCode)
                 }
                 onResult(msg)
             } catch (_: Exception) {
-                onResult("修改密码失败，请检查网络连接后重试。")
+                onResult("Failed to change password. Check your network connection and try again.")
             }
         }
     }
@@ -645,7 +645,7 @@ abstract class AccountActivity : ComponentActivity() {
     private fun deleteOwnAccount(currentPassword: String, onResult: (String?) -> Unit) {
         val active = session
         if (active == null) {
-            onResult("当前未登录。")
+            onResult("Not signed in.")
             return
         }
         lifecycleScope.launch {
@@ -663,13 +663,13 @@ abstract class AccountActivity : ComponentActivity() {
                     clearSession()
                 }
                 val msg = if (failure.status == 403 && failure.errorCode == "INVALID_PASSWORD") {
-                    "当前密码不正确，请重新输入。"
+                    "Current password is incorrect. Please try again."
                 } else {
                     accountErrorMessage(failure.status, failure.errorCode)
                 }
                 onResult(msg)
             } catch (_: Exception) {
-                onResult("注销失败，请检查网络连接后重试。")
+                onResult("Failed to delete account. Check your network connection and try again.")
             }
         }
     }
@@ -813,7 +813,7 @@ abstract class AccountActivity : ComponentActivity() {
                         401, 409 -> {
                             operation?.cancel()
                             clearSession()
-                            message = if (failure.status == 409) DEVICE_SESSION_ENDED else "登录已过期，请重新登录。"
+                            message = if (failure.status == 409) DEVICE_SESSION_ENDED else "Session expired. Please sign in again."
                             return@launch
                         }
                         else -> presenceIssue = true
@@ -867,7 +867,7 @@ abstract class AccountActivity : ComponentActivity() {
                     hasDetail = detail != null,
                 )
             } catch (_: Exception) {
-                message = "操作未完成，请检查设备状态与账号服务后重试。"
+                message = "Action could not be completed. Check your device status and account service, then try again."
             } finally {
                 if (operation === coroutineContext[Job]) busy = false
             }
@@ -959,7 +959,7 @@ abstract class AccountActivity : ComponentActivity() {
     }
 
     private companion object {
-        const val DEVICE_SESSION_ENDED = "本次设备会话已结束，请重新登录。"
+        const val DEVICE_SESSION_ENDED = "This device session has ended. Please sign in again."
     }
 }
 

@@ -100,7 +100,7 @@ internal fun modelSwitchedNotice(previousProvider: String?, nextProvider: String
     val previous = previousProvider?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     val next = nextProvider?.trim()?.takeIf { it.isNotEmpty() } ?: return null
     if (previous == next) return null
-    return "已切换至 $next，继续同一段对话并继承全部记忆。"
+    return "Switched to $next. Continuing the same conversation with all memories preserved."
 }
 
 internal enum class CompanionAction { READ, SEND, UPDATE_SUMMARY, COMPRESS, SAVE_MEMORY, CREATE_TASK, SET_REMINDER }
@@ -125,9 +125,9 @@ internal fun compressionCommittedDuringReconnect(
     after.summary.isNotBlank()
 
 internal fun formatRetryWaitSeconds(seconds: Int): String = when {
-    seconds < 60 -> "$seconds 秒"
-    seconds % 60 == 0 -> "${seconds / 60} 分钟"
-    else -> "${seconds / 60} 分 ${seconds % 60} 秒"
+    seconds < 60 -> "$seconds s"
+    seconds % 60 == 0 -> "${seconds / 60} min"
+    else -> "${seconds / 60} min ${seconds % 60} s"
 }
 
 internal fun companionFailureMessage(
@@ -135,62 +135,62 @@ internal fun companionFailureMessage(
     action: CompanionAction,
     retryAfterSeconds: Int? = null,
 ): String {
-    val waitHint = retryAfterSeconds?.takeIf { it > 0 }?.let { "建议约 ${formatRetryWaitSeconds(it)}后再试。" }
+    val waitHint = retryAfterSeconds?.takeIf { it > 0 }?.let { "Try again in about ${formatRetryWaitSeconds(it)}." }
     return when (code) {
-        "DEVICE_LOCKED" -> "宿主已锁屏。请先解锁宿主，再点刷新。"
-        "KEY_UNAVAILABLE", "STORAGE_UNAVAILABLE" -> "宿主暂时无法打开加密存储，请回到宿主检查后刷新。"
-        "UNAUTHENTICATED", "SESSION_EXPIRED", "REVOKED", "FORBIDDEN" -> "当前账号或记忆授权已失效，请重新连接后重试。"
-        "FOLLOWUP_DISABLED" -> "宿主未启用云端对话，请在宿主账号页启用后再试。"
-        "CONVERSATION_BUSY" -> "宿主正在处理这段对话，请稍后再试。"
-        "NOTHING_TO_COMPRESS" -> "当前没有待压缩的近期对话。"
-        "SUMMARY_TOO_LONG" -> "压缩后的概述超过 4,096 字节上限，请先精简或编辑现有概述后再试。"
-        "MODEL_AUTHENTICATION" -> "宿主的云端模型 API Key 无效，请在宿主重新启用并输入有效密钥。"
-        "MODEL_BALANCE" -> "宿主的云端模型账户余额不足，请检查后再试。"
-        "MODEL_RATE_LIMIT" -> waitHint?.let { "云端模型请求过于频繁，$it" } ?: "云端模型请求过于频繁，请稍后再试。"
-        "MODEL_PROVIDER_INTERRUPTED" -> waitHint?.let { "云端模型服务中断了本次生成，$it" } ?: "云端模型服务中断了本次生成，请稍后重试。"
-        "MODEL_INSUFFICIENT_RESOURCES" -> waitHint?.let { "云端模型当前推理资源不足，$it" } ?: "云端模型当前推理资源不足，请稍后再试。"
-        "MODEL_TIMEOUT" -> "等待云端模型回复超时，可重试或稍后再试。"
-        "MODEL_INCOMPLETE" -> "云端模型未返回完整结果，请稍后重试。"
-        "MODEL_FILTERED" -> "本次内容未通过模型安全过滤，请调整表达后再试。"
-        "MODEL_IMAGE_UNSUPPORTED" -> "当前云端模型暂不支持图片，请在宿主切换至 Google AI Studio (Gemini) 后再发送图片。"
-        "MODEL_NETWORK" -> "宿主连接云端模型网络异常，请检查宿主网络后重试。"
-        "MODEL_PROVIDER", "MODEL_INVALID_RESPONSE" -> waitHint?.let { "云端模型暂时未能完成响应，$it" }
-            ?: "云端模型暂时未能完成响应，请稍后重试。"
-    "UNKNOWN_OPERATION" -> "当前宿主版本不支持这项操作，请升级宿主后再试。"
-    "REFERENCE_STALE" -> "所选加密笔记已被修改或删除，本次未发送。请重新打开「引用笔记」核对或清空后再试。"
-    "REFERENCE_TOO_LARGE" -> "本轮勾选的加密笔记合计超过 6,144 字节上限，请减少选择后再试。"
-    "IMAGE_TOO_LARGE" -> "所选图片压缩后仍超出传输上限，请换一张图片重试。"
-    "REQUEST_EXPIRED" -> "保存凭据已过期，请重新确认后再保存。"
-    "RECEIPT_LIMIT" -> "宿主待核对回执过多，请稍后再试。"
+        "DEVICE_LOCKED" -> "Host is locked. Unlock the host device and tap Refresh."
+        "KEY_UNAVAILABLE", "STORAGE_UNAVAILABLE" -> "Host cannot open encrypted storage right now. Check the host device and refresh."
+        "UNAUTHENTICATED", "SESSION_EXPIRED", "REVOKED", "FORBIDDEN" -> "Account or memory authorization expired. Reconnect and try again."
+        "FOLLOWUP_DISABLED" -> "Cloud chat is disabled on the host. Enable it on the host account page and try again."
+        "CONVERSATION_BUSY" -> "Host is busy processing this conversation. Try again shortly."
+        "NOTHING_TO_COMPRESS" -> "No recent chat turns to compress."
+        "SUMMARY_TOO_LONG" -> "Compressed summary exceeds the 4,096-byte limit. Trim or edit the existing summary first."
+        "MODEL_AUTHENTICATION" -> "The host's cloud model API key is invalid. Re-enable it on the host with a valid key."
+        "MODEL_BALANCE" -> "The host's cloud model account has insufficient balance. Check your account and try again."
+        "MODEL_RATE_LIMIT" -> waitHint?.let { "Cloud model rate limit reached. $it" } ?: "Cloud model rate limit reached. Try again later."
+        "MODEL_PROVIDER_INTERRUPTED" -> waitHint?.let { "Cloud model interrupted this response. $it" } ?: "Cloud model interrupted this response. Try again shortly."
+        "MODEL_INSUFFICIENT_RESOURCES" -> waitHint?.let { "Cloud model has insufficient capacity right now. $it" } ?: "Cloud model has insufficient capacity right now. Try again later."
+        "MODEL_TIMEOUT" -> "Timed out waiting for the cloud model. You can retry or try again later."
+        "MODEL_INCOMPLETE" -> "Cloud model returned an incomplete response. Please try again."
+        "MODEL_FILTERED" -> "This message was blocked by model safety filters. Rephrase and try again."
+        "MODEL_IMAGE_UNSUPPORTED" -> "The active cloud model does not support images. Switch to Google AI Studio (Gemini) on the host to send images."
+        "MODEL_NETWORK" -> "Host encountered a network error reaching the cloud model. Check the host connection and try again."
+        "MODEL_PROVIDER", "MODEL_INVALID_RESPONSE" -> waitHint?.let { "Cloud model could not complete the response. $it" }
+            ?: "Cloud model could not complete the response. Try again shortly."
+    "UNKNOWN_OPERATION" -> "The host version does not support this action. Update the host and try again."
+    "REFERENCE_STALE" -> "A selected encrypted note was modified or deleted, so nothing was sent. Reopen \"Cite Notes\" to review or clear your selection."
+    "REFERENCE_TOO_LARGE" -> "Selected encrypted notes exceed the 6,144-byte limit. Deselect some notes and try again."
+    "IMAGE_TOO_LARGE" -> "The selected image still exceeds the transfer limit after compression. Choose another image."
+    "REQUEST_EXPIRED" -> "Save token expired. Confirm again to save."
+    "RECEIPT_LIMIT" -> "Too many pending receipts on the host. Please try again shortly."
     "NOT_FOUND" -> when (action) {
-        CompanionAction.CREATE_TASK -> "来源笔记不存在或已删除，无法创建整理任务。"
-        CompanionAction.SET_REMINDER -> "整理任务已变化或不存在，请到任务页核对。"
-        else -> "目标记录不存在，请刷新后核对。"
+        CompanionAction.CREATE_TASK -> "Source note does not exist or was deleted. Cannot create task."
+        CompanionAction.SET_REMINDER -> "Task changed or was not found. Check the Tasks tab."
+        else -> "Target record not found. Refresh and try again."
     }
     "CONFLICT" -> when (action) {
-        CompanionAction.UPDATE_SUMMARY -> "宿主上的概述或对话版本已更新，请核对最新内容后重试。"
-        CompanionAction.COMPRESS -> "宿主上的对话已变化，已同步最新状态，请核对后再试。"
-        CompanionAction.SAVE_MEMORY -> "该保存请求的内容已变化，请取消后重新打开再保存。"
-        CompanionAction.CREATE_TASK -> "来源笔记已变更或该任务请求冲突，请取消后重新核对再试。"
-        CompanionAction.SET_REMINDER -> "复查时间已过期或任务版本已变化，请调整时间或到任务页重设。"
-        CompanionAction.SEND, CompanionAction.READ -> "对话状态已更新，请核对后重试。"
+        CompanionAction.UPDATE_SUMMARY -> "Summary or conversation version changed on the host. Review the latest state and retry."
+        CompanionAction.COMPRESS -> "Conversation changed on the host. Latest state synced; review and try again."
+        CompanionAction.SAVE_MEMORY -> "Content for this save request changed. Cancel, reopen, and save again."
+        CompanionAction.CREATE_TASK -> "Source note changed or task request conflicted. Cancel, review, and try again."
+        CompanionAction.SET_REMINDER -> "Review time expired or task version changed. Adjust the time or set it in task details."
+        CompanionAction.SEND, CompanionAction.READ -> "Conversation state updated. Review and try again."
     }
     "INVALID_REQUEST" -> when (action) {
-        CompanionAction.UPDATE_SUMMARY -> "概述内容无效或超过 4,096 字节，请修改后再保存。"
-        CompanionAction.SEND -> "发送内容无效或超出长度限制，请修改后再试。"
-        CompanionAction.SAVE_MEMORY -> "笔记内容无效或超过 4,096 字节，请修改后再保存。"
-        CompanionAction.CREATE_TASK -> "整理要求无效或超过 4,096 字节，请修改后再试。"
-        CompanionAction.SET_REMINDER -> "复查时间无效，请重新选择后再试。"
-        CompanionAction.COMPRESS, CompanionAction.READ -> "请求无效，请刷新后核对当前对话。"
+        CompanionAction.UPDATE_SUMMARY -> "Summary is invalid or exceeds 4,096 bytes. Edit it and try again."
+        CompanionAction.SEND -> "Message is invalid or exceeds the length limit. Edit it and try again."
+        CompanionAction.SAVE_MEMORY -> "Note is invalid or exceeds 4,096 bytes. Edit it and try again."
+        CompanionAction.CREATE_TASK -> "Task instructions are invalid or exceed 4,096 bytes. Edit them and try again."
+        CompanionAction.SET_REMINDER -> "Invalid review time. Choose another time and try again."
+        CompanionAction.COMPRESS, CompanionAction.READ -> "Invalid request. Refresh and check the current conversation."
     }
     else -> when (action) {
-        CompanionAction.SEND -> "本轮未收到完整回答。已重新核对宿主会话。"
-        CompanionAction.UPDATE_SUMMARY -> "概述未保存，已同步宿主最新状态。请核对后重试。"
-        CompanionAction.COMPRESS -> "未收到压缩结果，已同步宿主最新状态。请核对后决定是否重试。"
-        CompanionAction.SAVE_MEMORY -> "保存未收到明确回执，请点重试保存以核对，避免重复写入。"
-        CompanionAction.CREATE_TASK -> "创建任务未收到明确回执，请点重试创建任务以按原编号核对，避免重复创建。"
-        CompanionAction.SET_REMINDER -> "复查提醒未收到明确回执，整理任务已保留，可点重试设置提醒或稍后在任务详情设置。"
-        CompanionAction.READ -> "无法读取这段对话。请确认宿主在线、已解锁，再点刷新。"
+        CompanionAction.SEND -> "Did not receive a complete reply. Host conversation has been synced."
+        CompanionAction.UPDATE_SUMMARY -> "Summary was not saved. Latest host state synced; review and retry."
+        CompanionAction.COMPRESS -> "No compression result received. Latest host state synced; check before retrying."
+        CompanionAction.SAVE_MEMORY -> "No save confirmation received. Tap Retry Save to verify without duplicating."
+        CompanionAction.CREATE_TASK -> "No task creation confirmation received. Tap Retry Task Creation to verify with the same ID."
+        CompanionAction.SET_REMINDER -> "No reminder confirmation received. The task was kept; retry setting the reminder or configure it in task details."
+        CompanionAction.READ -> "Unable to read this conversation. Ensure the host is online and unlocked, then tap Refresh."
     }
 }
 }
@@ -249,7 +249,7 @@ internal fun CompanionChat(
     connect: suspend () -> DialogueChannel,
 ) {
     var open by remember { mutableStateOf(false) }
-    Button(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("和 Norvel 聊天") }
+    Button(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Chat with Norvel") }
     if (!open) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -513,7 +513,7 @@ internal fun CompanionChatPane(
         clearNoteUi()
         clearTaskCreateUi()
         clearSummaryUi()
-        issue = reason ?: if (interrupted) "回答中断。重新连接后点刷新，核对宿主是否已保存完整回答。"
+        issue = reason ?: if (interrupted) "Reply interrupted. Reconnect and tap Refresh to check if the host saved the full reply."
             else companionFailureMessage(null, CompanionAction.READ)
     }
 
@@ -654,7 +654,7 @@ internal fun CompanionChatPane(
                     pending = null
                     issue = ""
                 } else {
-                    issue = "已停止接收。已送出的内容可能仍由云端处理，可重试本轮或放回输入框。"
+                    issue = "Stopped receiving. Any sent message may still be processed in the cloud; you can retry or edit it in the input box."
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -687,7 +687,7 @@ internal fun CompanionChatPane(
                 state = updated
                 editingSummary = false
                 summaryDraft = ""
-                summaryNotice = "概述已保存。"
+                summaryNotice = "Summary saved."
             } catch (e: CancellationException) {
                 throw e
             } catch (failure: Exception) {
@@ -740,7 +740,7 @@ internal fun CompanionChatPane(
                 pending = null
                 issue = ""
                 retryCountdownSeconds = 0
-                summaryNotice = "近期对话已压缩到共同经历。"
+                summaryNotice = "Recent chat compressed into Shared Memory."
                 lastCompressUsage = updated.lastUsage
             } catch (e: CancellationException) {
                 throw e
@@ -761,7 +761,7 @@ internal fun CompanionChatPane(
                         issue = ""
                         retryCountdownSeconds = 0
                         summaryIssue = ""
-                        summaryNotice = "宿主已完成压缩并同步最新概述。"
+                        summaryNotice = "Host completed compression and synced the latest summary."
                     } else {
                         summaryIssue = companionFailureMessage(code, CompanionAction.COMPRESS, retryAfter)
                         if (retryAfter != null) retryCountdownSeconds = retryAfter
@@ -804,7 +804,7 @@ internal fun CompanionChatPane(
                 lastSavedNote = CompanionNoteRef(saved.memoryId, saved.revision)
                 lastSavedNotePreview = text.trim().take(120)
                 lastCreatedTaskId = null
-                chatNotice = "已存为加密笔记（编号 ${saved.memoryId.take(8)}）。"
+                chatNotice = "Saved as encrypted note (ID ${saved.memoryId.take(8)})."
                 resetNoteDialogFields()
             } catch (e: CancellationException) {
                 throw e
@@ -865,9 +865,9 @@ internal fun CompanionChatPane(
                 lastSavedNotePreview = ""
                 lastCreatedTaskId = created.taskId
                 chatNotice = if (scheduledDueAt != null) {
-                    "已创建整理任务（编号 ${created.taskId.take(8)}），复查时间 ${formatCompanionReminderAt(scheduledDueAt)}。"
+                    "Created task (ID ${created.taskId.take(8)}), review at ${formatCompanionReminderAt(scheduledDueAt)}."
                 } else {
-                    "已创建整理任务（编号 ${created.taskId.take(8)}）。"
+                    "Created task (ID ${created.taskId.take(8)})."
                 }
                 resetTaskCreateDialogFields()
             } catch (e: CancellationException) {
@@ -891,7 +891,7 @@ internal fun CompanionChatPane(
                         reminderPendingToken = null
                         reminderPendingDueAt = null
                     }
-                    taskIssue = "整理任务已创建（编号 ${currentCreated.taskId.take(8)}），" +
+                    taskIssue = "Task created (ID ${currentCreated.taskId.take(8)}), " +
                         companionFailureMessage(code, CompanionAction.SET_REMINDER)
                 }
             } finally {
@@ -952,8 +952,8 @@ internal fun CompanionChatPane(
     DisposableEffect(hostView) { onDispose { dialogViewRef.compareAndSet(hostView, null) } }
     LaunchedEffect(windowFocused) {
         if (!windowFocused) {
-            if (speaker.state.active) speaker.stop("已停止朗读。")
-            if (dictation?.state?.active == true) dictation.stop("语音输入已停止。")
+            if (speaker.state.active) speaker.stop("Reading stopped.")
+            if (dictation?.state?.active == true) dictation.stop("Voice input stopped.")
         }
     }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -963,7 +963,7 @@ internal fun CompanionChatPane(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = if (viewingSummary) "共同经历" else "Norvel",
+                title = if (viewingSummary) "Shared Memory" else "Norvel",
                 onBack = if (viewingSummary && onBack == null) closeSummary else null,
                 hazeState = hazeState,
                 actions = {
@@ -984,7 +984,7 @@ internal fun CompanionChatPane(
                         ) {
                             Icon(
                                 painterResource(DesignR.drawable.ic_rs_history),
-                                contentDescription = "共同经历",
+                                contentDescription = "Shared Memory",
                             )
                         }
                     }
@@ -1015,7 +1015,7 @@ internal fun CompanionChatPane(
                     ) {
                         Icon(
                             painterResource(DesignR.drawable.ic_rs_refresh),
-                            contentDescription = "刷新",
+                            contentDescription = "Refresh",
                         )
                     }
                     if (!viewingSummary) {
@@ -1026,7 +1026,7 @@ internal fun CompanionChatPane(
                             onClick = onBack,
                             colors = RianDefaults.textButtonColors(),
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text("返回") }
+                        ) { Text("Back") }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -1068,7 +1068,7 @@ internal fun CompanionChatPane(
                                 }
                             }
                             Text(
-                                "有 ${activeState.dueReviewCount} 项复查提醒已到期",
+                                "${activeState.dueReviewCount} review reminder${if (activeState.dueReviewCount == 1) "" else "s"} due",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
@@ -1081,7 +1081,7 @@ internal fun CompanionChatPane(
                                 },
                                 colors = RianDefaults.textButtonColors(),
                                 modifier = Modifier.heightIn(min = 48.dp),
-                            ) { Text("查看复查清单") }
+                            ) { Text("Review Now") }
                         }
                     }
                 }
@@ -1148,16 +1148,16 @@ internal fun CompanionChatPane(
                             ) {
                                 NorvelBrandMark(size = 64.dp, shape = ContinuousRoundedRectangle(20.dp))
                                 Text(
-                                    "你好，我是 Norvel",
+                                    "Hi, I'm Norvel",
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center,
                                 )
                                 Text(
                                     if (activeState.summary.isNotBlank()) {
-                                        "较早的对话已压缩保存在「共同经历」中。直接发消息，Norvel 会接着聊。"
+                                        "Earlier conversations are archived in Shared Memory. Send a message to pick up where you left off."
                                     } else {
-                                        "还没有近期对话。直接发消息，Norvel 会在这台宿主上接着聊。"
+                                        "No recent messages yet. Send a message to start chatting with Norvel on this host."
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1252,7 +1252,7 @@ internal fun CompanionChatPane(
                                         ) {
                                             if (showStatus) {
                                                 Text(
-                                                    if (busy) "正在回答…" else "回答中断",
+                                                    if (busy) "Replying…" else "Interrupted",
                                                     style = MaterialTheme.typography.labelSmall,
                                                     color = if (interrupted) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.padding(horizontal = 8.dp),
@@ -1264,14 +1264,14 @@ internal fun CompanionChatPane(
                                                     enabled = readingThis ||
                                                         (!busy && !savingSummary && !compressing && !noteSaving && dictationState?.active != true),
                                                     onClick = {
-                                                        if (readingThis) speaker.stop("已停止朗读。")
+                                                        if (readingThis) speaker.stop("Reading stopped.")
                                                         else speaker.speak(turn.id, turn.answer)
                                                     },
                                                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                     modifier = Modifier.heightIn(min = 48.dp),
                                                 ) {
-                                                    Text(if (readingThis) "停止朗读" else "朗读")
+                                                    Text(if (readingThis) "Stop Reading" else "Read Aloud")
                                                 }
                                             }
                                             if (showSaveNote) {
@@ -1291,7 +1291,7 @@ internal fun CompanionChatPane(
                                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                     modifier = Modifier.heightIn(min = 48.dp),
                                                 ) {
-                                                    Text("存为笔记")
+                                                    Text("Save as Note")
                                                 }
                                             }
                                         }
@@ -1315,7 +1315,7 @@ internal fun CompanionChatPane(
                                                 colors = RianDefaults.outlinedButtonColors(),
                                                 modifier = Modifier.heightIn(min = 48.dp),
                                             ) {
-                                                Text("重试本轮")
+                                                Text("Retry")
                                             }
                                             TextButton(
                                                 enabled = !busy,
@@ -1335,7 +1335,7 @@ internal fun CompanionChatPane(
                                                 },
                                                 colors = RianDefaults.textButtonColors(),
                                                 modifier = Modifier.heightIn(min = 48.dp),
-                                            ) { Text("放回输入框") }
+                                            ) { Text("Restore to Input") }
                                         }
                                     }
                                 }
@@ -1370,10 +1370,10 @@ internal fun CompanionChatPane(
                                     )
                                     if (speechState.active) {
                                         TextButton(
-                                            onClick = { speaker.stop("已停止朗读。") },
+                                            onClick = { speaker.stop("Reading stopped.") },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("停止播报") }
+                                        ) { Text("Stop Reading") }
                                     }
                                 }
                             }
@@ -1390,7 +1390,7 @@ internal fun CompanionChatPane(
                                         }
                                         if (ds.preview.isNotEmpty()) {
                                             Text(
-                                                "正在识别：${ds.preview}",
+                                                "Listening: ${ds.preview}",
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 style = MaterialTheme.typography.bodySmall,
                                                 maxLines = 2,
@@ -1425,7 +1425,7 @@ internal fun CompanionChatPane(
                                             },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("转为整理任务") }
+                                        ) { Text("Turn into Task") }
                                     }
                                     val createdId = lastCreatedTaskId
                                     if (createdId != null && onOpenTask != null) {
@@ -1438,27 +1438,27 @@ internal fun CompanionChatPane(
                                             },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("查看任务详情") }
+                                        ) { Text("View Task") }
                                     }
                                 }
                             }
                             if (issue.isNotEmpty()) NorvelStatusBanner(issue, isError = true)
                             if (retryCountdownSeconds > 0) {
                                 Text(
-                                    "建议等待 ${formatRetryWaitSeconds(retryCountdownSeconds)}后再重试（不会自动重发计费请求）。",
+                                    "Try again in ${formatRetryWaitSeconds(retryCountdownSeconds)} (billable requests will not auto-retry).",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (activeState?.enabled == false) {
                                 Text(
-                                    "在宿主账号页启用云端对话后即可发送。",
+                                    "Enable cloud chat on the host account page to send messages.",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             val draftTooLong = companionDraftTooLong(draft)
-                            if (draftTooLong) Text("单条消息不能超过 2,048 字节。", color = MaterialTheme.colorScheme.error)
+                            if (draftTooLong) Text("Message cannot exceed 2,048 bytes.", color = MaterialTheme.colorScheme.error)
                             val dictating = dictationState?.active == true
                             val allowed = channel != null && activeState?.enabled == true && !busy && !dictating
                             if (selectedReferences.isNotEmpty()) {
@@ -1476,7 +1476,7 @@ internal fun CompanionChatPane(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
-                                                "本轮附带 ${selectedReferences.size} 条加密笔记（${companionReferenceBytes(selectedReferences)} / 6,144 字节，仅本轮有效）",
+                                                "${selectedReferences.size} encrypted note${if (selectedReferences.size == 1) "" else "s"} attached (${companionReferenceBytes(selectedReferences)} / 6,144 bytes, this turn only)",
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.weight(1f),
@@ -1486,7 +1486,7 @@ internal fun CompanionChatPane(
                                                 onClick = { selectedReferences = emptyList() },
                                                 colors = RianDefaults.textButtonColors(),
                                                 modifier = Modifier.heightIn(min = 48.dp),
-                                            ) { Text("清空引用") }
+                                            ) { Text("Clear") }
                                         }
                                         for (ref in selectedReferences) {
                                             Row(
@@ -1508,7 +1508,7 @@ internal fun CompanionChatPane(
                                                     },
                                                     colors = RianDefaults.textButtonColors(),
                                                     modifier = Modifier.heightIn(min = 48.dp),
-                                                ) { Text("移除") }
+                                                ) { Text("Remove") }
                                             }
                                         }
                                     }
@@ -1529,7 +1529,7 @@ internal fun CompanionChatPane(
                                         if (thumbnail != null) {
                                             Image(
                                                 bitmap = thumbnail,
-                                                contentDescription = "已选图片预览",
+                                                contentDescription = "Selected image preview",
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .size(48.dp)
@@ -1538,12 +1538,12 @@ internal fun CompanionChatPane(
                                         }
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
-                                                "已选图片 · ${formatKiB(img.rawBytes)}",
+                                                "Attached image · ${formatKiB(img.rawBytes)}",
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                             )
                                             Text(
-                                                "仅本轮发送（${img.width}×${img.height}），可附带文字一起发送",
+                                                "This turn only (${img.width}×${img.height}). Add optional text or send.",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -1553,7 +1553,7 @@ internal fun CompanionChatPane(
                                             onClick = { pendingImage = null },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("移除") }
+                                        ) { Text("Remove") }
                                     }
                                 }
                             }
@@ -1574,7 +1574,7 @@ internal fun CompanionChatPane(
                                             .clickable(
                                                 enabled = micEnabled,
                                                 role = Role.Button,
-                                                onClickLabel = if (listeningNow) "结束说话" else "语音输入",
+                                                onClickLabel = if (listeningNow) "Stop speaking" else "Voice input",
                                             ) {
                                                 stopSpeechIfNeeded()
                                                 morePanelOpen = false
@@ -1582,7 +1582,7 @@ internal fun CompanionChatPane(
                                                 dictation.toggle { transcript ->
                                                     val (combined, exceeded) = appendCompanionTranscript(draft, transcript)
                                                     if (exceeded) {
-                                                        issue = "语音内容追加后超过 2,048 字节上限，请精简后再试。"
+                                                        issue = "Appending voice input exceeds the 2,048-byte limit. Trim your message and try again."
                                                     } else {
                                                         draft = combined
                                                     }
@@ -1601,7 +1601,7 @@ internal fun CompanionChatPane(
                                                     if (listeningNow) DesignR.drawable.ic_rs_close
                                                     else DesignR.drawable.ic_rs_comment,
                                                 ),
-                                                contentDescription = if (listeningNow) "结束说话" else "语音输入",
+                                                contentDescription = if (listeningNow) "Stop speaking" else "Voice input",
                                                 modifier = Modifier.size(20.dp),
                                                 tint = when {
                                                     listeningNow -> MaterialTheme.colorScheme.onErrorContainer
@@ -1618,7 +1618,7 @@ internal fun CompanionChatPane(
                                 ) {
                                     if (draft.isEmpty()) {
                                         Text(
-                                            if (pendingImage != null) "说点什么，或直接发送图片…" else "给 Norvel 发消息…",
+                                            if (pendingImage != null) "Add a message, or send the image…" else "Message Norvel...",
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -1645,7 +1645,7 @@ internal fun CompanionChatPane(
                                             colors = RianDefaults.outlinedButtonColors(),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("停止") }
+                                        ) { Text("Stop") }
                                     }
                                     draft.isNotBlank() || pendingImage != null -> {
                                         Button(
@@ -1664,7 +1664,7 @@ internal fun CompanionChatPane(
                                                 morePanelOpen = false
                                                 submit(UUID.randomUUID(), text, image = imageToSend)
                                             },
-                                        ) { Text("发送") }
+                                        ) { Text("Send") }
                                     }
                                     else -> {
                                         Surface(
@@ -1673,7 +1673,7 @@ internal fun CompanionChatPane(
                                                 .clip(CircleShape)
                                                 .clickable(
                                                     role = Role.Button,
-                                                    onClickLabel = if (morePanelOpen) "收起更多" else "更多功能",
+                                                    onClickLabel = if (morePanelOpen) "Close more" else "More options",
                                                 ) { morePanelOpen = !morePanelOpen },
                                             shape = CircleShape,
                                             color = if (morePanelOpen) {
@@ -1688,7 +1688,7 @@ internal fun CompanionChatPane(
                                                         if (morePanelOpen) DesignR.drawable.ic_rs_close
                                                         else DesignR.drawable.ic_rs_add,
                                                     ),
-                                                    contentDescription = if (morePanelOpen) "收起更多" else "更多功能",
+                                                    contentDescription = if (morePanelOpen) "Close more" else "More options",
                                                     modifier = Modifier.size(20.dp),
                                                     tint = if (morePanelOpen) {
                                                         MaterialTheme.colorScheme.onSecondaryContainer
@@ -1711,7 +1711,7 @@ internal fun CompanionChatPane(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     WeChatMoreTile(
-                                        label = if (loadingImage) "读取中…" else "图片",
+                                        label = if (loadingImage) "Loading…" else "Attach image",
                                         icon = DesignR.drawable.ic_rs_camera,
                                         enabled = channel?.supportsImageInput == true &&
                                             activeState?.supportsImages == true &&
@@ -1728,7 +1728,7 @@ internal fun CompanionChatPane(
                                         },
                                     )
                                     WeChatMoreTile(
-                                        label = if (selectedReferences.isEmpty()) "引用笔记" else "引用 (${selectedReferences.size})",
+                                        label = if (selectedReferences.isEmpty()) "Cite Notes" else "Cited (${selectedReferences.size})",
                                         icon = DesignR.drawable.ic_rs_file,
                                         enabled = channel?.supportsReferenceNotes == true &&
                                             activeState?.supportsReferences == true &&
@@ -1742,7 +1742,7 @@ internal fun CompanionChatPane(
                                         },
                                     )
                                     WeChatMoreTile(
-                                        label = "共同经历",
+                                        label = "Shared Memory",
                                         icon = DesignR.drawable.ic_rs_history,
                                         enabled = activeState != null && !busy && !dictating,
                                         modifier = Modifier.weight(1f),
@@ -1820,7 +1820,7 @@ internal fun CompanionChatPane(
                                 lastSavedNote = null
                                 lastSavedNotePreview = ""
                                 lastCreatedTaskId = partial.taskId
-                                chatNotice = "已创建整理任务（编号 ${partial.taskId.take(8)}），复查提醒尚未设置，可在任务详情补充。"
+                                chatNotice = "Created task (ID ${partial.taskId.take(8)}). Reminder not set yet — you can add one in task details."
                             }
                         },
                     )
@@ -1856,14 +1856,14 @@ private fun CompanionCreateTaskDialog(
     AlertDialog(
         onDismissRequest = { if (!creating) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("转为整理任务？") },
+        title = { Text("Turn into Task?") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "已绑定加密笔记（编号 ${source.memoryId.take(8)} · 第 ${source.revision} 版）",
+                    "Linked encrypted note (ID ${source.memoryId.take(8)} · v${source.revision})",
                     style = RianType.mono,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1876,7 +1876,7 @@ private fun CompanionCreateTaskDialog(
                     )
                 }
                 Text(
-                    "仅创建待整理任务及可选本地复查时间，不会自动调用云模型或外发邮件、日历。",
+                    "Creates a draft task and optional local review reminder only. Does not call cloud models or send email/calendar events.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1886,15 +1886,15 @@ private fun CompanionCreateTaskDialog(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editableInstruction,
                     isError = instructionTooLong,
-                    label = { Text("整理要求") },
+                    label = { Text("Instructions") },
                     minLines = 2,
                     maxLines = 6,
                     colors = RianDefaults.textFieldColors(),
                 )
                 if (instructionTooLong) {
-                    Text("整理要求不能超过 4,096 字节。", color = MaterialTheme.colorScheme.error)
+                    Text("Instructions cannot exceed 4,096 bytes.", color = MaterialTheme.colorScheme.error)
                 }
-                Text("复查提醒（可选）", style = MaterialTheme.typography.labelMedium)
+                Text("Review reminder (optional)", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     CompanionReminderPreset.entries.forEach { preset ->
                         FilterChip(
@@ -1908,7 +1908,7 @@ private fun CompanionCreateTaskDialog(
                 }
                 previewDueAt?.let { dueAt ->
                     Text(
-                        "预计复查时间：${formatCompanionReminderAt(dueAt)}",
+                        "Scheduled review: ${formatCompanionReminderAt(dueAt)}",
                         style = RianType.mono,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -1931,9 +1931,9 @@ private fun CompanionCreateTaskDialog(
             ) {
                 Text(
                     when {
-                        createdTask != null -> "重试设置提醒"
-                        lockedForRetry -> "重试创建任务"
-                        else -> "确认创建任务"
+                        createdTask != null -> "Retry Reminder"
+                        lockedForRetry -> "Retry Task Creation"
+                        else -> "Create Task"
                     },
                 )
             }
@@ -1944,7 +1944,7 @@ private fun CompanionCreateTaskDialog(
                 onClick = onDismiss,
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(if (createdTask != null) "跳过提醒" else "取消") }
+            ) { Text(if (createdTask != null) "Skip Reminder" else "Cancel") }
         },
     )
 }
@@ -2014,7 +2014,7 @@ private fun CompanionSaveNoteDialog(
     AlertDialog(
         onDismissRequest = { if (!saving) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("保存这段内容为加密笔记？") },
+        title = { Text("Save as Encrypted Note?") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -2025,19 +2025,19 @@ private fun CompanionSaveNoteDialog(
                         selected = !sourceIsAnswer,
                         enabled = editable,
                         onClick = { onSelectSource(false) },
-                        label = { Text("我的原话") },
+                        label = { Text("My message") },
                     )
                     if (turn.answer.isNotBlank()) {
                         FilterChip(
                             selected = sourceIsAnswer,
                             enabled = editable,
                             onClick = { onSelectSource(true) },
-                            label = { Text("Norvel 的回复") },
+                            label = { Text("Norvel's reply") },
                         )
                     }
                 }
                 Text(
-                    "确认后会写入宿主加密记忆库，后续可在整理任务中引用。模型不会自动写入记忆。",
+                    "Saves to your host's encrypted memory store for future task citations. Models never write to memory automatically.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 OutlinedTextField(
@@ -2046,12 +2046,12 @@ private fun CompanionSaveNoteDialog(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = editable,
                     isError = noteTooLong,
-                    label = { Text("笔记内容") },
+                    label = { Text("Note content") },
                     minLines = 3,
                     maxLines = 8,
                     colors = RianDefaults.textFieldColors(),
                 )
-                if (noteTooLong) Text("笔记不能超过 4,096 字节。", color = MaterialTheme.colorScheme.error)
+                if (noteTooLong) Text("Note cannot exceed 4,096 bytes.", color = MaterialTheme.colorScheme.error)
                 if (issue.isNotEmpty()) Text(issue, color = MaterialTheme.colorScheme.error)
                 if (saving) {
                     LinearProgressIndicator(
@@ -2067,7 +2067,7 @@ private fun CompanionSaveNoteDialog(
                 enabled = canConfirm,
                 onClick = onConfirm,
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text(if (hasPrepared) "重试保存" else "确认保存") }
+            ) { Text(if (hasPrepared) "Retry Save" else "Save") }
         },
         dismissButton = {
             TextButton(
@@ -2075,7 +2075,7 @@ private fun CompanionSaveNoteDialog(
                 onClick = onDismiss,
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("取消") }
+            ) { Text("Cancel") }
         },
     )
 }
@@ -2125,7 +2125,7 @@ private fun CompanionReferencePickerDialog(
             return
         }
         if (picked.size >= MAX_COMPANION_REFERENCES) {
-            pickerIssue = "单轮最多勾选 $MAX_COMPANION_REFERENCES 条加密笔记。"
+            pickerIssue = "You can attach up to $MAX_COMPANION_REFERENCES encrypted notes per turn."
             return
         }
         readingId = candidate.memoryId
@@ -2156,14 +2156,14 @@ private fun CompanionReferencePickerDialog(
     AlertDialog(
         onDismissRequest = { if (!searching && readingId == null) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("勾选本轮引用的加密笔记") },
+        title = { Text("Cite Encrypted Notes") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "仅勾选的笔记正文会随本轮发送给当前云端模型，不自动延续到后续对话，也不授予模型写入或工具权限。",
+                    "Only checked notes are sent with this turn to the cloud model. They do not carry over to later turns and do not grant write or tool permissions.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2177,7 +2177,7 @@ private fun CompanionReferencePickerDialog(
                         onValueChange = { query = it },
                         modifier = Modifier.weight(1f),
                         enabled = !searching && readingId == null,
-                        label = { Text("搜索加密笔记") },
+                        label = { Text("Search encrypted notes") },
                         singleLine = true,
                         colors = RianDefaults.textFieldColors(),
                     )
@@ -2186,7 +2186,7 @@ private fun CompanionReferencePickerDialog(
                         onClick = { searchNonce++ },
                         colors = RianDefaults.outlinedButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text("搜索") }
+                    ) { Text("Search") }
                 }
                 if (searching || readingId != null) {
                     LinearProgressIndicator(
@@ -2199,7 +2199,7 @@ private fun CompanionReferencePickerDialog(
                     Text(pickerIssue, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
                 }
                 if (!searching && candidates.isEmpty() && pickerIssue.isEmpty()) {
-                    Text("没有找到匹配的加密笔记。", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text("No matching encrypted notes found.", color = MaterialTheme.colorScheme.onSurfaceVariant)
                 } else {
                     for (candidate in candidates) {
                         val checked = picked.any { it.memoryId == candidate.memoryId }
@@ -2222,7 +2222,7 @@ private fun CompanionReferencePickerDialog(
                                     Text(
                                         buildString {
                                             append("v${candidate.revision}")
-                                            if (candidate.related) append(" · 相关笔记")
+                                            if (candidate.related) append(" · Related")
                                         },
                                         style = RianType.mono,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -2238,20 +2238,20 @@ private fun CompanionReferencePickerDialog(
                     }
                 }
                 Text(
-                    "已选 ${picked.size} / $MAX_COMPANION_REFERENCES 条 · $pickedBytes / 6,144 字节",
+                    "Selected ${picked.size} / $MAX_COMPANION_REFERENCES · $pickedBytes / 6,144 bytes",
                     style = MaterialTheme.typography.labelSmall,
                     color = if (overLimit) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (pickedBytes > MAX_COMPANION_REFERENCE_BYTES) {
                     Text(
-                        "所选笔记正文超过 6,144 字节上限，请取消部分选择。",
+                        "Selected notes exceed the 6,144-byte limit. Uncheck some notes.",
                         color = MaterialTheme.colorScheme.error,
                         style = MaterialTheme.typography.bodySmall,
                     )
                 }
                 for (detail in picked) {
                     Text(
-                        "预览（v${detail.revision}）：${detail.content}",
+                        "Preview (v${detail.revision}): ${detail.content}",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 3,
@@ -2264,7 +2264,7 @@ private fun CompanionReferencePickerDialog(
                 enabled = !searching && readingId == null && validPicked,
                 onClick = { onConfirm(picked) },
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("确认本轮引用") }
+            ) { Text("Attach Selected") }
         },
         dismissButton = {
             TextButton(
@@ -2272,7 +2272,7 @@ private fun CompanionReferencePickerDialog(
                 onClick = onDismiss,
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
-            ) { Text("取消") }
+            ) { Text("Cancel") }
         },
     )
 }
@@ -2318,9 +2318,9 @@ private fun CompanionSummaryPanel(
                 ) {
                     NorvelBrandMark(size = 44.dp, shape = ContinuousRoundedRectangle(12.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("共同经历概述", style = MaterialTheme.typography.titleMedium)
+                        Text("Shared Memory Summary", style = MaterialTheme.typography.titleMedium)
                         Text(
-                            "此处保存 Norvel 唯一持续继承的完整人物与共同经历记忆（关于你、相处默契、重要经历与情绪、当前约定与未决事项）；即使切换云端模型也会完整保留，可随时查看、纠正或按需压缩。",
+                            "Stores Norvel's continuous persona and shared history (About You, Rapport, Shared Episodes & Emotions, Current Commitments). Preserved across cloud model switches; view, edit, or compress anytime.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -2333,37 +2333,37 @@ private fun CompanionSummaryPanel(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(
-                        "短期记忆窗口：$recentCount / $COMPANION_AUTO_COMPRESS_TURNS 轮 · ${formatKiB(recentBytes)} / 12 KiB（达上限后下次对话自动归档）",
+                        "Short-term window: $recentCount / $COMPANION_AUTO_COMPRESS_TURNS turns · ${formatKiB(recentBytes)} / 12 KiB (auto-archives on next turn at limit)",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     RianSegmentMeter(
                         lit = recentCount.coerceIn(0, COMPANION_AUTO_COMPRESS_TURNS),
                         cells = COMPANION_AUTO_COMPRESS_TURNS,
-                        label = "短期记忆窗口 $recentCount / $COMPANION_AUTO_COMPRESS_TURNS 轮",
+                        label = "Short-term window $recentCount / $COMPANION_AUTO_COMPRESS_TURNS turns",
                     )
                     val summaryByteCount = companionSummaryBytes(summary)
                     Text(
-                        "长期人物档案：$summaryByteCount / 4,096 字节",
+                        "Long-term profile: $summaryByteCount / 4,096 bytes",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     RianSegmentMeter(
                         fraction = (summaryByteCount.toFloat() / MAX_COMPANION_SUMMARY_BYTES).coerceIn(0f, 1f),
                         cells = 12,
-                        label = "长期人物档案 $summaryByteCount / 4,096 字节",
+                        label = "Long-term profile $summaryByteCount / 4,096 bytes",
                     )
                     RianRuler(top = 4f, step = 1f, start = "0 KiB", end = "4 KiB", major = 4)
                 }
             }
         } else {
-            Text("共同经历概述", style = MaterialTheme.typography.titleMedium)
+            Text("Shared Memory Summary", style = MaterialTheme.typography.titleMedium)
         }
         if (notice.isNotEmpty()) Text(notice, color = RianTheme.colors.success)
         if (issue.isNotEmpty()) Text(issue, color = MaterialTheme.colorScheme.error)
         if (retryCountdownSeconds > 0) {
             Text(
-                "建议等待 ${formatRetryWaitSeconds(retryCountdownSeconds)}后再重试（不会自动重发计费请求）。",
+                "Try again in ${formatRetryWaitSeconds(retryCountdownSeconds)} (billable requests will not auto-retry).",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -2372,17 +2372,17 @@ private fun CompanionSummaryPanel(
             val profile = remember(summary) { parseCompanionProfile(summary) }
             if (summary.isBlank()) {
                 NorvelEmptyStateCard(
-                    title = "当前还没有压缩后的共同经历概述。",
-                    description = "可点击「编辑概述」直接填写关于你与相处默契，或等待对话后压缩生成。",
+                    title = "No compressed Shared Memory summary yet.",
+                    description = "Tap \"Edit Summary\" to fill in About You and Rapport directly, or compress after chatting.",
                     icon = DesignR.drawable.ic_rs_history,
                 )
             } else if (profile.structured) {
                 val cards = buildList {
-                    add(Triple("关于你", DesignR.drawable.ic_rs_person, profile.aboutYou))
-                    add(Triple("相处默契", DesignR.drawable.ic_rs_comment, profile.rapport))
-                    add(Triple("重要经历与情绪", DesignR.drawable.ic_rs_history, profile.experiences))
-                    add(Triple("当前约定与未决事项", DesignR.drawable.ic_rs_bell, profile.commitments))
-                    if (profile.extra.isNotBlank()) add(Triple("补充记录", DesignR.drawable.ic_rs_file, profile.extra))
+                    add(Triple("About You", DesignR.drawable.ic_rs_person, profile.aboutYou))
+                    add(Triple("Rapport", DesignR.drawable.ic_rs_comment, profile.rapport))
+                    add(Triple("Shared Episodes & Emotions", DesignR.drawable.ic_rs_history, profile.experiences))
+                    add(Triple("Current Commitments", DesignR.drawable.ic_rs_bell, profile.commitments))
+                    if (profile.extra.isNotBlank()) add(Triple("Additional Notes", DesignR.drawable.ic_rs_file, profile.extra))
                 }
                 for ((title, iconRes, body) in cards) {
                     NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
@@ -2411,7 +2411,7 @@ private fun CompanionSummaryPanel(
                                 Text(title, style = MaterialTheme.typography.titleSmall)
                             }
                             if (body.isBlank()) {
-                                Text("暂无", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                Text("None yet", color = MaterialTheme.colorScheme.onSurfaceVariant)
                             } else {
                                 NorvelMarkdown(body, Modifier.fillMaxWidth())
                             }
@@ -2430,22 +2430,22 @@ private fun CompanionSummaryPanel(
                     trackColor = MaterialTheme.colorScheme.surfaceContainerHighest,
                 )
                 Text(
-                    "正在将当前 $recentCount 轮近期对话压缩到共同经历…",
+                    "Compressing $recentCount recent turn${if (recentCount == 1) "" else "s"} into Shared Memory…",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             } else {
                 Text(
                     when {
-                        recentCount == 0 -> "当前没有待压缩的近期对话。"
-                        !enabled -> "在宿主账号页启用云端对话后，可将当前 $recentCount 轮近期对话压缩到共同经历。"
-                        else -> "当前有 $recentCount 轮近期对话，可按需合并到共同经历概述（需要云端推理）。"
+                        recentCount == 0 -> "No recent chat turns to compress."
+                        !enabled -> "Enable cloud chat on the host account page to compress $recentCount recent turn${if (recentCount == 1) "" else "s"} into Shared Memory."
+                        else -> "$recentCount recent turn${if (recentCount == 1) "" else "s"} ready to merge into Shared Memory (uses cloud inference)."
                     },
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             if (enabled && !providerLabel.isNullOrBlank()) {
                 Text(
-                    "当前云端模型：$providerLabel",
+                    "Active cloud model: $providerLabel",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2464,35 +2464,35 @@ private fun CompanionSummaryPanel(
                         onClick = onStartEdit,
                         colors = RianDefaults.outlinedButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text("编辑概述") }
+                    ) { Text("Edit Summary") }
                     OutlinedButton(
                         enabled = enabled && recentCount > 0 && !busy && !saving && !compressing,
                         onClick = onRequestCompress,
                         colors = RianDefaults.outlinedButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
-                    ) { Text("压缩近期对话") }
+                    ) { Text("Compress Recent Chat") }
                 }
                 TextButton(
                     enabled = !saving && !compressing,
                     onClick = onClose,
                     colors = RianDefaults.textButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("返回对话") }
+                ) { Text("Back to Chat") }
             }
             if (confirmingCompress) {
                 AlertDialog(
                     onDismissRequest = onDismissCompress,
                     properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-                    title = { Text("将近期对话压缩到共同经历？") },
+                    title = { Text("Compress recent chat into Shared Memory?") },
                     text = {
-                        Text("宿主会将当前概述和 $recentCount 轮近期对话交给${providerLabel ?: "当前云端模型"}合并为新概述，并清空这些近期原话。可能额外计费。")
+                        Text("The host will send the current summary and $recentCount recent turn${if (recentCount == 1) "" else "s"} to ${providerLabel ?: "the active cloud model"} to merge into a new summary and clear those recent messages. Standard model usage applies.")
                     },
                     confirmButton = {
                         Button(
                             enabled = !compressing,
                             onClick = onConfirmCompress,
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text("确认压缩") }
+                        ) { Text("Compress") }
                     },
                     dismissButton = {
                         TextButton(
@@ -2500,7 +2500,7 @@ private fun CompanionSummaryPanel(
                             onClick = onDismissCompress,
                             colors = RianDefaults.textButtonColors(),
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text("取消") }
+                        ) { Text("Cancel") }
                     },
                 )
             }
@@ -2514,7 +2514,7 @@ private fun CompanionSummaryPanel(
                 mutableStateOf(parseCompanionProfile(draft))
             }
             SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
-                val modes = listOf("分区编辑", "原文编辑")
+                val modes = listOf("Sections", "Raw Markdown")
                 modes.forEachIndexed { index, label ->
                     val selected = if (index == 0) !rawEditMode else rawEditMode
                     SegmentedButton(
@@ -2527,16 +2527,16 @@ private fun CompanionSummaryPanel(
             }
             if (!rawEditMode) {
                 val fields = listOf(
-                    Triple("关于你", "称呼、长期偏好、作息与生活背景", profileDraft.aboutYou to { value: String ->
+                    Triple("About You", "Name, long-term preferences, schedule, and background", profileDraft.aboutYou to { value: String ->
                         profileDraft.copy(aboutYou = value, structured = true)
                     }),
-                    Triple("相处默契", "彼此称呼、沟通风格与偏好边界", profileDraft.rapport to { value: String ->
+                    Triple("Rapport", "How you address each other, communication style, and boundaries", profileDraft.rapport to { value: String ->
                         profileDraft.copy(rapport = value, structured = true)
                     }),
-                    Triple("重要经历与情绪", "关键共同经历、情绪变化与细节", profileDraft.experiences to { value: String ->
+                    Triple("Shared Episodes & Emotions", "Key shared moments, emotional context, and details", profileDraft.experiences to { value: String ->
                         profileDraft.copy(experiences = value, structured = true)
                     }),
-                    Triple("当前约定与未决事项", "仍有效的计划、明确日期与待办", profileDraft.commitments to { value: String ->
+                    Triple("Current Commitments", "Active plans, specific dates, and open follow-ups", profileDraft.commitments to { value: String ->
                         profileDraft.copy(commitments = value, structured = true)
                     }),
                 )
@@ -2570,7 +2570,7 @@ private fun CompanionSummaryPanel(
                         modifier = Modifier.fillMaxWidth(),
                         enabled = !saving,
                         isError = summaryTooLong,
-                        label = { Text("补充记录") },
+                        label = { Text("Additional Notes") },
                         minLines = 2,
                         maxLines = 5,
                         colors = RianDefaults.textFieldColors(),
@@ -2583,18 +2583,18 @@ private fun CompanionSummaryPanel(
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !saving,
                     isError = summaryTooLong,
-                    label = { Text("共同经历概述") },
+                    label = { Text("Shared Memory Summary") },
                     minLines = 4,
                     maxLines = 10,
                     colors = RianDefaults.textFieldColors(),
                 )
             }
             Text(
-                "当前大小：$summaryBytes / 4,096 字节",
+                "Size: $summaryBytes / 4,096 bytes",
                 style = MaterialTheme.typography.labelSmall,
                 color = if (summaryTooLong) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (summaryTooLong) Text("概述不能超过 4,096 字节。", color = MaterialTheme.colorScheme.error)
+            if (summaryTooLong) Text("Summary cannot exceed 4,096 bytes.", color = MaterialTheme.colorScheme.error)
             if (saving) {
                 LinearProgressIndicator(
                     modifier = Modifier.fillMaxWidth(),
@@ -2607,13 +2607,13 @@ private fun CompanionSummaryPanel(
                     enabled = !saving && validCompanionSummary(draft),
                     onClick = onSave,
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("保存概述") }
+                ) { Text("Save Summary") }
                 TextButton(
                     enabled = !saving,
                     onClick = onCancelEdit,
                     colors = RianDefaults.textButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
-                ) { Text("取消") }
+                ) { Text("Cancel") }
             }
         }
     }

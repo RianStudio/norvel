@@ -34,15 +34,15 @@ internal fun LocalReviewNoticeControl() {
     if (service.device == null) return
     var failed by remember { mutableStateOf(false) }
     val scope = rememberCoroutineScope()
-    if (service.stopping) Text("本机提醒已关闭，联网后撤销通知授权。")
+    if (service.stopping) Text("Local reminders turned off. Notification access will be revoked once online.")
     TextButton(onClick = { scope.launch {
         try {
             withContext(Dispatchers.IO) { service.stop() }
             failed = false
         } catch (cancelled: CancellationException) { throw cancelled }
         catch (_: Exception) { failed = true }
-    } }) { Text(if (service.stopping) "重试撤销通知授权" else "关闭本机复查通知") }
-    if (failed) Text("关闭未完成，请重试。")
+    } }) { Text(if (service.stopping) "Retry Revoking Notification Access" else "Turn Off Local Review Notices") }
+    if (failed) Text("Did not finish turning off. Please retry.")
 }
 
 @Composable
@@ -53,31 +53,31 @@ internal fun ReviewListenerControls(api: AccountApi, device: AccountDevice) {
     var message by remember { mutableStateOf("") }
     val scope = rememberCoroutineScope()
     val grant = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { allowed ->
-        message = if (allowed) "通知权限已允许。点启用以订阅这台宿主。" else "可在系统设置中允许通知，复查清单仍可使用。"
+        message = if (allowed) "Notifications allowed. Tap Enable to subscribe to this host." else "You can allow notifications in system settings. The review queue remains available."
     }
-    TextButton(onClick = { open = true }) { Text("手机复查通知") }
+    TextButton(onClick = { open = true }) { Text("Phone Review Notices") }
     if (!open) return
-    AlertDialog(onDismissRequest = { if (!busy) open = false }, title = { Text("手机复查通知") },
+    AlertDialog(onDismissRequest = { if (!busy) open = false }, title = { Text("Phone Review Notices") },
         text = { androidx.compose.foundation.layout.Column {
-            Text("手机约每 15 分钟联网核对，宿主在线并确认到期后显示通用通知。系统省电可能延迟投递。点击后需登录查看。")
+            Text("Your phone checks online roughly every 15 minutes and displays a generic notice when the host is online and confirms a due review. Battery optimization may delay delivery. Sign in is required after tapping.")
             if (service.device == null) {
                 Button(enabled = !busy && device.online, onClick = {
                     if (!service.permitted()) {
                         if (Build.VERSION.SDK_INT >= 33) grant.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        else message = "请在系统设置允许通知。"
+                        else message = "Allow notifications in system settings."
                     } else {
                         busy = true
                         scope.launch {
                             try {
                                 withContext(Dispatchers.IO) { service.enable(api, device.id) }
-                                message = "已启用这台宿主的复查通知。"
+                                message = "Review notices enabled for this host."
                             } catch (cancelled: CancellationException) { throw cancelled }
-                            catch (_: Exception) { message = "启用失败，请核对网络和通知权限后重试。" }
+                            catch (_: Exception) { message = "Could not enable. Check network and notification permissions, then retry." }
                             finally { busy = false }
                         }
                     }
-                }) { Text("在本机启用复查通知") }
-            } else Text(if (service.device == device.id.toString() && !service.stopping) "本机已订阅此宿主" else "请先关闭本机已有的通知授权。")
+                }) { Text("Enable Review Notices on This Device") }
+            } else Text(if (service.device == device.id.toString() && !service.stopping) "This device is subscribed to this host" else "Turn off existing notification access on this device first.")
             var confirm by remember { mutableStateOf(false) }
             TextButton(enabled = !busy, onClick = {
                 if (!confirm) confirm = true else {
@@ -88,14 +88,14 @@ internal fun ReviewListenerControls(api: AccountApi, device: AccountDevice) {
                                 api.revokeReviewListeners(device.id)
                                 if (service.device == device.id.toString()) service.stop()
                             }
-                            message = "已撤销此宿主的全部手机通知授权。"
+                            message = "Revoked all phone notification access for this host."
                         } catch (cancelled: CancellationException) { throw cancelled }
-                        catch (_: Exception) { message = "撤销未确认，请重新联网核对。" }
+                        catch (_: Exception) { message = "Revocation unconfirmed. Reconnect and verify." }
                         finally { confirm = false; busy = false }
                     }
                 }
-            }) { Text(if (confirm) "确认撤销所有手机的通知授权" else "撤销此宿主的全部通知授权") }
+            }) { Text(if (confirm) "Confirm Revoking All Phone Notifications" else "Revoke All Phone Notifications for Host") }
             if (message.isNotEmpty()) Text(message)
         } },
-        confirmButton = { TextButton(enabled = !busy, onClick = { open = false }) { Text("关闭") } })
+        confirmButton = { TextButton(enabled = !busy, onClick = { open = false }) { Text("Close") } })
 }

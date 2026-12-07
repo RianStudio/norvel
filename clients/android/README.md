@@ -1,20 +1,20 @@
-# Norvel Android 客户端
+# Norvel Android Client
 
-独立应用 `app.rianstudio.norvel.client`，开发版应用 ID 为 `app.rianstudio.norvel.client.debug`。从桌面启动后登录 Norvel 账号，即可查看自己登记的设备，点选一台设备查看编号、在线状态与最近联系时间，或退出账号。设备端使用同一账号。中央账号服务地址由构建参数 `-PnorvelAccountOrigin=https://你的账号服务域名` 提供。锁屏或切到后台会关闭记忆通道和任务页面。回到仍存活的账号页后，客户端用内存中的登录凭据向 NAS 复核并恢复设备列表；临时断网可点「重试连接」。主动退出、进程结束或 NAS 会话失效后需要重新登录。 [账号服务](../../server/account/README.md)
+Standalone app `app.rianstudio.norvel.client` (debug application ID `app.rianstudio.norvel.client.debug`). After launching from the home screen and signing in to a Norvel account, users view their registered devices, select one to inspect its ID, online status, and last contact time, or sign out. The device side uses the same account. The central account service origin is supplied via build parameter `-PnorvelAccountOrigin=https://your-account-domain`. Locking the screen or backgrounding closes the memory channel and task views. Upon returning to a still-live account page, the client re-verifies against the NAS using the in-memory login credential and restores the device list; on transient network outages, tap "Retry Connection". Explicit sign-out, process termination, or NAS session expiration requires signing in again. [Account Service](../../server/account/README.md)
 
-设备在线时，点「查看设备记忆」或「查看整理任务」即可使用同账号设备。要核实此刻的连通性，可在设备详情点「检查设备响应」。设备会话会自动回复，客户端显示响应时间或超时结果。
+When a device is online, tap "View Device Memories" or "View Curation Tasks" to interact with the same-account device. To verify live connectivity at any moment, tap "Check Device Response" on the device detail page; the device session responds automatically and the client displays latency or timeout status.
 
-在「查看设备记忆」的搜索框输入正文片段，点「搜索笔记」即可翻阅匹配项。详情中的「返回记忆列表」会回到所选页，点「清除搜索」可浏览全部记忆。
+In "View Device Memories", enter a content snippet in the search bar and tap "Search Notes" to page through matches. "Back to Memory List" in detail view returns to the selected page, and "Clear Search" browses all memories.
 
-在「查看整理任务」中输入整理要求的一部分或完整任务编号，即可找到匹配的任务，包括已取消的任务。编号支持大写和小写。若搜索框显示「搜索整理要求」，可按要求查找。列表会显示设备上已提交的草稿状态。某行同时显示「读取时正在生成草稿」时，停留在当前页即可看到生成结束后的状态。打开详情再返回会保留当前页和筛选条件。
+In "View Curation Tasks", enter part of a curation instruction or a full task ID to find matching tasks, including cancelled ones. IDs are case-insensitive. If the search bar reads "Search curation instructions", search by instruction. The list shows the device's committed draft status; if a row also shows "Generating draft when fetched", staying on the page automatically shows the final status once generation finishes. Returning from task details preserves the current page and filter.
 
-在「从笔记创建整理任务」中可以按正文搜索；换关键词、翻页或清除搜索都会保留已选笔记。点「核对已选笔记」可检查版本，也可展开版本未变化的笔记阅读全文、移除不需要的来源。点「应用核对结果」才会改动选择。某条已更正时可核对新正文并采用当前版本，已删除的条目可单独移除。旧设备可通过翻页选择。
+In "Create Curation Task from Notes", users can search by content; changing keywords, paging, or clearing search preserves selected notes. Tap "Verify Selected Notes" to inspect revisions, expand unchanged notes to read full text, and remove unwanted sources; selection changes only apply upon tapping "Apply Verification". When a note has been amended, users can inspect the new text and adopt the current revision; deleted entries can be removed individually. Older devices fall back to paged selection.
 
-打开正在生成草稿的任务后，页面会自动显示完成的草稿及其来源，可直接审阅。点每行末尾的引用编号，客户端会从设备重新核对并打开对应笔记。生成过程中可点「停止本次生成」，确认后重新显示任务和来源。旧设备未提供生成编号时只显示进度。
+Opening a task whose draft is currently generating automatically displays the completed draft and its sources once ready for review. Tapping a citation number at the end of a line re-verifies and opens the referenced note from the device. While generating, tap "Stop This Generation" and confirm to refresh task and source views; older devices omitting `run_id` display progress only.
 
-选择设备后进入「查看整理任务 → 查看复查清单」。清单按到期时间排列。停留在清单或任务详情时，到点会自动显示已到期。点任一项可修改或结束提醒。较早设备继续通过任务详情管理提醒。
+After selecting a device, open "View Curation Tasks -> View Review Checklist". Items are sorted by due time. While staying on the checklist or task detail page, due items automatically transition to overdue display. Tap any item to edit or close its reminder. Older devices continue managing reminders through task details.
 
-从仓库根目录构建。
+Build from the repository root:
 
 ```sh
 export JAVA_HOME="$(/usr/libexec/java_home -v 17)"
@@ -22,31 +22,30 @@ export ANDROID_HOME="$HOME/Library/Android/sdk"
 android/ai-device/gradlew -p android/ai-device :client:assembleDebug :client:testDebugUnitTest :client:lintDebug
 ```
 
+Open an online device under "My Devices" and tap "View Curation Tasks". The list displays tasks belonging to the current account. Tap "Create Curation Task from Notes", enter an instruction, and pick up to 16 sources; creation opens task details directly. Tasks created offline on the device must first be individually confirmed for account assignment by the owner. Open any task to view its instruction, status, and originally selected source revisions. Tap "Refresh Task" to check whether the device is generating, whether sources changed, and whether a draft is ready for review. Devices supporting review also allow setting, editing, and closing reminders in task details; once confirmed, the device handles notifications according to its local settings. Device-generated drafts cite source indices per line for direct comparison with detail entries. Tap "Review & Save as Memory" to edit final text; after confirmation, the detail view shows the `memory_id` written by the device. Pending tasks support "Edit Instruction" or "Cancel This Task" (with confirmation). On revision conflict, refresh first and act on the current instruction. Displayed content is cleared when the device goes offline or the login expires; tap "Refresh Task" to reload once the device recovers. [Task Protocol](../../protocols/MEMORY_V1.md#account-assigned-curation-tasks)
 
-在「我的设备」打开在线设备，点「查看整理任务」。列表显示当前账号的任务。点「从笔记创建整理任务」，填写要求并选择至多 16 条来源，创建后直接打开详情。离线在设备端创建的任务须先由持有人逐项确认归入账号。打开一项可查看整理要求、状态和当时所选的来源版本。点「刷新任务」可查看设备是否正在生成、来源是否已变化以及草稿是否待审阅。支持复查的设备还可在任务详情设置、修改和结束提醒；确认时间后由该设备按其通知设置处理。设备生成的草稿按行标注来源序号，可直接与详情中的编号核对。点「审阅并保存为记忆」可修改最终正文；确认后详情会显示设备写入的记忆编号。待整理任务可点「修改整理要求」保存，或点「取消此任务」并确认。发生版本冲突时先刷新，再按当前要求操作。设备离线或登录失效时会清除显示的内容；设备恢复后点「刷新任务」可重新读取。[任务协议](../../protocols/MEMORY_V1.md#已归入账号的整理任务)
+## Historical Dev Verification: Connecting via Central Relay
 
-## 历史开发验收：通过中央中继连接
+Historical verification requires explicitly launching `app.rianstudio.norvel.ui.DeviceActivity` in the debug build. Opening "Open Local Workspace" from the account page accesses local memories, backups, and chat.
 
-历史验收须在开发版显式启动设备的 `app.rianstudio.norvel.ui.DeviceActivity`。从账号页进入「打开本机工作区」可使用本机记忆、备份和对话。
+1. The relay administrator configures a route for the target device, provisions a dedicated access credential for this client, and delivers `client/remote.json` over a trusted channel. Use the offline init tool for first-time provisioning. This file contains a live relay credential and must be safeguarded as a secret. To rotate or revoke credentials, update the digest table on the relay and restart it. [Generate First Route](../../server/relay/README.md#generating-the-first-route) · [File Fields](../../protocols/RELAY_V1.md#android-client-configuration)
+2. On the device, tap "Pair via Central Server". To also accept LAN connections, tap "LAN Dev Testing" first and then "Enable Remote Relay". On the client, tap "Import Central Server Config" and open the file via the system file picker. Compare SHA-256 fingerprints against the device screen and enter the pairing code shown on the device. The device owner verifies the 6-digit code and chooses which scopes to grant.
+3. Once connected, use the same device status and memory operations per granted scopes. Switch back to LAN connections from the pairing screen. Losing foreground focus clears the imported remote config on the client; the original file remains managed by the user. Turning off pairing on the device immediately stops remote access.
 
-1. 中继管理员为目标设备配置路由，为这个客户端分配独立的接入凭据，通过可信渠道交付 `client/remote.json`。首次配置可用离线工具生成此文件。文件包含可用的中继凭据，请按密钥保管。更换或停用凭据时在中继端更新摘要表并重启。 [生成首条路由](../../server/relay/README.md#生成首条路由) · [文件字段](../../protocols/RELAY_V1.md#android-客户端配置)
-2. 在设备上点「通过中央服务器配对」。如需同时接受局域网连接，也可先点「局域网开发测试」，再点「启用远程中继」。在客户端点「导入中央服务器连接配置」，用系统文件选择器打开配置。对照设备屏幕核对 SHA-256 指纹，输入设备上的配对码。设备持有人核对六位数字后选择授予的权限。
-3. 连接后可按授权使用同一套设备状态和记忆操作。切换回局域网可在配对界面选择局域网连接。客户端失去前台焦点会清除已导入的远程配置，原文件仍由使用者保管。设备关闭配对后，远程访问同时停止。
+If remote pairing times out, verify that the device home screen is in the foreground, pairing is enabled, and both sides can reach the relay. If a relay or device handshake times out while waiting for a write or delete receipt, the client retains the pending request for the current session; once connectivity recovers, tap "Confirm with Original Request" to verify the result.
 
-远程配对时遇到连接超时，请确认设备主页在前台、配对已开启，并核对两端到中继的网络。等待写入或删除回执时若遇到中继或设备握手超时，客户端会保留当前会话的待确认请求。连接恢复后点「使用原请求确认」即可核对结果。
+## LAN Dev Testing
 
-## 局域网开发测试
+1. Open the LAN pairing window on the AI Device and note the device address, certificate fingerprint, and one-time pairing code. See [P0-03](../../docs/VERIFICATION.md) for dev certificate setup.
+2. On the native client, tap "LAN Dev Testing", enter the device HTTPS origin, import its public leaf certificate, and compare the SHA-256 fingerprint shown on both sides.
+3. Enter the pairing code, compare the client's 6-digit verification number on the AI Device, and approve device status or memory scopes as needed.
+4. The client displays `device_id` and granted scopes. With `memory:read`, open "Device Memories" to page through records and open details to inspect source, update timestamp, and revision.
+5. Memories remain only in foreground page memory on the client. Leaving the memory view clears loaded content. Losing input focus also disconnects and clears content and drafts, including when still visible in split-screen or multi-window mode. Re-pair after expiration, revocation, or disconnection.
+6. In "Device Memories", write new content or confirm deletion in details. The client displays mutation results once the device returns a verifiable receipt.
+7. When "One operation is pending confirmation" appears, confirm within the current session using the original request. After a session ends, re-pair and check device records before resuming writes or deletes.
 
-1. 在 AI Device 开启局域网配对窗口，记下设备地址、证书指纹和一次性配对码。开发证书配置见 [P0-03](../../docs/verification/P0-03.md#真机复现)。
-2. 在原生客户端点「局域网开发测试」，填写设备 HTTPS 地址，导入对应的公开叶证书，核对两端显示的 SHA-256 指纹。
-3. 输入配对码，在 AI Device 核对客户端的六位数字，再按需要批准设备状态或记忆操作权限。
-4. 客户端显示设备 ID 和授予的权限。有 `memory:read` 权限时可打开「设备记忆」，分页查看记录，打开详情核对来源、更新时间和版本。
-5. 记忆仅在客户端前台页面内存中保留。退出记忆页会清除已读取内容。客户端失去操作焦点时也会断开并清除正文与草稿，包括分屏或多屏中页面仍可见的情况。到期、撤销或断连后可重新配对。
-6. 在「设备记忆」写入正文，或在详情中确认删除。设备发回可验证回执后，客户端显示变更结果。
-7. 出现「有一项操作待确认」时，可在当前会话使用原请求确认。会话结束后，重新配对并核对设备记录，再恢复写入和删除。
+While in the foreground, the client enforces an 8-second total deadline per device request covering connection setup through reading the full response. On write/delete receipt timeout, the UI shows pending confirmation with "Confirm with Original Request" within the active session. Known disconnects report offline; confirmed certificate verification failures report a certificate error; opaque TLS failures prompt checking network, device service, and certificate.
 
-客户端在前台为每次设备请求设置 8 秒总时限，覆盖建连到读取完整响应。写入或删除等待回执超时后，界面显示待确认，可在当前会话点击「使用原请求确认」。已知连接中断时显示离线。确认属于证书校验失败时显示证书错误。TLS 未能提供明确原因时，客户端提示检查网络、设备服务和证书。
+[Pairing Verification](../../docs/VERIFICATION.md) · [Memory Read Verification](../../docs/VERIFICATION.md) · [Memory Mutation Verification](../../docs/VERIFICATION.md)
 
-[配对验收](../../docs/verification/P2-01.md) · [记忆读取验收](../../docs/verification/P2-02.md) · [记忆变更验收](../../docs/verification/P2-03.md)
-
-选择三星，点「和 Norvel 聊天」。客户端从宿主读取近期问答。输入消息后点「发送」即可继续，分段回复在同一个气泡显示，只有收到并核对完整回答才显示完成。离开前台会清除本地聊天画面；重开时从宿主重读。较早的对话压缩后只供后续推理。
+Select the host device and tap "Chat with Norvel". The client fetches recent Q&A turns from the host. Enter a message and tap "Send" to continue; streaming chunks render in the same bubble, and completion is shown only after receiving and verifying the complete reply. Leaving the foreground clears the local chat view; reopening reloads from the host. Older turns are compacted and retained only for subsequent inference.

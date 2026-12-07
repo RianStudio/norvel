@@ -63,7 +63,7 @@ internal class ReminderNotifications(context: Context) {
             clear()
             return@withLock
         }
-        manager.createNotificationChannel(NotificationChannel(CHANNEL, "任务复查", NotificationManager.IMPORTANCE_DEFAULT)
+        manager.createNotificationChannel(NotificationChannel(CHANNEL, "Task Review", NotificationManager.IMPORTANCE_DEFAULT)
             .apply { lockscreenVisibility = Notification.VISIBILITY_SECRET })
         fun allowedAt(due: Long, now: Long) = policy.allowedAt(due, now, prefs.getLong("last_notice", 0), ZoneId.systemDefault())
         try {
@@ -92,7 +92,7 @@ internal class ReminderNotifications(context: Context) {
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP), PendingIntent.FLAG_IMMUTABLE)
         manager.notify(NOTICE, Notification.Builder(app, CHANNEL)
             .setSmallIcon(android.R.drawable.ic_popup_reminder)
-            .setContentTitle("任务复查").setContentText("打开 Norvel 查看到期的复查提醒。")
+            .setContentTitle("Task Review").setContentText("Open Norvel to view due review reminders.")
             .setVisibility(Notification.VISIBILITY_SECRET).setContentIntent(open).setAutoCancel(true).build())
     }
 

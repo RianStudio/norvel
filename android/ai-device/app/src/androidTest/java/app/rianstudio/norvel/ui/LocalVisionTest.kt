@@ -37,8 +37,8 @@ class LocalVisionTest {
         val intent = Intent(target, LocalVisionActivity::class.java)
             .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP)
         val activity = instrumentation.startActivitySync(intent)
-        val idle = "摄像头已关闭。画面仅在本机预览。"
-        val active = "摄像头预览中，本次最多 60 秒。"
+        val idle = "Camera is off. Frames stay on this device for preview only."
+        val active = "Camera preview active (60s limit per session)."
         val manager = target.getSystemService(CameraManager::class.java)
         val cameras = ProcessCameraProvider.getInstance(target).get(10, TimeUnit.SECONDS)
         val backCamera = cameras.getCameraInfo(CameraSelector.DEFAULT_BACK_CAMERA).cameraId
@@ -66,18 +66,18 @@ class LocalVisionTest {
             automation.grantRuntimePermission(target.packageName, Manifest.permission.CAMERA)
             ui.visible(idle)
             expectAvailability(true)
-            ui.click("开启后置摄像头")
+            ui.click("Start Rear Camera")
             ui.visible(active)
             expectAvailability(false)
-            ui.click("停止摄像头")
+            ui.click("Stop Camera")
             ui.visible(idle)
             expectAvailability(true)
-            ui.click("开启后置摄像头")
+            ui.click("Start Rear Camera")
             ui.visible(active)
             expectAvailability(false)
-            ui.visible("本次预览已到时，摄像头已关闭。", timeoutMs = 70_000)
+            ui.visible("Preview timed out. Camera stopped.", timeoutMs = 70_000)
             expectAvailability(true)
-            ui.click("开启后置摄像头")
+            ui.click("Start Rear Camera")
             ui.visible(active)
             expectAvailability(false)
             automation.performGlobalAction(AccessibilityService.GLOBAL_ACTION_HOME)

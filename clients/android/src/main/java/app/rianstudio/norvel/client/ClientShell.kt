@@ -103,9 +103,9 @@ import app.rianstudio.norvel.core.ui.norvelWindowClass
 internal enum class ClientScreen { CHAT, TASKS, SETTINGS, HOST_STATUS }
 
 internal enum class ClientTaskSection(val label: String) {
-    ALL("全部任务"),
-    REVIEWS("复查清单"),
-    NOTES("旧笔记"),
+    ALL("All Tasks"),
+    REVIEWS("Review Queue"),
+    NOTES("Notes"),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -203,12 +203,12 @@ internal fun ClientShell(
                 if (failure.code == "UNKNOWN_OPERATION") {
                     hostStatusUnsupported = true
                 } else {
-                    hostStatusError = "获取宿主设备状态失败（${failure.code}）。"
+                    hostStatusError = "Failed to fetch host status (${failure.code})."
                 }
             } catch (failure: AccountFailure) {
-                hostStatusError = "账号会话暂无法读取宿主状态（${failure.status}）。"
+                hostStatusError = "Account session cannot read host status (${failure.status})."
             } catch (_: Exception) {
-                hostStatusError = "读取宿主设备状态失败，请检查网络连接。"
+                hostStatusError = "Failed to read host status. Check your network connection."
             } finally {
                 hostStatusBusy = false
             }
@@ -243,7 +243,7 @@ internal fun ClientShell(
         if (target != null && !target.device.online && !wakeBusy) {
             wakeBusy = true
             wakeError = false
-            wakeNotice = "正在通过服务器发送远程唤醒信号…"
+            wakeNotice = "Sending remote wake signal via server…"
             scope.launch {
                 try {
                     val outcome = withContext(Dispatchers.IO) {
@@ -252,35 +252,35 @@ internal fun ClientShell(
                     when (outcome) {
                         RemoteWakeOutcome.AlreadyOnline -> {
                             wakeError = false
-                            wakeNotice = "宿主已在线，正在重新连接…"
+                            wakeNotice = "Host is online. Reconnecting…"
                             actions.selectDevice(target.device.id, false)
                         }
                         RemoteWakeOutcome.WakeSent -> {
                             wakeError = false
-                            wakeNotice = "已发送远程唤醒信号，正在等待宿主上线…"
+                            wakeNotice = "Remote wake signal sent. Waiting for host to come online…"
                             wakePollGen++
                         }
                         RemoteWakeOutcome.Unavailable -> {
                             wakeError = true
-                            wakeNotice = "该宿主未开启或未注册远程唤醒通道。"
+                            wakeNotice = "Remote wake channel is not enabled or registered on this host."
                         }
                         RemoteWakeOutcome.Unconfigured -> {
                             wakeError = true
-                            wakeNotice = "账号服务端尚未配置 GMS 推送唤醒凭据。"
+                            wakeNotice = "GMS push wake credentials are not configured on the account server."
                         }
                         is RemoteWakeOutcome.RateLimited -> {
                             wakeError = true
                             wakeNotice = outcome.retryAfterSeconds?.let {
-                                "唤醒请求过于频繁，请在 $it 秒后重试。"
-                            } ?: "唤醒请求过于频繁，请稍后重试。"
+                                "Too many wake requests. Try again in $it seconds."
+                            } ?: "Too many wake requests. Try again shortly."
                         }
                     }
                 } catch (_: AccountFailure) {
                     wakeError = true
-                    wakeNotice = "服务器暂时无法发送唤醒请求，请稍后刷新状态。"
+                    wakeNotice = "Server cannot send a wake request right now. Refresh status shortly."
                 } catch (_: Exception) {
                     wakeError = true
-                    wakeNotice = "发送唤醒请求失败，请检查网络连接。"
+                    wakeNotice = "Failed to send wake request. Check your network connection."
                 } finally {
                     wakeBusy = false
                 }
@@ -452,14 +452,14 @@ internal fun ClientShell(
                         topBar = {
                             NorvelTopBar(
                                 title = if (showDetailBar) {
-                                    if (taskSection == ClientTaskSection.NOTES) "笔记详情" else "任务详情"
+                                    if (taskSection == ClientTaskSection.NOTES) "Note Details" else "Task Details"
                                 } else {
-                                    "任务"
+                                    "Tasks"
                                 },
                                 onBack = if (showDetailBar) taskBackAction else ({ activeScreen = ClientScreen.CHAT }),
                                 actions = {
                                     IconButton(onClick = { taskRefreshAction() }) {
-                                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "刷新")
+                                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh")
                                     }
                                 },
                                 scrollBehavior = scrollBehavior,
@@ -606,7 +606,7 @@ internal fun ClientShell(
                         )
                     } else {
                         HostUnavailableScreen(
-                            title = "任务",
+                            title = "Tasks",
                             state = state,
                             canWake = selected != null && !selected.device.online && selected.canWake,
                             wakeBusy = wakeBusy,
@@ -654,7 +654,7 @@ internal fun ClientShell(
                             diskCache = null
                             cachedDialogue = null
                             hostStatus = null
-                            cacheNotice = "已清除本机缓存的对话、任务与笔记"
+                            cacheNotice = "Cleared locally cached chats, tasks, and notes"
                         }
                     },
                 )
@@ -662,7 +662,7 @@ internal fun ClientShell(
 
             ClientScreen.HOST_STATUS -> {
                 HostDeviceStatusScreen(
-                    deviceName = selected?.device?.name ?: "宿主设备",
+                    deviceName = selected?.device?.name ?: "Host Device",
                     online = selectedOnline,
                     status = hostStatus,
                     busy = hostStatusBusy,
@@ -682,10 +682,10 @@ private fun RowScope.ClientHomeTopBarActions(
     onOpenSettings: () -> Unit,
 ) {
     IconButton(onClick = onOpenTasks) {
-        Icon(painterResource(DesignR.drawable.ic_rs_folder), contentDescription = "任务")
+        Icon(painterResource(DesignR.drawable.ic_rs_folder), contentDescription = "Tasks")
     }
     IconButton(onClick = onOpenSettings) {
-        Icon(painterResource(DesignR.drawable.ic_rs_settings), contentDescription = "用户设置")
+        Icon(painterResource(DesignR.drawable.ic_rs_settings), contentDescription = "Settings")
     }
 }
 
@@ -738,11 +738,11 @@ private fun DefaultClientTasksPane(
                 heroCard = { count ->
                     val metric = count?.toString() ?: "—"
                     NorvelHeroCard(
-                        title = "加密笔记",
+                        title = "Encrypted Notes",
                         metricValue = metric,
-                        metricUnit = if (count == null) null else "条",
-                        supporting = "来自宿主加密库；可新建、检索原文、核对来源或确认删除。",
-                        actionLabel = "刷新笔记",
+                        metricUnit = if (count == null) null else "notes",
+                        supporting = "From the host encrypted store; create notes, search content, verify sources, or delete.",
+                        actionLabel = "Refresh Notes",
                         onAction = notesRefresh,
                     )
                 },
@@ -796,7 +796,7 @@ private fun HostStatusHeaderPill(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (online) "$deviceName · 在线" else "$deviceName · 离线",
+                    if (online) "$deviceName · Online" else "$deviceName · Offline",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -813,7 +813,7 @@ private fun HostStatusHeaderPill(
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("设备状态")
+                Text("Device Status")
             }
         }
     }
@@ -824,8 +824,8 @@ private fun EmptyTaskDetailPane(showHint: Boolean) {
     if (!showHint) return
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         NorvelEmptyStateCard(
-            title = "选择左侧一项查看详情",
-            description = "查看整理要求、来源笔记引用、草稿审阅或设置复查提醒。",
+            title = "Select an item to view details",
+            description = "Inspect instructions, cited notes, review drafts, or set a review reminder.",
             icon = DesignR.drawable.ic_rs_folder,
             modifier = Modifier.widthIn(max = 360.dp),
         )
@@ -872,16 +872,16 @@ private fun HostUnavailableScreen(
             ) {
                 val selected = state.detail
                 val explanationTitle = when {
-                    selected == null && state.devices.isEmpty() -> "尚未登记宿主设备"
-                    selected == null -> "未选择宿主设备"
-                    else -> "${selected.device.name} 当前离线"
+                    selected == null && state.devices.isEmpty() -> "No host device registered"
+                    selected == null -> "No host device selected"
+                    else -> "${selected.device.name} is offline"
                 }
                 val explanation = when {
                     selected == null && state.devices.isEmpty() ->
-                        "此账号尚未登记宿主设备，请先在宿主手机登录后登记本机。"
-                    selected == null -> "请从「用户设置」选择一台宿主设备。"
-                    canWake -> "所选宿主（${selected.device.name}）当前离线。可尝试通过 GMS 服务器唤醒宿主，或请宿主联网后回到 Norvel 页面。"
-                    else -> "所选宿主（${selected.device.name}）当前离线。请让宿主联网、解锁并回到 Norvel 页面，此页会自动检查。"
+                        "No host device is registered to this account yet. Sign in on your host device first to register it."
+                    selected == null -> "Select a host device in Settings."
+                    canWake -> "The selected host (${selected.device.name}) is offline. Try waking it via GMS, or bring it online and reopen Norvel."
+                    else -> "The selected host (${selected.device.name}) is offline. Bring it online, unlock it, and reopen Norvel; this screen checks automatically."
                 }
                 if (state.busy || wakeBusy) {
                     LinearProgressIndicator(
@@ -907,26 +907,26 @@ private fun HostUnavailableScreen(
                                 enabled = !state.busy && !wakeBusy,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text(if (wakeBusy) "正在发送唤醒信号…" else "唤醒宿主设备") }
+                            ) { Text(if (wakeBusy) "Sending wake signal…" else "Wake Host Device") }
                             OutlinedButton(
                                 onClick = onRefreshDevice,
                                 enabled = !state.busy,
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("刷新设备状态") }
+                            ) { Text("Refresh Device Status") }
                         } else {
                             Button(
                                 onClick = onRefreshDevice,
                                 enabled = !state.busy,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text("刷新设备状态") }
+                            ) { Text("Refresh Device Status") }
                         }
                         OutlinedButton(
                             onClick = onOpenDevices,
                             colors = RianDefaults.outlinedButtonColors(),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text("管理宿主设备") }
+                        ) { Text("Manage Host Devices") }
                     },
                 )
             }
@@ -967,11 +967,11 @@ private fun DeviceSettingsTab(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "用户设置",
+                title = "Settings",
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = actions.refreshDevices, enabled = !state.busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "刷新设备列表")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh device list")
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -1011,19 +1011,19 @@ private fun DeviceSettingsTab(
                                 if (selected.device.online) RianStatusDot()
                                 Text(selected.device.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 Text(
-                                    if (selected.device.online) "在线" else "离线",
+                                    if (selected.device.online) "Online" else "Offline",
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             selected.lastSeen?.let {
                                 Text(
-                                    "最近联系  " + DateFormat.getDateTimeInstance().format(Date.from(it)),
+                                    "Last seen  " + DateFormat.getDateTimeInstance().format(Date.from(it)),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Text("设备编号", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text("Device ID", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(selected.device.id.toString(), style = RianType.mono)
                             selected.confirmation?.let { confirmation ->
                                 Text(confirmation.description(), style = MaterialTheme.typography.bodyMedium)
@@ -1034,20 +1034,20 @@ private fun DeviceSettingsTab(
                                     enabled = !state.busy,
                                     colors = RianDefaults.outlinedButtonColors(),
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                ) { Text("刷新设备状态") }
+                                ) { Text("Refresh Device Status") }
                                 if (selected.canRequestConfirmation) {
                                     TextButton(
                                         onClick = { actions.selectDevice(selected.device.id, true) },
                                         enabled = !state.busy,
                                         colors = RianDefaults.textButtonColors(),
                                         modifier = Modifier.heightIn(min = 48.dp),
-                                    ) { Text("检查设备响应") }
+                                    ) { Text("Check Device Response") }
                                 } else if (!selected.device.online && selected.canWake) {
                                     Button(
                                         onClick = onWakeDevice,
                                         enabled = !state.busy && !wakeBusy,
                                         modifier = Modifier.heightIn(min = 48.dp),
-                                    ) { Text(if (wakeBusy) "正在唤醒…" else "唤醒宿主设备") }
+                                    ) { Text(if (wakeBusy) "Waking…" else "Wake Host Device") }
                                 }
                             }
                             if (wakeNotice.isNotEmpty()) {
@@ -1056,8 +1056,8 @@ private fun DeviceSettingsTab(
                         }
                     }
                     NorvelSectionHeader(
-                        "宿主硬件状态",
-                        actionLabel = if (selected.device.online && !hostStatusBusy) "刷新" else null,
+                        "Host Hardware Status",
+                        actionLabel = if (selected.device.online && !hostStatusBusy) "Refresh" else null,
                         onAction = if (selected.device.online && !hostStatusBusy) onRefreshHostStatus else null,
                     )
                     HostDeviceStatusCards(
@@ -1070,16 +1070,16 @@ private fun DeviceSettingsTab(
                     )
                 }
 
-                NorvelSectionHeader("我的设备", actionLabel = "刷新", onAction = actions.refreshDevices)
+                NorvelSectionHeader("My Devices", actionLabel = "Refresh", onAction = actions.refreshDevices)
                 if (state.devices.isEmpty()) {
-                    NorvelStatusBanner("此账号尚未登记设备", isError = false)
+                    NorvelStatusBanner("No devices registered to this account yet", isError = false)
                 } else {
                     val nameCounts = remember(state.devices) { state.devices.groupingBy { it.name }.eachCount() }
                     NorvelSegmentedGroup {
                         state.devices.forEachIndexed { index, device ->
                             val isSelected = selected?.device?.id == device.id
-                            val shortId = if (nameCounts.getValue(device.name) > 1) "设备编号 ${device.id}" else null
-                            val status = if (device.online) "在线" else "离线"
+                            val shortId = if (nameCounts.getValue(device.name) > 1) "Device ID ${device.id}" else null
+                            val status = if (device.online) "Online" else "Offline"
                             NorvelSegmentedItem(
                                 index = index,
                                 count = state.devices.size,
@@ -1090,7 +1090,7 @@ private fun DeviceSettingsTab(
                                     {
                                         Icon(
                                             painterResource(DesignR.drawable.ic_rs_check),
-                                            contentDescription = "已选中",
+                                            contentDescription = "Selected",
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -1103,7 +1103,7 @@ private fun DeviceSettingsTab(
                     }
                 }
 
-                NorvelSectionHeader("通知与连接")
+                NorvelSectionHeader("Notifications & Connectivity")
                 Surface(
                     Modifier.fillMaxWidth(),
                     shape = ContinuousRoundedRectangle(22.dp),
@@ -1112,7 +1112,7 @@ private fun DeviceSettingsTab(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "手机仅在启用后才每 15 分钟轮询匿名到期标记，关闭后不申请通知权限。",
+                            "When enabled, this phone polls anonymous due markers every 15 minutes. Notification permission is not requested while disabled.",
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1126,14 +1126,14 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "局域网 / 中继配对",
-                        supporting = "用于受控直连或离线配对回归",
+                        headline = "LAN / Relay Pairing",
+                        supporting = "For direct local or offline pairing regression",
                         leadingIcon = DesignR.drawable.ic_rs_link,
                         onClick = openPairingActivity,
                     )
                 }
 
-                NorvelSectionHeader("外观")
+                NorvelSectionHeader("Appearance")
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ThemeMode.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
@@ -1144,11 +1144,11 @@ private fun DeviceSettingsTab(
                     }
                 }
 
-                NorvelSectionHeader("关于与隐私")
+                NorvelSectionHeader("About & Privacy")
                 NorvelAboutSection(
-                    appName = "Norvel 客户端",
+                    appName = "Norvel Client",
                     versionName = "0.0.1",
-                    privacySummary = "权威长期记忆始终只保存在宿主机。本机仅用 Android Keystore 加密保存可随时清除的近期对话、任务与笔记缓存，退出账号时自动销毁；所有通信均经端到端加密传输。",
+                    privacySummary = "Authoritative long-term memory stays on your host device. This phone only stores a clearable Android Keystore-encrypted cache of recent chats, tasks, and notes, automatically wiped on sign-out. All traffic is end-to-end encrypted.",
                 )
 
                 if (cacheNotice.isNotEmpty()) {
@@ -1163,8 +1163,8 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 3,
-                        headline = "修改账号密码",
-                        supporting = "更新密码后本机保持登录，其他已登录设备将自动失效",
+                        headline = "Change Password",
+                        supporting = "Keeps this device signed in while invalidating other devices",
                         leadingIcon = DesignR.drawable.ic_rs_lock,
                         enabled = !state.busy,
                         onClick = { changePasswordOpen = true },
@@ -1172,8 +1172,8 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 1,
                         count = 3,
-                        headline = "清除本机缓存",
-                        supporting = if (hasLocalCache) "删除本机加密保存的对话、任务与笔记缓存（不影响宿主数据）" else "当前本机暂无离线缓存",
+                        headline = "Clear Local Cache",
+                        supporting = if (hasLocalCache) "Delete locally encrypted chat, task, and note cache (host data unchanged)" else "No offline cache on this device",
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         enabled = hasLocalCache && !state.busy,
                         onClick = onClearCache,
@@ -1181,7 +1181,7 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 2,
                         count = 3,
-                        headline = "退出账号",
+                        headline = "Sign Out",
                         supporting = state.username.takeIf { it.isNotBlank() },
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         destructive = true,
@@ -1195,7 +1195,7 @@ private fun DeviceSettingsTab(
                         onSubmit = { cur, next, done ->
                             actions.changePassword(cur, next) { err ->
                                 if (err == null) {
-                                    passwordNotice = "账号密码已更新，其他设备登录已自动失效。"
+                                    passwordNotice = "Password updated. Other device sessions have been invalidated."
                                 }
                                 done(err)
                             }
@@ -1240,7 +1240,7 @@ private fun OfflineCachedChatScreen(
                 title = "Norvel",
                 actions = {
                     IconButton(onClick = onRefreshDevice, enabled = !busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "刷新设备状态")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh device status")
                     }
                     topBarActions?.invoke(this)
                 },
@@ -1276,11 +1276,11 @@ private fun OfflineCachedChatScreen(
                 }
                 NorvelStatusBanner(
                     buildString {
-                        append("宿主当前离线，正在浏览本机加密缓存（只读）。")
-                        if (syncTime.isNotEmpty()) append(" 上次同步：$syncTime")
+                        append("Host is currently offline. Browsing read-only local encrypted cache.")
+                        if (syncTime.isNotEmpty()) append(" Last synced: $syncTime")
                     },
                     isError = false,
-                    actionLabel = if (canWake) (if (wakeBusy) "唤醒中…" else "唤醒宿主") else "刷新设备状态",
+                    actionLabel = if (canWake) (if (wakeBusy) "Waking…" else "Wake Host") else "Refresh Device Status",
                     onAction = if (canWake) onWakeDevice else onRefreshDevice,
                 )
                 if (dialogue.summary.isNotBlank()) {
@@ -1292,7 +1292,7 @@ private fun OfflineCachedChatScreen(
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                "共同经历概述",
+                                "Shared Memory Summary",
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -1307,7 +1307,7 @@ private fun OfflineCachedChatScreen(
                     }
                 }
                 if (dialogue.recent.isEmpty()) {
-                    NorvelStatusBanner("当前本机缓存暂无近期对话记录。", isError = false)
+                    NorvelStatusBanner("No recent chat history cached on this device.", isError = false)
                 } else {
                     dialogue.recent.forEach { turn ->
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -1361,7 +1361,7 @@ private fun OfflineCachedChatScreen(
                     }
                 }
                 Text(
-                    "宿主联网解锁并回到前台后，将自动恢复在线对话。",
+                    "Online chat resumes automatically when the host is online, unlocked, and in the foreground.",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -1400,11 +1400,11 @@ private fun OfflineCachedTasksScreen(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "任务",
+                title = "Tasks",
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefreshDevice, enabled = !busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "刷新")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh")
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -1442,11 +1442,11 @@ private fun OfflineCachedTasksScreen(
                 }
                 NorvelStatusBanner(
                     buildString {
-                        append("宿主「$deviceName」当前离线，正在浏览本机加密缓存（只读）。")
-                        if (syncTime.isNotEmpty()) append(" 上次同步：$syncTime")
+                        append("Host \"$deviceName\" is offline. Browsing read-only local encrypted cache.")
+                        if (syncTime.isNotEmpty()) append(" Last synced: $syncTime")
                     },
                     isError = false,
-                    actionLabel = if (canWake) (if (wakeBusy) "唤醒中…" else "唤醒宿主") else "刷新设备状态",
+                    actionLabel = if (canWake) (if (wakeBusy) "Waking…" else "Wake Host") else "Refresh Device Status",
                     onAction = if (canWake) onWakeDevice else onRefreshDevice,
                 )
                 when (section) {
@@ -1454,7 +1454,7 @@ private fun OfflineCachedTasksScreen(
                         val items = snapshot.tasks.orEmpty()
                         if (items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (snapshot.tasks == null) "当前尚未缓存任务列表。" else "缓存记录显示此账号还没有已归入的任务。",
+                                if (snapshot.tasks == null) "Task list not cached yet." else "No tasks recorded in the local cache.",
                                 isError = false,
                             )
                         } else {
@@ -1485,7 +1485,7 @@ private fun OfflineCachedTasksScreen(
                         val items = snapshot.reviews.orEmpty()
                         if (items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (snapshot.reviews == null) "当前尚未缓存复查清单。" else "缓存记录显示此账号没有待复查的任务。",
+                                if (snapshot.reviews == null) "Review queue not cached yet." else "No pending reviews in the local cache.",
                                 isError = false,
                             )
                         } else {
@@ -1500,7 +1500,7 @@ private fun OfflineCachedTasksScreen(
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             SelectionContainer { Text(row.instruction) }
                                             Text(
-                                                (if (reviewDue(row.due)) "已到期 · " else "待复查 · ") + reviewTime(row.due),
+                                                (if (reviewDue(row.due)) "Due · " else "Review · ") + reviewTime(row.due),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = if (reviewDue(row.due)) MaterialTheme.colorScheme.error
                                                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1515,7 +1515,7 @@ private fun OfflineCachedTasksScreen(
                         val items = snapshot.memories.orEmpty()
                         if (items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (snapshot.memories == null) "当前尚未缓存加密笔记。" else "缓存记录显示暂无笔记。",
+                                if (snapshot.memories == null) "Encrypted notes not cached yet." else "No notes in the local cache.",
                                 isError = false,
                             )
                         } else {
@@ -1530,7 +1530,7 @@ private fun OfflineCachedTasksScreen(
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             SelectionContainer { Text(mem.content) }
                                             Text(
-                                                "版本 ${mem.revision} · ${DateFormat.getDateTimeInstance().format(Date(mem.updatedAt))}",
+                                                "v${mem.revision} · ${DateFormat.getDateTimeInstance().format(Date(mem.updatedAt))}",
                                                 style = RianType.mono,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -1557,7 +1557,7 @@ private fun MultiDevicePicker(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "选择宿主设备", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = "Select Host Device", scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -1566,14 +1566,14 @@ private fun MultiDevicePicker(
                     .padding(horizontal = RianMargin, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("账号下已登记多台宿主，请先选择本次连接的一台：", style = MaterialTheme.typography.bodyMedium)
+                Text("Multiple host devices are registered to this account. Select one to connect:", style = MaterialTheme.typography.bodyMedium)
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = RianDefaults.progress)
                 if (state.message.isNotEmpty()) NorvelStatusBanner(state.message, isError = true)
                 val nameCounts = remember(state.devices) { state.devices.groupingBy { it.name }.eachCount() }
                 NorvelSegmentedGroup {
                     state.devices.forEachIndexed { index, device ->
-                        val shortId = if (nameCounts.getValue(device.name) > 1) "设备编号 ${device.id}" else null
-                        val status = if (device.online) "在线" else "离线"
+                        val shortId = if (nameCounts.getValue(device.name) > 1) "Device ID ${device.id}" else null
+                        val status = if (device.online) "Online" else "Offline"
                         NorvelSegmentedItem(
                             index = index,
                             count = state.devices.size,
@@ -1590,13 +1590,13 @@ private fun MultiDevicePicker(
                     enabled = !state.busy,
                     colors = RianDefaults.outlinedButtonColors(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("刷新设备列表") }
+                ) { Text("Refresh Devices") }
                 LocalReviewNoticeControl()
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "局域网 / 中继配对",
+                        headline = "LAN / Relay Pairing",
                         leadingIcon = DesignR.drawable.ic_rs_link,
                         onClick = openPairingActivity,
                     )
@@ -1605,7 +1605,7 @@ private fun MultiDevicePicker(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "退出账号",
+                        headline = "Sign Out",
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         destructive = true,
                         enabled = !state.busy,

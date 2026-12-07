@@ -17,7 +17,7 @@
     <key>LSMinimumSystemVersion</key>
     <string>15.0</string>
     <key>NSLocalNetworkUsageDescription</key>
-    <string>连接本地网络中的 Norvel 服务或设备，以登录账号、查看设备状态并使用已授权的设备功能。</string>
+    <string>Connect to Norvel services or devices on your local network to sign in, view device status, and use authorized device features.</string>
     <key>NSHighResolutionCapable</key>
     <true/>
 </dict>

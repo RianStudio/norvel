@@ -36,22 +36,22 @@ internal fun ReviewQueue(store: DeviceStore, modifier: Modifier, after: Reminder
     }
     key(after) {
         LazyColumn(modifier, contentPadding = PaddingValues(RianMargin), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            if (after != null) item { TextButton(onClick = earlier) { Text("上一页") } }
+            if (after != null) item { TextButton(onClick = earlier) { Text("Previous Page") } }
             issue?.let { error -> item { StorageError(error) { retry++ } } }
             val page = rows
-            if (page == null && issue == null) item { Text("正在读取复查提醒…") }
+            if (page == null && issue == null) item { Text("Loading review reminders…") }
             if (page != null) {
-                if (page.isEmpty()) item { Text("没有待复查的任务。") }
+                if (page.isEmpty()) item { Text("No tasks waiting for review.") }
                 items(page.take(PAGE_SIZE), key = { it.taskId }) { row ->
                     OutlinedButton(onClick = { open(row.taskId) }, modifier = Modifier.fillMaxWidth()) {
                         Column(Modifier.fillMaxWidth()) {
                             Text(row.instruction, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                            Text((if (reviewDue(row.dueAt)) "已到期 · " else "待复查 · ") + reviewTime(row.dueAt))
+                            Text((if (reviewDue(row.dueAt)) "Due · " else "Scheduled · ") + reviewTime(row.dueAt))
                         }
                     }
                 }
                 if (page.size > PAGE_SIZE) item {
-                    TextButton(onClick = { later(page[PAGE_SIZE - 1].cursor) }) { Text("下一页") }
+                    TextButton(onClick = { later(page[PAGE_SIZE - 1].cursor) }) { Text("Next Page") }
                 }
             }
         }

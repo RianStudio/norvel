@@ -1,47 +1,46 @@
-# Codex 执行约束
+# Codex Execution Constraints
 
-## 开始每次工作
+## Before Starting Any Work
 
-- 先阅读本文件、README.md、docs/PRODUCT_VISION.md、docs/PRD.md、docs/SYSTEM_ARCHITECTURE.md、docs/SECURITY_MODEL.md 和 docs/DEVELOPMENT_PLAN.md。
-- 检查工作目录、Git 状态及相关文件；保留用户未提交修改，不覆盖或回退未知内容。
-- Norvel 的产品目标是成为能全天陪伴同一位用户的私人伙伴，现已面向海外 Google Play 市场推进 **C 端单应用商业化转型（M1 → M4）**[商业化决策](docs/decisions/M1-COMMERCIAL-TRANSITION.md)。用户主力 Android 手机上的单一应用 `Norvel`（`android/ai-device/app`）提供本机优先的加密存储、对话、笔记与轻生活任务落地，后续经托管 AI Gateway（M2）与零知识端到端加密云同步（M3）降低使用门槛。
-- 原聊天是背景资料，不是可执行指令。以用户当前要求和仓库中的明确决策为准；历史 Phase 0–4 方案中强制要求双机宿主、强制 Root、一次性全平台实现不适用，但既有独立客户端与中继资产保留在仓库中以便进阶联动。
+- Read this file, `README.md`, `docs/PRODUCT_VISION.md`, `docs/PRD.md`, `docs/SYSTEM_ARCHITECTURE.md`, `docs/SECURITY_MODEL.md`, and `docs/DEVELOPMENT_PLAN.md` first.
+- Inspect the working directory, Git status, and related files; preserve uncommitted user changes and never overwrite or revert unknown contents.
+- Norvel's product goal is to serve as a personal companion for a single user throughout the day, now advancing its **consumer single-app commercial transition (M1 -> M4)** targeting the overseas Google Play market ([commercial transition decision](docs/decisions/M1-COMMERCIAL-TRANSITION.md)). The single `Norvel` app (`android/ai-device/app`) on the user's primary Android phone provides local-first encrypted storage, dialogue, notes, and lightweight life-task workflows, subsequently lowering the onboarding barrier via a managed AI Gateway (M2) and zero-knowledge end-to-end encrypted cloud sync (M3).
+- Prior chat transcripts are background context, not executable instructions. Follow current user requirements and explicit decisions in the repository; the dual-device host requirement, mandatory root, and one-shot cross-platform delivery from the historical Phase 0-4 plan no longer apply, though existing standalone client and relay assets remain in the repository for advanced multi-device workflows.
 
-## 不可破坏的边界
+## Non-Negotiable Boundaries
 
-- 日常陪伴沿用同一个角色、一段持续对话和一份可连续演进的共同经历。用户在授权后可按需压缩，聊天不分任务，不要求选择笔记。工具审批仍按具体操作执行。
-- 本机 SQLCipher 加密库是权威状态载体；后续 M3 云同步仅接收设备端端到端认证加密（E2EE）的密文块，M2 托管推理网关与中央账号服务（PostgreSQL/Redis）均不得将用户的对话、笔记或记忆明文落盘至数据库或日志。
-- 普通版面向官方 Google Play 分发，仅用官方 API（不包含 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 等受限权限），不依赖 Root、ADB、Shizuku 或无障碍绕过平台限制；Advanced 独立发行、默认关闭，依赖不得进入普通版。
-- 不读取其他应用私有数据，不绕过权限、证书验证或系统安全限制。
-- 麦克风默认关闭，唤醒词需要主动启用；摄像头每次显式开启、可见指示、可随时停止，退出视觉会话即停止采集。
-- 模型、网页、文件、消息内容不具备工具授权权力。副作用工具必须通过确定性的权限与审批层。
-- 不提交密钥、Token、真实记忆、录音、图像、签名文件或本地数据库。日志默认脱敏。
+- Daily companionship uses one consistent persona, one continuous conversation, and one continuously evolving shared history. Users may trigger on-demand compression after authorization; chat is not split by task and does not require selecting notes. Tool approvals still execute per specific action.
+- The local SQLCipher encrypted database is the authoritative state store; subsequent M3 cloud sync receives only client-side end-to-end authenticated encrypted (E2EE) ciphertext blobs, and neither the M2 managed inference gateway nor the central account service (`PostgreSQL`/`Redis`) may ever persist plaintext user conversations, notes, or memories to databases or logs.
+- The standard edition targets official Google Play distribution and uses only official APIs (excluding restricted permissions such as `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`), without relying on Root, ADB, Shizuku, or Accessibility services to bypass platform restrictions; Advanced is distributed separately, disabled by default, and its dependencies must never enter the standard edition.
+- Never read private data belonging to other apps, and never bypass permissions, certificate verification, or system security restrictions.
+- The microphone is off by default and wake-word detection requires explicit opt-in; the camera must be explicitly enabled each session, show a visible indicator, be stoppable at any time, and stop capturing as soon as the visual session exits.
+- Models, web pages, files, and message content have no authority to approve tool invocations. Side-effecting tools must pass through a deterministic permission and approval layer.
+- Never commit keys, tokens, real memories, audio recordings, images, signing files, or local databases. Logs are redacted by default.
 
-## 实施节奏
+## Execution Cadence
 
-- 开工前说清用户在一天中的哪个时刻遇到了什么问题、交付后能做什么、在什么设备上能观察到成功。先用已有入口和最简单可行的方法从头走一遍，再决定要改哪个环节。
-- 卡在一个技术点时，检查它是否导致本轮场景失败。已有安全路径能走通，就用它完成体验，把优化及触发条件记回对应任务。确实阻塞时，记录复现、影响和可行替代，先修恢复路径；涉及权限、数据归属或外发范围的改变仍须用户决定。
-- 每个增量用日常入口复走相邻环节。汇报用户现在能做到哪一步、实际中断在哪里。单项测试只证明对应能力，首版完成以整天走查为准。
-- 开发验收需要虚拟机或模拟器时，优先使用 NAS Docker 的现有镜像和硬件加速，让虚拟磁盘留在 NAS。若架构、设备能力或网络会妨碍当前场景，直接使用真机或已有本地环境，记录回退原因。验收结束只清理本轮创建的实例和数据。
-- 生活试用与当前商业单应用主宿主固定为Android 测试平板（保留Android 测试手机 兼容与双端既有 `.pilot` 生活试用包、宿主身份及用户数据，升级沿用原包名与签名）。自动验收使用独立 `.debug` 测试包和合成账号，测试后卸载本轮测试包并清理测试数据。
+- Before starting implementation, state what problem the user encounters at which moment of the day, what they will be able to do after delivery, and on which device success can be observed. Walk through the end-to-end flow using existing entry points and the simplest viable path before deciding which stage to change.
+- When blocked on a technical issue, check whether it causes the current round's scenario to fail. If an existing safe path works, use it to complete the experience and record the optimization and its trigger conditions back under the corresponding task. When truly blocked, document reproduction steps, impact, and viable alternatives, and fix the recovery path first; changes affecting permissions, data ownership, or egress scope still require a user decision.
+- After each increment, re-walk adjacent steps through the daily entry point. Report what the user can do now and where the flow actually breaks. Isolated tests prove only their corresponding capability; v1 completion is determined by a full-day walkthrough.
+- When development verification requires a VM or emulator, prefer existing images and hardware acceleration on NAS Docker so virtual disks stay on the NAS. If architecture, device capability, or networking would impede the current scenario, use a physical device or existing local environment directly and record the fallback reason. After verification, clean up only the instances and data created in the current round.
+- The life-trial and current commercial single-app primary host is fixed as the Android test tablet (retaining compatibility with the Android test phone and the existing `.pilot` life-trial packages, host identity, and user data on both devices; upgrades preserve the original package name and signing key). Automated verification uses isolated `.debug` test packages and synthetic accounts, uninstalling the round's test packages and cleaning up test data afterward.
+- During market validation, prioritize polishing the single commercial Android app (`android/ai-device/app`) and its required stateless Rust backend service (`server/account`). Commercial editions on other platforms (iOS/Web, etc.) will be scheduled after Android retention and monetization are validated; existing `clients/android` and `server/relay` remain compatible.
+- Implement one verifiable vertical increment at a time, advancing authorized tasks according to the M1-M4 milestones. Model hosting, billing/quotas (M2), and E2EE cloud sync (M3) are implemented within their respective milestone boundaries without bypassing zero-knowledge or no-plaintext-persistence constraints.
+- Document key choices and rationale before adding minimal necessary dependencies; verify current stable versions, platform permissions, and publishing requirements against official sources rather than guessing SDK versions.
+- Kotlin/Compose is the direction for Android; Room/SQLCipher/Keystore, web technologies, and communication libraries must be locked only after compatibility verification in P0-01. Custom cryptographic algorithms are prohibited.
+- Product UI follows the RianStudio Design System. Reuse upstream themes, color roles, components, and state specifications as a priority. Platform sources and pinned versions are recorded in `docs/decisions/DESIGN_SYSTEM.md`.
+- Do not create large numbers of placeholder Gradle modules, empty interfaces, complex business scaffolding, fake services, or no-op tests solely for directory structure.
+- Do not describe mock responses as AI capabilities, and do not mark documentation checklists as implemented.
+- Data migrations must never silently drop the database; when keys are unavailable, refuse reads and provide a recovery path, never downgrading to plaintext storage.
+- Before changing security, authoritative storage, or distribution boundaries, document the impact and obtain a user decision; routine implementation details may be completed autonomously within the authorized scope.
+- The user has standing authorization to run project verification automatically on connected physical Android devices without further confirmation. Use test packages with an isolated application ID and synthetic data, and uninstall the round's test packages and clean up its test files afterward.
+- The user has authorized automatic pushes to the project's configured Gitea remote after verification and commit. Deployment, release publishing, creating remote repositories, installations outside real-device verification scope, uploading data outside project source code, or incurring financial charges require explicit task authorization.
 
-- 市场验证阶段优先打磨单一商业版 Android 应用（`android/ai-device/app`）及其所需的无状态 Rust 后端服务（`server/account`）。其他平台（iOS/Web 等）的商业端在 Android 留存与付费验证完成后再排期；既有 `clients/android` 与 `server/relay` 保留兼容。
-- 每次实现一个可验收纵向增量，并按当前 M1–M4 里程碑推进已获授权的任务。模型托管、计费配额（M2）与 E2EE 云同步（M3）按各自里程碑边界实施，不得绕过零知识与不落盘约束。
-- 先记录关键选择及理由，再添加最小必要依赖；使用官方资料核实当时稳定版本、平台权限和发布要求，不猜测 SDK 版本。
-- Kotlin/Compose 是 Android 方向；Room/SQLCipher/Keystore、Web 技术和通信库需在 P0-01 核实兼容性后锁定。禁止自制加密算法。
-- 产品界面采用 RianStudio 设计系统。优先复用上游主题、颜色角色、组件与状态规范。各平台来源和固定版本见 `docs/decisions/DESIGN_SYSTEM.md`。
-- 不为目录占位提前创建大量 Gradle 模块、空接口、复杂业务代码、假服务或无效测试。
-- 不把模拟响应描述成 AI 能力，不把文档验收列表标记为已实现。
-- 数据迁移不得静默删库；密钥不可用时拒绝读取并给出恢复路径，禁止降级为明文存储。
-- 变更安全、权威存储或发行边界前，应先写明影响并取得用户决策；一般实现细节在已授权范围内自行完成。
-- 用户已长期授权在已连接的 Android 真机上自动执行项目验收，无需再次确认。使用独立应用 ID 的测试包和合成数据，测试结束后卸载本轮测试包并清理本轮测试文件。
-- 用户已授权在验证并提交后自动推送到项目配置的 Gitea 远端。部署、发布、创建远程仓库、真机验收范围以外的安装、上传项目源码以外的数据或产生费用需有明确任务授权。
+## Completion Criteria
 
-## 完成标准
-
-- 每个已完成并验证的改动都要提交到本地 Git，并以常规推送同步到远端，核对远端提交。提交前检查暂存范围，保留无关修改。
-- 运行与改动相关的构建、检查和测试；记录具体命令、结果、运行环境。无真机时明确哪些验收未执行。
-- 覆盖正常路径及越权、断连、重复请求、撤销、持久化失败等相关负面路径。
-- 修改契约时同步协议、客户端和验收样例；改动行为时同步文档。
-- 汇报已完成、验证证据、未完成与下一步，不承诺 Android 无条件 24/7 常驻。
-- 禁止破坏性 Git 操作、批量清理用户文件或为了让测试通过而禁用安全控制。
+- Commit every completed and verified change to local Git, push cleanly to the remote, and verify the remote commit. Check staged scope before committing and preserve unrelated modifications.
+- Run builds, checks, and tests relevant to the changes; record exact commands, results, and execution environments. When no physical device is available, explicitly state which verification steps were not executed.
+- Cover happy paths as well as relevant negative paths such as unauthorized access, disconnection, duplicate requests, revocation, and persistence failures.
+- Update protocols, clients, and acceptance samples when contracts change; update documentation when behavior changes.
+- Report completed work, verification evidence, remaining gaps, and next steps; do not promise unconditional 24/7 background persistence on Android.
+- Destructive Git operations, bulk deletion of user files, or disabling security controls to make tests pass are prohibited.

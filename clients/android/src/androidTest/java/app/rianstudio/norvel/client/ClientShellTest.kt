@@ -127,10 +127,10 @@ class ClientShellTest {
         val api = AccountApi("https://127.0.0.1")
         var dialogueState = Dialogue(
             revision = 2L,
-            recent = listOf(Exchange("t-1", "旧问题", "这是早期回复。")),
+            recent = listOf(Exchange("t-1", "Earlier question", "This is an earlier reply.")),
             enabled = true,
-            summary = "已保存共同经历。",
-            providerLabel = "Google AI Studio（gemini-3.8-flash）",
+            summary = "Saved Shared Memory.",
+            providerLabel = "Google AI Studio (gemini-3.8-flash)",
         )
         val channel = object : DialogueChannel {
             override suspend fun read() = dialogueState
@@ -138,7 +138,7 @@ class ClientShellTest {
             override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit): Dialogue {
                 dialogueState = dialogueState.copy(
                     revision = revision + 2,
-                    recent = dialogueState.recent + Exchange(id.toString(), question, "新页面直接回复。"),
+                    recent = dialogueState.recent + Exchange(id.toString(), question, "Direct reply on new screen."),
                 )
                 return dialogueState
             }
@@ -185,18 +185,18 @@ class ClientShellTest {
                                         Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                             sectionControls()
                                             OutlinedButton(onClick = { picked = "task-demo" }) {
-                                                Text("清单项：${section.label}")
+                                                Text("List item: ${section.label}")
                                             }
                                         }
                                     },
                                     detailPane = {
                                         Column(Modifier.fillMaxSize().padding(16.dp)) {
-                                            Text("详情正文：${picked.orEmpty()}")
+                                            Text("Detail body: ${picked.orEmpty()}")
                                         }
                                     },
                                     emptyDetail = {
                                         Column(Modifier.fillMaxSize().padding(16.dp)) {
-                                            Text("双栏占位提示")
+                                            Text("Two-pane placeholder hint")
                                         }
                                     },
                                 )
@@ -206,50 +206,50 @@ class ClientShellTest {
                 }
             }
             // Home opens straight into full-screen embedded CompanionChatPane (no bottom nav / rail).
-            visible("Demo Phone · 在线")
-            visible("这是早期回复。")
-            assertNull(node { it.text?.toString() == "对话" })
-            visible("任务")
-            visible("用户设置")
-            type("直接内嵌发送")
-            click("发送")
-            visible("新页面直接回复。")
+            visible("Demo Phone · Online")
+            visible("This is an earlier reply.")
+            assertNull(node { it.text?.toString() == "Chat" })
+            visible("Tasks")
+            visible("Settings")
+            type("Inline send directly")
+            click("Send")
+            visible("Direct reply on new screen.")
 
-            click("共同经历")
-            visible("已保存共同经历。")
-            click("返回对话")
+            click("Shared Memory")
+            visible("Saved Shared Memory.")
+            click("Back to Chat")
 
             // Open Tasks from top-right button and check segmented control + dual-pane detail behavior.
-            click("任务")
-            visible("全部任务")
-            visible("复查清单")
-            visible("旧笔记")
-            visible("清单项：全部任务")
-            click("清单项：全部任务")
-            visible("详情正文：task-demo")
+            click("Tasks")
+            visible("All Tasks")
+            visible("Review Queue")
+            visible("Notes")
+            visible("List item: All Tasks")
+            click("List item: All Tasks")
+            visible("Detail body: task-demo")
             if (ctx.resources.configuration.screenWidthDp >= 600) {
-                visible("清单项：全部任务")
+                visible("List item: All Tasks")
             } else {
-                click("返回")
+                click("Back")
             }
 
-            click("复查清单")
-            visible("清单项：复查清单")
-            click("返回")
-            visible("新页面直接回复。")
+            click("Review Queue")
+            visible("List item: Review Queue")
+            click("Back")
+            visible("Direct reply on new screen.")
 
             // Open User Settings from top-right button and check RianStudio settings + appearance preference.
-            click("用户设置")
-            visible("用户设置")
+            click("Settings")
+            visible("Settings")
             visible("Demo Phone")
             visibleContains(hostId.toString())
-            scrollAndClick("深色模式")
+            scrollAndClick("Dark")
             assertEquals("dark", ThemePreferences.read(ctx).storageValue)
-            scrollAndClick("跟随系统")
+            scrollAndClick("Follow System")
             assertEquals("system", ThemePreferences.read(ctx).storageValue)
-            scrollAndClick("退出账号")
-            click("返回")
-            visible("新页面直接回复。")
+            scrollAndClick("Sign Out")
+            click("Back")
+            visible("Direct reply on new screen.")
         } finally {
             ThemePreferences.prefs(ctx).edit().clear().commit()
             api.close()
@@ -263,8 +263,8 @@ class ClientShellTest {
         val activity = runner.startActivitySync(
             Intent(ctx, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
-        val dev1 = AccountDevice(UUID.randomUUID(), "客厅宿主", true)
-        val dev2 = AccountDevice(UUID.randomUUID(), "书房宿主", false)
+        val dev1 = AccountDevice(UUID.randomUUID(), "Living Room Host", true)
+        val dev2 = AccountDevice(UUID.randomUUID(), "Study Host", false)
         val api = AccountApi("https://127.0.0.1")
         var pickedId: UUID? = null
         val state = AccountSessionState(
@@ -299,9 +299,9 @@ class ClientShellTest {
                     }
                 }
             }
-            visible("选择宿主设备")
-            visible("客厅宿主")
-            click("书房宿主")
+            visible("Select Host Device")
+            visible("Living Room Host")
+            click("Study Host")
             assertEquals(dev2.id, pickedId)
         } finally {
             api.close()
@@ -356,16 +356,16 @@ class ClientShellTest {
                                 LaunchedEffect(section) { onStateChanged(false, null) {} }
                                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                                     sectionControls()
-                                    Text("当前分区：${section.label}")
+                                    Text("Current section: ${section.label}")
                                 }
                             },
                         )
                     }
                 }
             }
-            visible("有 1 项复查提醒已到期")
-            click("查看复查清单")
-            visible("当前分区：复查清单")
+            visible("1 review reminder due")
+            click("Review Now")
+            visible("Current section: Review Queue")
         } finally {
             api.close()
             runner.runOnMainSync { activity.finish() }
@@ -385,7 +385,7 @@ class ClientShellTest {
             override val supportsCreateTask = true
             override suspend fun read() = Dialogue(
                 1L,
-                listOf(Exchange("t-shell-task-1", "核对合同条款细节", "已记下合同条款核对需求。")),
+                listOf(Exchange("t-shell-task-1", "Verify contract clause details", "Noted the request to verify contract clauses.")),
                 enabled = true,
             )
             override suspend fun verify() = Unit
@@ -433,20 +433,20 @@ class ClientShellTest {
                                 LaunchedEffect(section) { onStateChanged(false, null) {} }
                                 Column(Modifier.fillMaxSize().padding(16.dp)) {
                                     sectionControls()
-                                    Text("当前分区：${section.label}")
+                                    Text("Current section: ${section.label}")
                                 }
                             },
                         )
                     }
                 }
             }
-            visible("已记下合同条款核对需求。")
-            click("存为笔记")
-            click("确认保存")
-            click("转为整理任务")
-            click("确认创建任务")
-            click("查看任务详情")
-            visible("当前分区：全部任务")
+            visible("Noted the request to verify contract clauses.")
+            click("Save as Note")
+            click("Save")
+            click("Turn into Task")
+            click("Create Task")
+            click("View Task")
+            visible("Current section: All Tasks")
         } finally {
             api.close()
             runner.runOnMainSync { activity.finish() }
@@ -475,7 +475,7 @@ class ClientShellTest {
                             when (val current = screen) {
                                 is MemoryScreen.Page -> {
                                     OutlinedButton(onClick = { reviewLocked = !reviewLocked }) {
-                                        Text(if (reviewLocked) "解除核对锁定" else "模拟待核对状态")
+                                        Text(if (reviewLocked) "Clear review lock" else "Simulate pending review")
                                     }
                                     MemoryListPane(
                                         page = current.page,
@@ -508,28 +508,28 @@ class ClientShellTest {
                     }
                 }
             }
-            // During unconfirmed review lock, "写入记忆" must be hidden.
-            visible("写入记忆")
-            click("模拟待核对状态")
-            visible("解除核对锁定")
-            assertNull(node { it.text?.toString() == "写入记忆" })
-            click("解除核对锁定")
-            click("写入记忆")
+            // During unconfirmed review lock, "Add Memory" must be hidden.
+            visible("Add Memory")
+            click("Simulate pending review")
+            visible("Clear review lock")
+            assertNull(node { it.text?.toString() == "Add Memory" })
+            click("Clear review lock")
+            click("Add Memory")
 
-            visible("保存到设备")
-            assertFalse(awaitNode("disabled save") { it.text?.toString() == "保存到设备" }.let { n ->
+            visible("Save to Device")
+            assertFalse(awaitNode("disabled save") { it.text?.toString() == "Save to Device" }.let { n ->
                 generateSequence(n) { it.parent }.firstOrNull { it.isClickable }?.isEnabled ?: false
             })
             val field = awaitNode("note input") { it.isEditable && it.isEnabled }
             assertTrue(field.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, Bundle().apply {
-                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "  客户端直建加密笔记  ")
+                putCharSequence(AccessibilityNodeInfo.ACTION_ARGUMENT_SET_TEXT_CHARSEQUENCE, "  Encrypted note created from client  ")
             }))
-            click("保存到设备")
-            visible("设备已保存 · 版本 1")
+            click("Save to Device")
+            visible("Saved on device · v1")
             visible("44444444-4444-4444-8444-444444444444")
-            assertEquals(listOf("客户端直建加密笔记"), savedNotes)
-            click("返回记忆列表")
-            visible("写入记忆")
+            assertEquals(listOf("Encrypted note created from client"), savedNotes)
+            click("Back to Memory List")
+            visible("Add Memory")
         } finally {
             runner.runOnMainSync { activity.finish() }
         }
@@ -640,16 +640,16 @@ class ClientShellTest {
                     }
                 }
             }
-            visible("Demo Tablet · 在线")
-            click("设备状态")
-            visible("宿主设备状态")
+            visible("Demo Tablet · Online")
+            click("Device Status")
+            visible("Host Device Status")
             visible("82")
-            visible("充电中 · 电源适配器")
+            visible("Charging · AC Adapter")
             visible("Wi-Fi 6 · 5 GHz")
             visibleContains("512.0 KB/s")
-            click("返回")
-            visible("Demo Tablet · 在线")
-            visibleContains("82% 充电中 · Wi-Fi")
+            click("Back")
+            visible("Demo Tablet · Online")
+            visibleContains("82% Charging · Wi-Fi")
         } finally {
             ThemePreferences.prefs(ctx).edit().clear().commit()
             api.close()

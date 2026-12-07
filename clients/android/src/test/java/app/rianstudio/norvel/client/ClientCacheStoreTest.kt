@@ -19,17 +19,17 @@ class ClientCacheStoreTest {
         val snapshot = CachedHostSnapshot(
             dialogue = Dialogue(
                 revision = 5L,
-                recent = listOf(Exchange("t-1", "周几回邮件？", "改到周一。", at = 1_764_000_000_000L)),
+                recent = listOf(Exchange("t-1", "Which day to reply?", "Moved to Monday.", at = 1_764_000_000_000L)),
                 enabled = true,
-                summary = "## 当前约定与未决事项\n周一上午回邮件。",
-                providerLabel = "DeepSeek（deepseek-flash）",
+                summary = "## Current Commitments\nReply to email Monday morning.",
+                providerLabel = "DeepSeek (deepseek-flash)",
                 lastUsage = DialogueUsage(120, 45, cachedInputTokens = 80),
                 supportsReferences = true,
                 dueReviewCount = 1,
             ),
-            tasks = listOf(CachedTaskItem("task-1", "整理采购清单", "pending", 2, "ready", false)),
-            reviews = listOf(CachedReviewItem("task-1", "整理采购清单", 1_764_000_500_000L)),
-            memories = listOf(CachedMemoryItem("mem-1", "晚上散步带水瓶", "client", "src-1", 100L, 200L, 1)),
+            tasks = listOf(CachedTaskItem("task-1", "Organize shopping list", "pending", 2, "ready", false)),
+            reviews = listOf(CachedReviewItem("task-1", "Organize shopping list", 1_764_000_500_000L)),
+            memories = listOf(CachedMemoryItem("mem-1", "Bring water bottle for evening walk", "client", "src-1", 100L, 200L, 1)),
             updatedAt = 1_764_000_123_000L,
         )
 
