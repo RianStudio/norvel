@@ -1,10 +1,59 @@
 # Norvel
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+![Android: Kotlin + Jetpack Compose](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84.svg)
+![Backend: Rust + Axum](https://img.shields.io/badge/Backend-Rust%20%2B%20Axum-DEA584.svg)
+![Privacy: Zero-Knowledge E2EE](https://img.shields.io/badge/Privacy-Zero--Knowledge%20E2EE-111111.svg)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#参与贡献与工程边界)
+
 **本地加密优先、零知识云同步的私人数字伙伴（支持跨模型连续人格与双时态情景记忆）。**
 
 [English README](README.md) · [系统架构](docs/SYSTEM_ARCHITECTURE.md) · [安全模型](docs/SECURITY_MODEL.md) · [开发路线图](docs/DEVELOPMENT_PLAN.md) · [验证指南](docs/VERIFICATION.md)
 
 Norvel 围绕一个核心理念构建：无论底层切换哪家云端大模型（Gemini / DeepSeek / Claude / OpenAI）或更换主力手机，你的伙伴始终保持同一个人格与一段持续演进的关系，而且服务器永远看不到你的任何对话或记忆明文。
+
+---
+
+## 为什么做 Norvel？
+
+现有 AI 伴侣产品普遍存在三个结构性痛点：
+
+- **模型绑定与人格失忆**：更换底层模型或服务商后，原本培养的说话风格与相处默契立刻清零。
+- **碎片化多会话**：对话被迫拆成无数独立窗口，无法沉淀成一段连续演进的共同经历。
+- **服务端明文沉淀**：用户的提示词、个人经历与隐私笔记常被平台落盘留存甚至写入日志。
+
+Norvel 选择以 **设备端 SQLCipher 加密数据库** 为唯一权威状态载体，将全部日常交互统一在单一持续对话流（`CompanionDialogue`）中，通过**双时态情景记忆卡片**处理事实更迭，并让云端仅承担**无状态 AI 中继 + 零知识密文同步库**职责。
+
+---
+
+## 架构一览
+
+```mermaid
+flowchart LR
+  subgraph Device["设备端加密库 (Android · Kotlin & Jetpack Compose)"]
+    UI["CompanionDialogue 与 RianStudio 界面"]
+    DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
+    Recall["EpisodeRecall 本地混合召回 (CJK 二元分词 + ASCII + TF-IDF + 时间衰减)"]
+    Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
+    UI --> DB
+    DB --> Recall
+    DB --> Crypto
+  end
+
+  subgraph Server["无状态 Rust 后端 (norvel-account · Axum)"]
+    GW["托管 AI Gateway (SSE 流式代理 + 日月配额 · 对话零落盘)"]
+    Vault["E2EE 同步库 (PostgreSQL + Redis · 仅存盐值、Nonce 与密文)"]
+  end
+
+  subgraph LLMs["可随时热切换的上游大模型"]
+    Models["Gemini · DeepSeek · Claude · OpenAI · BYOK"]
+  end
+
+  UI -- "HTTPS / SSE (内存透传，不落盘)" --> GW
+  UI -. "可选客户端直连 BYOK" .-> Models
+  GW -- "统一格式流式转发" --> Models
+  Crypto -- "不透明密文 + 单调版本号" --> Vault
+```
 
 ---
 
@@ -27,6 +76,20 @@ Norvel 围绕一个核心理念构建：无论底层切换哪家云端大模型�
 
 ---
 
+## 欢迎参与贡献（路线图与可认领方向）
+
+无论你擅长 Android 客户端、Rust 后端、端侧检索/AI、密码学还是桌面/Apple 端开发，都非常欢迎加入完善 Norvel：
+
+| 方向 | 技术栈 | 可优先切入的贡献点 |
+| --- | --- | --- |
+| **端侧记忆与检索** | `Kotlin / AI` | 为 `EpisodeRecall` 增加本地向量 + BM25 混合重排、扩展多语种分词（在 CJK+ASCII 之外支持更多语言），以及情景时间线/记忆关系可视化界面。 |
+| **模型接入与 AI Gateway** | `Rust / Kotlin` | 在 `norvel-account` 中扩展 Ollama 及更多 OpenAI 兼容上游、支持 Prompt Caching 透传与流式工具调用适配。 |
+| **多端客户端补齐** | `Swift / JVM / Web` | 将 `clients/ios`、`clients/macos`、Desktop JVM 与 `clients/web`（HPKE）推进至与 Android 主端 `app.rianstudio.norvel` 能力对齐。 |
+| **语音、视觉与无障碍** | `Android / ONNX` | 补充多语种 `sherpa-onnx` 离线语音模型包、优化 VAD/唤醒词灵敏度，并打磨 TalkBack 及平板/折叠屏多窗体验。 |
+| **零知识同步与安全审计** | `Rust / Crypto` | 实现多端同步冲突可视化解决界面、输出跨平台 E2EE 加解密测试向量（`Argon2id` + `AES-256-GCM` AAD）及独立安全审计。 |
+
+---
+
 ## 快速构建与测试
 
 ### Rust 服务端（`norvel-account` / `norvel-relay`）
@@ -46,6 +109,18 @@ android/ai-device/gradlew -p android/ai-device \
   :app:testDebugUnitTest :client:testDebugUnitTest :app:lintDebug
 android/ai-device/gradlew -p android/ai-device :app:assembleRelease
 ```
+
+---
+
+## 参与贡献与工程边界
+
+欢迎通过 GitHub Issues、Discussions 提出想法或直接提交 Pull Request。在提交改动前，请务必守住以下三条不可妥协的系统边界：
+
+1. **服务端绝不明文落盘**：不得在 `server/account` 的数据库、缓存或日志中保存用户提示词、回复、人格档案、情景卡片或笔记明文。
+2. **仅使用合乎 Google Play 规范的官方 API**：不得在普通发行版 `app.rianstudio.norvel` 中引入 Root、ADB、Shizuku、无障碍绕过或 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 等受限权限。
+3. **显式音视频授权与确定性工具审批**：麦克风与摄像头默认关闭且须有清晰可见的采集指示；所有外部副作用操作必须经过确定性用户审批层，模型输出本身不具备工具执行授权权力。
+
+提交 PR 前请跑通对应端单元测试与 Lint 检查（完整验证指令与数据库迁移核验说明见 [docs/VERIFICATION.md](docs/VERIFICATION.md)）。
 
 ---
 

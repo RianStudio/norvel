@@ -1,10 +1,59 @@
 # Norvel
 
+[![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
+![Android: Kotlin + Jetpack Compose](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84.svg)
+![Backend: Rust + Axum](https://img.shields.io/badge/Backend-Rust%20%2B%20Axum-DEA584.svg)
+![Privacy: Zero-Knowledge E2EE](https://img.shields.io/badge/Privacy-Zero--Knowledge%20E2EE-111111.svg)
+[![PRs Welcome](https://img.shields.io/badge/PRs-welcome-brightgreen.svg)](#contributing)
+
 **A local-first, zero-knowledge AI companion with cross-model persona continuity and bi-temporal episodic memory.**
 
 [中文说明](README.zh-CN.md) · [Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Security Model](docs/SECURITY_MODEL.md) · [Development Plan](docs/DEVELOPMENT_PLAN.md) · [Verification](docs/VERIFICATION.md)
 
 Norvel is built around one simple idea: switching between cloud AI models (Gemini, DeepSeek, Claude, OpenAI) or changing phones should never reset your companion's personality, lose what happened together, or hand over plaintext memories to a server.
+
+---
+
+## Why Norvel?
+
+Most AI companions suffer from three structural trade-offs:
+
+- **Model lock-in & persona drift**: Switching providers resets tone, rapport, and shared context.
+- **Fragmented sessions**: Chats are chopped into disconnected threads instead of one evolving relationship.
+- **Server-side plaintext exposure**: Providers retain prompts, memories, and personal timelines in cloud databases and logs.
+
+Norvel keeps your **SQLCipher-encrypted on-device vault** as the single source of truth, unifies every interaction into one continuous thread (`CompanionDialogue`), models time explicitly with **bi-temporal episodic cards**, and treats the cloud strictly as a **stateless AI relay + zero-knowledge encrypted sync store**.
+
+---
+
+## Architecture at a Glance
+
+```mermaid
+flowchart LR
+  subgraph Device["On-Device Vault (Android · Kotlin & Jetpack Compose)"]
+    UI["CompanionDialogue & RianStudio UI"]
+    DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
+    Recall["EpisodeRecall (CJK Bigram + ASCII + TF-IDF + Time Decay)"]
+    Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
+    UI --> DB
+    DB --> Recall
+    DB --> Crypto
+  end
+
+  subgraph Server["Stateless Rust Backend (norvel-account · Axum)"]
+    GW["Managed AI Gateway (SSE Stream + Daily/Monthly Quotas · Zero Prompt Logs)"]
+    Vault["E2EE Sync Vault (PostgreSQL + Redis · Salt, Nonce & Ciphertext Only)"]
+  end
+
+  subgraph LLMs["Swappable Upstream Models"]
+    Models["Gemini · DeepSeek · Claude · OpenAI · BYOK"]
+  end
+
+  UI -- "HTTPS / SSE (Prompts in RAM Only)" --> GW
+  UI -. "Optional Direct BYOK" .-> Models
+  GW -- "Normalized Streaming Request" --> Models
+  Crypto -- "Opaque Ciphertext + Monotonic Version" --> Vault
+```
 
 ---
 
@@ -26,6 +75,20 @@ Norvel is built around one simple idea: switching between cloud AI models (Gemin
 - **Local-First Android Tools & Companion Assets**
   - Hardware-backed Android Keystore wrapping, offline Mandarin ASR (`sherpa-onnx`), offline local TTS playback, explicit-consent camera Q&A, local review reminders, and audited external calendar/mail draft handoffs.
   - Designed with the **RianStudio Design System** (`Warm Companion` theme palette) and clean Apache-2.0 vector icons.
+
+---
+
+## Where You Can Help (Roadmap & Contribution Ideas)
+
+We are actively welcoming contributors across Android, Rust, local AI/IR, cryptography, and multi-platform clients:
+
+| Area | Stack | High-Impact Contribution Ideas |
+| --- | --- | --- |
+| **On-Device Memory & Retrieval** | `Kotlin / AI` | Add hybrid local embeddings + BM25 reranking on `EpisodeRecall`, expand multilingual tokenization (EN/JA/KO/EU beyond CJK+ASCII), and build an episodic timeline / memory graph UI. |
+| **LLM Providers & AI Gateway** | `Rust / Kotlin` | Add Ollama & custom OpenAI-compatible upstreams in `norvel-account`, prompt-caching headers, and streaming tool-use adapters. |
+| **Multi-Platform Companions** | `Swift / JVM / Web` | Bring `clients/ios`, `clients/macos`, Desktop JVM, and `clients/web` (HPKE) to feature parity with Android `app.rianstudio.norvel`. |
+| **Voice, Vision & Accessibility** | `Android / ONNX` | Integrate multilingual `sherpa-onnx` offline ASR/TTS voice packs, tune VAD/wake-word detection, and polish TalkBack & tablet/foldable layouts. |
+| **Zero-Knowledge Sync & Security** | `Rust / Crypto` | Build a multi-device conflict resolution UI, publish cross-platform E2EE test vectors (`Argon2id` + `AES-256-GCM` AAD), and conduct independent security/crypto audits. |
 
 ---
 
@@ -51,6 +114,7 @@ Norvel is built around one simple idea: switching between cloud AI models (Gemin
 
 ```sh
 cd server
+cargo clippy --workspace --all-targets --offline -- -D warnings
 cargo test --workspace --offline
 cargo build --workspace --release --package norvel-account
 ```
@@ -76,6 +140,20 @@ android/ai-device/gradlew -p android/ai-device :app:assembleRelease
 - No `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`, root, ADB, Shizuku, or accessibility-service workarounds are used in the production app.
 - Microphone and camera remain off unless explicitly started by user action with visible indicators.
 - External side effects (mail/calendar handoff, note creation, task reminders) require deterministic user approval; model outputs carry zero tool authority.
+
+---
+
+## Contributing
+
+Issues, Discussions, architecture proposals, bug reports, and Pull Requests are all warmly welcome.
+
+Before submitting a PR, please keep these three non-negotiable architectural invariants intact:
+
+1. **Zero plaintext on server**: Never persist or log user prompts, replies, persona profiles, episodic cards, or notes in `server/account` databases or logs.
+2. **Official Google Play–compliant Android APIs only**: Do not introduce root, ADB, Shizuku, accessibility-service automation, or restricted permissions such as `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` into `app.rianstudio.norvel`.
+3. **Explicit user consent & deterministic tool boundaries**: Keep mic/camera off by default with visible active indicators, and route side-effect actions through deterministic approval gates rather than raw model output.
+
+Run the workspace verification suites before opening a PR (`cargo test --workspace --offline`, Android unit tests & lint, and Swift tests where applicable). Full verification steps and schema/migration details are documented in [docs/VERIFICATION.md](docs/VERIFICATION.md).
 
 ---
 
