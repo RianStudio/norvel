@@ -1,0 +1,44 @@
+name: Feature Request / Contribution Proposal
+description: Propose a new capability, improvement, or contributor RFC
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Area
+      options:
+        - Android App (app.rianstudio.norvel)
+        - Rust Backend (server/account)
+        - Rust Relay (server/relay)
+        - Companion Clients (iOS / macOS / Desktop / Web)
+        - Memory & On-Device Retrieval
+        - E2EE Sync & Security
+        - Docs / Translations
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem Statement
+      description: What user friction or developer gap does this address?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed Design / Workflow
+      description: Describe the API, UI, schema, or protocol changes you envision. Are you interested in submitting a PR?
+    validations:
+      required: true
+  - type: checkboxes
+    id: boundaries
+    attributes:
+      label: Architecture Alignment
+      options:
+        - label: Aligns with zero plaintext on backend servers (prompts, replies, persona profiles, episodes, and notes stay client-encrypted).
+          required: true
+        - label: Uses official Google Play–compliant platform APIs (no root, ADB, Shizuku, or accessibility workarounds).
+          required: true
+        - label: Preserves explicit user consent and deterministic approval for side-effect actions.
+          required: true

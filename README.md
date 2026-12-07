@@ -1,5 +1,6 @@
 # Norvel
 
+[![CI](https://github.com/RianStudio/norvel/actions/workflows/ci.yml/badge.svg)](https://github.com/RianStudio/norvel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![Android: Kotlin + Jetpack Compose](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84.svg)
 ![Backend: Rust + Axum](https://img.shields.io/badge/Backend-Rust%20%2B%20Axum-DEA584.svg)
@@ -10,7 +11,7 @@
 
 **English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-[Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Security Model](docs/SECURITY_MODEL.md) · [Development Plan](docs/DEVELOPMENT_PLAN.md) · [Verification](docs/VERIFICATION.md)
+[Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Security Model](docs/SECURITY_MODEL.md) · [Contributing](CONTRIBUTING.md) · [Security Policy](SECURITY.md) · [Development Plan](docs/DEVELOPMENT_PLAN.md) · [Verification](docs/VERIFICATION.md)
 
 Norvel is built around one simple idea: switching between cloud AI models (Gemini, DeepSeek, Claude, OpenAI) or changing phones should never reset your companion's personality, lose what happened together, or hand over plaintext memories to a server.
 
@@ -155,7 +156,7 @@ Before submitting a PR, please keep these three non-negotiable architectural inv
 2. **Official Google Play–compliant Android APIs only**: Do not introduce root, ADB, Shizuku, accessibility-service automation, or restricted permissions such as `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` into `app.rianstudio.norvel`.
 3. **Explicit user consent & deterministic tool boundaries**: Keep mic/camera off by default with visible active indicators, and route side-effect actions through deterministic approval gates rather than raw model output.
 
-Run the workspace verification suites before opening a PR (`cargo test --workspace --offline`, Android unit tests & lint, and Swift tests where applicable). Full verification steps and schema/migration details are documented in [docs/VERIFICATION.md](docs/VERIFICATION.md).
+Run the workspace verification suites before opening a PR (`cargo test --workspace --offline`, Android unit tests & lint, and Swift tests where applicable). See [CONTRIBUTING.md](CONTRIBUTING.md) for contributor guidelines, [SECURITY.md](SECURITY.md) for responsible disclosure, and [docs/VERIFICATION.md](docs/VERIFICATION.md) for full verification steps and schema migration details.
 
 ---
 

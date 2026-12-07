@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security Vulnerability (Private Report)
+    url: https://github.com/RianStudio/norvel/security/advisories/new
+    about: Report security or privacy vulnerabilities privately without disclosing details publicly.
+  - name: Architecture & Design Docs
+    url: https://github.com/RianStudio/norvel/blob/main/docs/SYSTEM_ARCHITECTURE.md
+    about: Review system boundaries, security model, and ADRs before opening a proposal.

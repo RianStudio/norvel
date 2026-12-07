@@ -1,0 +1,52 @@
+name: Bug Report
+description: Report a reproducible bug or crash in Norvel
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug! For suspected security or privacy vulnerabilities, please report privately via [GitHub Security Advisories](https://github.com/RianStudio/norvel/security/advisories/new) instead of a public issue.
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Area
+      options:
+        - Android App (app.rianstudio.norvel)
+        - Rust Backend (server/account)
+        - Rust Relay (server/relay)
+        - Companion Clients (iOS / macOS / Desktop / Web)
+        - Docs / Translations
+    validations:
+      required: true
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A concise summary of the bug and what you expected to happen instead.
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Steps to Reproduce
+      description: Step-by-step instructions or failing test command.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS/Android version, app version or commit SHA, Rust/Gradle/Swift version.
+      placeholder: |
+        - Device / OS: Android 15 / Ubuntu 24.04
+        - Commit / Version: ...
+    validations:
+      required: true
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: Privacy & Hygiene Check
+      options:
+        - label: I have stripped all API keys, recovery passphrases, private notes, device serials, and personal/private IPs from logs and screenshots.
+          required: true

@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene:
+    name: Repo Hygiene & Docs
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check no tracked secrets or signing keys
+        run: |
+          if git ls-files | grep -iE '(\.jks$|\.keystore$|\.p12$|\.pfx$|apikey|^\.env$)'; then
+            echo "Found forbidden secret or signing artifact in tracked files"
+            exit 1
+          fi
+
+      - name: Verify Play-compliant Android manifest and clean vector icons
+        run: |
+          if grep -q 'REQUEST_IGNORE_BATTERY_OPTIMATIONS' android/ai-device/app/src/main/AndroidManifest.xml; then
+            echo "Restricted permission REQUEST_IGNORE_BATTERY_OPTIMATIONS is forbidden in main manifest"
+            exit 1
+          fi
+          if grep -qiE 'font.?awesome' android/rian-theme/src/main/res/drawable/*.xml; then
+            echo "Proprietary icon asset reference found in drawable assets"
+            exit 1
+          fi
+
+      - name: Validate localized README links and Mermaid diagrams
+        run: |
+          python3 - <<'PY'
+          files = [
+              "README.md",
+              "README.zh-CN.md",
+              "README.ja.md",
+              "README.ko.md",
+              "README.es.md",
+              "README.de.md",
+              "README.fr.md",
+          ]
+          for f in files:
+              text = open(f, encoding="utf-8").read()
+              siblings = [s for s in files if s != f]
+              missing = [s for s in siblings if f"({s})" not in text]
+              assert not missing, f"{f} missing sibling links: {missing}"
+              assert "```mermaid" in text and "flowchart LR" in text, f"{f} missing mermaid diagram"
+          print("All 7 READMEs validated")
+          PY
+
+  rust:
+    name: Rust Clippy & Tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: "server -> target"
+
+      - name: Run cargo clippy
+        run: cargo clippy --manifest-path server/Cargo.toml --workspace --all-targets -- -D warnings
+
+      - name: Run cargo test
+        run: cargo test --manifest-path server/Cargo.toml --workspace
+
+  android:
+    name: Android Unit Tests & Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Accept Android SDK licenses
+        run: yes | "${ANDROID_HOME}/cmdline-tools/latest/bin/sdkmanager" --licenses >/dev/null 2>&1 || true
+
+      - name: Run Android unit tests and lint
+        run: |
+          ./android/ai-device/gradlew -p android/ai-device \
+            -PnorvelAccountOrigin=https://accounts.example.com \
+            :app:testDebugUnitTest :client:testDebugUnitTest :app:lintDebug
+
+  macos-swift:
+    name: macOS Swift Package Tests
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Run Swift tests
+        run: swift test --package-path clients/macos

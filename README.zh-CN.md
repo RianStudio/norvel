@@ -1,5 +1,6 @@
 # Norvel
 
+[![CI](https://github.com/RianStudio/norvel/actions/workflows/ci.yml/badge.svg)](https://github.com/RianStudio/norvel/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
 ![Android: Kotlin + Jetpack Compose](https://img.shields.io/badge/Android-Kotlin%20%2B%20Compose-3DDC84.svg)
 ![Backend: Rust + Axum](https://img.shields.io/badge/Backend-Rust%20%2B%20Axum-DEA584.svg)
@@ -10,7 +11,7 @@
 
 [English](README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
 
-[系统架构](docs/SYSTEM_ARCHITECTURE.md) · [安全模型](docs/SECURITY_MODEL.md) · [开发路线图](docs/DEVELOPMENT_PLAN.md) · [验证指南](docs/VERIFICATION.md)
+[系统架构](docs/SYSTEM_ARCHITECTURE.md) · [安全模型](docs/SECURITY_MODEL.md) · [贡献指南](CONTRIBUTING.md) · [安全政策](SECURITY.md) · [开发路线图](docs/DEVELOPMENT_PLAN.md) · [验证指南](docs/VERIFICATION.md)
 
 Norvel 围绕一个核心理念构建：无论底层切换哪家云端大模型（Gemini / DeepSeek / Claude / OpenAI）或更换主力手机，你的伙伴始终保持同一个人格与一段持续演进的关系，而且服务器永远看不到你的任何对话或记忆明文。
 
@@ -122,7 +123,7 @@ android/ai-device/gradlew -p android/ai-device :app:assembleRelease
 2. **仅使用合乎 Google Play 规范的官方 API**：不得在普通发行版 `app.rianstudio.norvel` 中引入 Root、ADB、Shizuku、无障碍绕过或 `REQUEST_IGNORE_BATTERY_OPTIMIZATIONS` 等受限权限。
 3. **显式音视频授权与确定性工具审批**：麦克风与摄像头默认关闭且须有清晰可见的采集指示；所有外部副作用操作必须经过确定性用户审批层，模型输出本身不具备工具执行授权权力。
 
-提交 PR 前请跑通对应端单元测试与 Lint 检查（完整验证指令与数据库迁移核验说明见 [docs/VERIFICATION.md](docs/VERIFICATION.md)）。
+提交 PR 前请先跑通对应端单元测试与 Lint 检查；详细协作约定见 [CONTRIBUTING.md](CONTRIBUTING.md)，安全漏洞私密披露请通过 [SECURITY.md](SECURITY.md)，完整验证指令与数据库迁移核验说明见 [docs/VERIFICATION.md](docs/VERIFICATION.md)。
 
 ---
 
