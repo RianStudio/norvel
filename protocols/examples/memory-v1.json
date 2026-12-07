@@ -1,0 +1,169 @@
+{
+  "search_account_tasks": {
+    "protocol_version": 1,
+    "request_id": "12000000-0000-4000-8000-000000000041",
+    "operation": "task.list",
+    "payload": {"query": "采购"}
+  },
+  "search_account_tasks_response": {
+    "protocol_version": 1,
+    "request_id": "12000000-0000-4000-8000-000000000041",
+    "ok": true,
+    "result": {
+      "supports_search": true,
+      "supports_reminder_list": true,
+      "items": [{
+        "task_id": "12000000-0000-4000-8000-000000000042",
+        "instruction": "按房间整理采购清单",
+        "instruction_revision": 2,
+        "state": "pending",
+        "summary_status": "draft_ready"
+      }, {
+        "task_id": "12000000-0000-4000-8000-000000000043",
+        "instruction": "整理上次采购的分类",
+        "instruction_revision": 1,
+        "state": "pending",
+        "summary_status": "saved",
+        "saved_memory_deleted": true
+      }],
+      "next_cursor": null
+    }
+  },
+  "prepare_create": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000001",
+    "operation": "memory.prepare",
+    "payload": {"operation": "memory.create"}
+  },
+  "create_with_issued_id": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000002",
+    "operation": "memory.create",
+    "payload": {"content": "我喜欢无糖咖啡。"}
+  },
+  "get": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000003",
+    "operation": "memory.get",
+    "payload": {"memory_id": "10000000-0000-4000-8000-000000000006"}
+  },
+  "list_first_page": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000007",
+    "operation": "memory.list",
+    "payload": {"limit": 20}
+  },
+  "account_search_sources": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000012",
+    "operation": "memory.list",
+    "payload": {"limit": 10, "query": "采购"}
+  },
+  "search_task_sources": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000013",
+    "operation": "task.source.search",
+    "payload": {"query": "客厅照明", "offset": 0, "limit": 10}
+  },
+  "search_task_sources_response": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000013",
+    "ok": true,
+    "result": {
+      "items": [{
+        "memory_id": "10000000-0000-4000-8000-000000000014",
+        "revision": 1,
+        "excerpt": "客厅照明预算：计划更换主灯与筒灯。",
+        "related": false
+      }, {
+        "memory_id": "10000000-0000-4000-8000-000000000015",
+        "revision": 2,
+        "excerpt": "…客厅筒灯报价约 12.50 元一只。",
+        "related": true
+      }],
+      "next_offset": null
+    }
+  },
+  "prepare_delete": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000004",
+    "operation": "memory.prepare",
+    "payload": {"operation": "memory.delete"}
+  },
+  "delete_with_issued_id": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000005",
+    "operation": "memory.delete",
+    "payload": {"memory_id": "10000000-0000-4000-8000-000000000006"}
+  },
+  "account_review_queue": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000008",
+    "operation": "task.reminder.list",
+    "payload": {}
+  },
+  "account_review_queue_response": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000008",
+    "ok": true,
+    "result": {
+      "items": [{
+        "task_id": "10000000-0000-4000-8000-000000000009",
+        "instruction": "复查合成采购清单",
+        "due_at": 1800000600000
+      }],
+      "next_cursor": null
+    }
+  },
+  "stop_observed_generation": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000010",
+    "operation": "task.generation.stop",
+    "payload": {
+      "task_id": "10000000-0000-4000-8000-000000000009",
+      "run_id": "10000000-0000-4000-8000-000000000011"
+    }
+  },
+  "generation_stop_response": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000010",
+    "ok": true,
+    "result": {"run_id": "10000000-0000-4000-8000-000000000011", "status": "stop_requested"}
+  },
+  "get_conversation": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000051",
+    "operation": "conversation.get",
+    "payload": {}
+  },
+  "send_conversation": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000053",
+    "operation": "conversation.send",
+    "payload": {"revision": 0, "question": "周一再回信吧"}
+  },
+  "conversation_result": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000053",
+    "ok": true,
+    "result": {"revision": 2, "enabled": true, "summary": "", "provider_label": "Google AI Studio（gemini-3.8-flash）", "usage": {"input_tokens": 139, "output_tokens": 37}, "recent": [{"id": "10000000-0000-4000-8000-000000000053", "question": "周一再回信吧", "answer": "好，周一再聊这封信。"}]}
+  },
+  "update_conversation_summary": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000054",
+    "operation": "conversation.summary.update",
+    "payload": {"revision": 2, "summary": "下周一回复青梧客户邮件。"}
+  },
+  "conversation_summary_result": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000054",
+    "ok": true,
+    "result": {"revision": 3, "enabled": true, "summary": "下周一回复青梧客户邮件。", "recent": [{"id": "10000000-0000-4000-8000-000000000053", "question": "周一再回信吧", "answer": "好，周一再聊这封信。"}]}
+  },
+  "conflict_response": {
+    "protocol_version": 1,
+    "request_id": "10000000-0000-4000-8000-000000000002",
+    "ok": false,
+    "error": {"code": "CONFLICT"}
+  }
+}

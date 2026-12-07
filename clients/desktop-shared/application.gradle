@@ -1,0 +1,24 @@
+kotlin {
+    jvmToolchain(17)
+    sourceSets.named("main") {
+        kotlin.srcDirs("../desktop-shared/src/main/kotlin", "../jvm-shared/src/main/kotlin", "../account-shared/src/main/kotlin")
+    }
+    sourceSets.named("test") { kotlin.srcDir("../desktop-shared/src/test/kotlin") }
+}
+
+dependencies {
+    implementation("org.bouncycastle:bcprov-jdk15to18:1.87")
+    implementation("com.squareup.okhttp3:okhttp:5.5.1")
+    implementation("com.google.code.gson:gson:2.15.0")
+    implementation("org.jetbrains.kotlinx:kotlinx-coroutines-core:1.10.2")
+    testImplementation("junit:junit:4.13.2")
+}
+
+application { mainClass.set("app.rianstudio.norvel.client.NorvelDesktopKt") }
+
+sourceSets.main.resources.srcDir("../desktop-shared/src/main/resources")
+tasks.named("processResources") {
+    def origin = providers.gradleProperty("norvelAccountOrigin").getOrElse("")
+    inputs.property("norvelAccountOrigin", origin)
+    filesMatching("norvel/account-origin.txt") { expand(accountOrigin: origin) }
+}

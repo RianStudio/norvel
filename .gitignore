@@ -1,0 +1,48 @@
+# OS and editors
+.DS_Store
+.idea/
+.vscode/
+*.iml
+# Build outputs
+.gradle/
+.kotlin/
+**/build/
+local.properties
+node_modules/
+dist/
+coverage/
+.next/
+DerivedData/
+.build/
+Pods/
+target/
+# Credentials and signing
+.env
+.env.*
+!.env.example
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.pem
+*.key
+secrets/
+/deepseek-apikey
+/gemini-apikey
+google-services.json
+*firebase-adminsdk*.json
+# Personal data and runtime artifacts
+*.db
+*.db-*
+*.sqlite
+*.sqlite-*
+*.sqlite3
+*.sqlite3-*
+*.log
+runtime-data/
+backups/
+recordings/
+# Local scratch & generated desktop bins
+work/
+clients/linux/bin/
+clients/windows/bin/

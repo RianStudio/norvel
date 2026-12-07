@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {% if device.confirmation.state == "pending" %}<meta http-equiv="refresh" content="4">{% endif %}
+  <title>{{ title }} · Norvel</title>
+  <link rel="stylesheet" href="{% url 'account-theme' %}">
+  <link rel="stylesheet" href="{% url 'account-style' %}">
+</head>
+<body class="account">
+  <main>
+    <header class="masthead">
+      <h1>Norvel</h1>
+      {% if user.is_authenticated %}
+        <form method="post" action="{% url 'browser-logout' %}">{% csrf_token %}
+          <span>{{ user.username }}</span>
+          <button class="secondary" type="submit">退出账号</button>
+        </form>
+      {% endif %}
+    </header>
+    {% if not user.is_authenticated %}
+      <section class="panel limited" aria-labelledby="heading">
+        <h2 id="heading">登录 Norvel 账号</h2>
+        {% if error %}<p id="feedback" data-tone="error" role="alert">{{ error }}</p>{% endif %}
+        <form method="post" action="{% url 'browser-login' %}">{% csrf_token %}
+          <label for="username">用户名</label>
+          <input id="username" name="username" value="{{ username }}" maxlength="150" autocomplete="username" required>
+          <label for="password">密码</label>
+          <input id="password" name="password" type="password" maxlength="1024" autocomplete="current-password" required>
+          <button id="submit" type="submit">登录</button>
+        </form>
+      </section>
+    {% elif device %}
+      <section class="panel" aria-labelledby="heading">
+        <div class="section-heading">
+          <h2 id="heading">{{ device.name }}</h2>
+          <span id="connection" data-state="{% if device.online %}connected{% else %}offline{% endif %}">{% if device.online %}在线{% else %}离线{% endif %}</span>
+        </div>
+        <dl>
+          {% if last_seen %}<dt>最近联系</dt><dd><time datetime="{{ last_seen|date:'c' }}">{{ last_seen|date:"Y-m-d H:i T" }}</time></dd>{% endif %}
+          <dt>设备编号</dt><dd class="machine-value">{{ device.id }}</dd>
+        </dl>
+        {% if device.confirmation.state == "confirmed" %}
+          <p>设备已响应，确认时间 <time datetime="{{ device.confirmation.confirmed_at|date:'c' }}">{{ device.confirmation.confirmed_at|date:"Y-m-d H:i:s T" }}</time></p>
+        {% elif device.confirmation.state == "pending" %}
+          <p role="status">正在等待设备响应。收到后会自动显示。</p>
+        {% elif device.confirmation.state == "expired" %}
+          <p>设备未在 45 秒内响应。</p>
+        {% endif %}
+        {% if device.online %}<p><a href="{% url 'browser-memory' device.id %}">查看设备记忆</a></p>{% endif %}
+        {% if device.can_request_confirmation %}
+          <form method="post" action="{% url 'browser-device-check' device.id %}">{% csrf_token %}
+            <button type="submit">请求设备确认</button>
+          </form>
+        {% endif %}
+        <p><a href="{% url 'browser-device' device.id %}">刷新设备状态</a></p>
+        <p><a href="{% url 'browser-home' %}">返回设备列表</a></p>
+      </section>
+    {% else %}
+      <section class="panel" aria-labelledby="heading">
+        <div class="section-heading"><h2 id="heading">我的设备</h2><a href="{% url 'browser-home' %}">刷新列表</a></div>
+        {% if error %}<p id="feedback" role="alert">{{ error }}</p>{% endif %}
+        {% if devices %}
+          <ul class="memories">
+            {% for item in devices %}
+              <li class="section-heading">
+                <a href="{% url 'browser-device' item.id %}">{{ item.name }}</a>
+                <span>{% if item.online %}在线{% else %}离线{% endif %}</span>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}<p>此账号尚未登记设备</p>{% endif %}
+      </section>
+    {% endif %}
+  </main>
+</body>
+</html>

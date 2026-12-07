@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>设备记忆 · Norvel</title>
+  <link rel="stylesheet" href="{% url 'account-theme' %}">
+  <link rel="stylesheet" href="{% url 'account-style' %}">
+  <script type="module" src="{% url 'memory-script' %}"></script>
+</head>
+<body class="account">
+  <main>
+    <header class="masthead"><h1>{{ device.name }}</h1><a href="{% url 'browser-device' device.id %}">返回设备状态</a></header>
+    <section id="memory" data-device="{{ device.id }}" class="panel limited" aria-labelledby="heading">
+      {% csrf_token %}
+      <h2 id="heading">设备记忆</h2>
+      <p id="status" role="status"></p>
+      <div id="controls"></div>
+      <noscript>此页面需要 JavaScript 才能在浏览器中解密设备记忆。</noscript>
+    </section>
+  </main>
+</body>
+</html>

@@ -1,0 +1,20 @@
+Norvel
+Copyright 2026 RianStudio (https://rianstudio.com)
+
+This product includes software developed by RianStudio.
+
+Attribution & Trademark Notice:
+Redistributions in source or binary form (including commercial distributions)
+must retain the above copyright notice and this NOTICE file in accordance with
+Section 4(d) of the Apache License, Version 2.0. The names "Norvel" and
+"RianStudio", as well as the brand logos in android/rian-theme/src/main/res/drawable/,
+are trademarks of RianStudio and may not be used to endorse or misrepresent
+derived products without prior written permission.
+
+Third-Party Open Source Notices:
+- Roboto Flex font (android/rian-theme/src/main/res/font/roboto_flex.ttf),
+  licensed under the SIL Open Font License 1.1 (see roboto-flex-OFL.txt).
+- Web HPKE bundle licenses are documented in clients/web/account/HPKE-LICENSES.txt.
+- Android and Rust dependencies (including SQLCipher, BouncyCastle, sherpa-onnx,
+  AndroidX Jetpack/Compose, Axum, SQLx, Argon2, and Tokio) remain governed by
+  their respective open-source licenses.

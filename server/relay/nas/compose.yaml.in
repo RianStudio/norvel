@@ -1,0 +1,17 @@
+services:
+  relay:
+    platform: linux/@ARCH@
+    build: .
+    ports:
+      - "${RELAY_BIND_IP:-127.0.0.1}:${RELAY_PORT:-8444}:8444"
+    volumes:
+      - type: bind
+        source: ./config
+        target: /config
+        read_only: true
+        bind:
+          create_host_path: false
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true

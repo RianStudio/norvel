@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="root" path="." />
+        <exclude domain="sharedpref" path="review_listener.xml" />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="sharedpref" path="memory_operation.xml" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="root" path="." />
+        <exclude domain="sharedpref" path="review_listener.xml" />
+        <exclude domain="device_root" path="." />
+        <exclude domain="external" path="." />
+        <exclude domain="sharedpref" path="memory_operation.xml" />
+    </device-transfer>
+</data-extraction-rules>

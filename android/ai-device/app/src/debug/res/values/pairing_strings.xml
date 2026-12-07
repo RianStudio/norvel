@@ -1,0 +1,30 @@
+<resources>
+    <string name="pairing_title">设备配对 · 开发版</string>
+    <string name="pairing_lan">局域网开发测试</string>
+    <string name="pairing_open">开启配对</string>
+    <string name="pairing_stop">停止局域网服务</string>
+    <string name="pairing_starting">正在启动 HTTPS 服务…</string>
+    <string name="pairing_start_failed">无法启动 HTTPS 服务。请检查开发证书、设备与客户端的局域网地址。</string>
+    <string name="pairing_closed">当前没有配对请求。需要时可开启新的配对窗口。</string>
+    <string name="pairing_instructions">在客户端打开以下 HTTPS 地址，并在两分钟内输入配对码。</string>
+    <string name="pairing_fingerprint">SHA-256 证书指纹</string>
+    <string name="pairing_cancel">取消本次配对</string>
+    <string name="pairing_review">请对照客户端上的六位核对码，并选择本次会话的权限。批准记忆权限后，客户端可以读取、写入和删除设备记忆。</string>
+    <string name="pairing_approve">仅批准设备状态</string>
+    <string name="pairing_approve_memory">批准设备状态和记忆操作</string>
+    <string name="pairing_deny">拒绝请求</string>
+    <string name="pairing_approved">已批准，等待客户端领取会话。</string>
+    <string name="pairing_connected">客户端已配对。</string>
+    <string name="pairing_revoke">撤销客户端授权</string>
+    <string name="relay_open_only">通过中央服务器配对</string>
+    <string name="relay_stop">停止远程配对服务</string>
+    <string name="relay_instructions">在客户端导入中央服务器连接配置，核对证书指纹，并在两分钟内输入配对码。</string>
+    <string name="relay_start_failed">无法启动远程配对。请检查设备证书、逻辑地址和中继配置。</string>
+    <string name="relay_enable">启用远程中继</string>
+    <string name="relay_config_failed">无法读取远程中继配置，请检查中继地址、凭据和证书。</string>
+    <string name="relay_connecting">正在连接中继…</string>
+    <string name="relay_waiting">已启用远程连接，正在等待连接请求。</string>
+    <string name="relay_reconnecting">正在重新连接中继。</string>
+    <string name="relay_denied">中继拒绝了设备凭据。请核对配置并重新开启配对。</string>
+    <string name="relay_certificate_error">无法验证中继证书。请核对中继地址、证书有效期和信任配置，再重新开启配对。</string>
+</resources>

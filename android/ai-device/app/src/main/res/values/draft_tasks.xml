@@ -1,0 +1,19 @@
+<resources>
+    <string name="draft_tasks">整理任务</string>
+    <string name="task_new">新建整理任务</string>
+    <string name="task_requirement">整理要求</string>
+    <string name="task_sources">选择来源（%1$d/%2$d）</string>
+    <string name="task_create">确认创建任务</string>
+    <string name="task_empty">还没有整理任务</string>
+    <string name="task_pending">待整理</string>
+    <string name="task_cancelled">已取消</string>
+    <string name="task_cancel">取消此任务</string>
+    <string name="task_loading">正在读取整理任务…</string>
+    <string name="task_id">任务编号 %1$s</string>
+    <string name="task_source">来源 %1$s · 版本 %2$d</string>
+    <string name="task_source_changed">来源已改为版本 %1$d</string>
+    <string name="task_source_deleted">来源已删除</string>
+    <string name="task_reselect_version">已选版本 %1$d，当前版本 %2$d。</string>
+    <string name="task_use_current_version">使用当前版本</string>
+    <string name="task_changed">来源已更改或已删除，请核对已选笔记。</string>
+</resources>

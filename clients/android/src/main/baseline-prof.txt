@@ -1,0 +1,7 @@
+HSPLnorvel/client/**;->**(**)**
+HSPLnorvel/account/**;->**(**)**
+HSPLnorvel/companion/**;->**(**)**
+HSPLnorvel/ui/**;->**(**)**
+HSPLcom/rianstudio/designsystem/theme/**;->**(**)**
+HSPLcom/mikepenz/markdown/**;->**(**)**
+HSPLokhttp3/**;->**(**)**

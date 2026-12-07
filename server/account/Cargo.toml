@@ -1,0 +1,42 @@
+[package]
+name = "norvel-account"
+version = "0.3.0"
+edition = "2024"
+
+[dependencies]
+async-trait = "0.1"
+argon2 = "0.5"
+axum = { version = "0.8.9", features = ["ws", "http1", "tokio", "json", "form", "query"], default-features = false }
+base64 = "0.22"
+chrono = { version = "0.4", features = ["serde"] }
+futures-util = { version = "0.3", default-features = false }
+hex = "0.4"
+hmac = "0.12"
+hyper = { version = "1", features = ["http1", "server"] }
+hyper-util = { version = "0.1", features = ["tokio", "http1", "server-auto"] }
+pbkdf2 = { version = "0.12", features = ["hmac", "sha2"] }
+pkcs8 = { version = "0.10", features = ["pem"] }
+rand = "0.8"
+redis = { version = "0.27", default-features = false, features = ["tokio-comp", "connection-manager", "aio", "tokio-rustls-comp", "script"] }
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls-webpki-roots", "json"] }
+rpassword = "7"
+rsa = { version = "0.9", features = ["sha2"] }
+rusqlite = { version = "0.32", features = ["bundled"] }
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+sqlx = { version = "0.8", default-features = false, features = ["runtime-tokio", "tls-rustls-ring", "postgres", "migrate"] }
+subtle = "2"
+tokio = { version = "1", features = ["full"] }
+tokio-rustls = "0.26"
+tower = { version = "0.5", features = ["util"] }
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "json", "env-filter"] }
+uuid = { version = "1", features = ["v4", "serde"] }
+
+[dev-dependencies]
+rcgen = "0.13"
+tempfile = "3"
+tokio-tungstenite = { version = "0.29", default-features = false, features = ["handshake"] }

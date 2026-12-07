@@ -1,0 +1,67 @@
+// Opt-in development build for an account service with a private LAN CA.
+import java.security.cert.CertificateFactory
+import javax.xml.parsers.DocumentBuilderFactory
+import javax.xml.transform.TransformerFactory
+import javax.xml.transform.dom.DOMSource
+import javax.xml.transform.stream.StreamResult
+
+gradle.beforeProject { project ->
+    if (!(project.path in [':app', ':client'])) return
+    project.pluginManager.withPlugin('com.android.application') {
+        def origin = new URI(project.providers.gradleProperty('norvelAccountOrigin').get())
+        if (origin.scheme != 'https' || !(origin.host ==~ /[A-Za-z0-9.-]+/) || origin.userInfo != null ||
+                !(origin.path in ['', '/']) || origin.query != null || origin.fragment != null) {
+            throw new GradleException('Expected an HTTPS account origin with a DNS name or IPv4 address')
+        }
+        def certificate = new File(project.providers.gradleProperty('norvelAccountCa').get()).withInputStream {
+            CertificateFactory.getInstance('X.509').generateCertificate(it)
+        }
+        certificate.checkValidity()
+        if (certificate.basicConstraints < 0) throw new GradleException('The supplied certificate must be a CA')
+
+        project.androidComponents.finalizeDsl { dsl ->
+            // Keep personal trial installs upgradeable alongside disposable acceptance packages.
+            def personalTrial = project.providers.gradleProperty('norvelPersonalTrial').orNull == 'true'
+            if (personalTrial) {
+                dsl.buildTypes.debug.applicationIdSuffix = '.pilot'
+                dsl.buildTypes.debug.debuggable = false
+            }
+            def debug = dsl.sourceSets.debug
+            def generated = project.layout.buildDirectory.dir('generated/norvel-lan-account').get().asFile
+            def raw = new File(generated, 'res/raw')
+            def xml = new File(generated, 'res/xml')
+            raw.mkdirs()
+            xml.mkdirs()
+            new File(raw, 'norvel_lan_ca.der').bytes = certificate.encoded
+            new File(xml, 'norvel_lan_network.xml').setText("""<network-security-config>
+    <domain-config cleartextTrafficPermitted="false">
+        <domain includeSubdomains="false">${origin.host}</domain>
+        <trust-anchors><certificates src="@raw/norvel_lan_ca"/></trust-anchors>
+    </domain-config>
+</network-security-config>
+""", 'UTF-8')
+
+            def parser = DocumentBuilderFactory.newInstance()
+            parser.namespaceAware = true
+            def builder = parser.newDocumentBuilder()
+            def source = debug.manifest.srcFile
+            def doc = source.isFile() ? builder.parse(source) : builder.parse(new ByteArrayInputStream(
+                    '<manifest xmlns:android="http://schemas.android.com/apk/res/android"><application/></manifest>'.bytes))
+            def application = doc.getElementsByTagName('application').item(0)
+            def android = 'http://schemas.android.com/apk/res/android'
+            if (personalTrial) {
+                application.setAttributeNS(android, 'android:label',
+                        project.path == ':app' ? 'Norvel · 生活试用宿主' : 'Norvel · 生活试用客户端')
+                application.setAttributeNS('http://schemas.android.com/tools', 'tools:replace', 'android:label')
+            }
+            if (!application || application.hasAttributeNS(android, 'networkSecurityConfig')) {
+                throw new GradleException('Review the existing debug network security policy before adding a LAN CA')
+            }
+            application.setAttributeNS(android, 'android:networkSecurityConfig', '@xml/norvel_lan_network')
+            def manifest = new File(generated, 'AndroidManifest.xml')
+            TransformerFactory.newInstance().newTransformer().transform(new DOMSource(doc), new StreamResult(manifest))
+            debug.manifest.srcFile(manifest)
+            debug.res.srcDir(new File(generated, 'res'))
+        }
+    }
+}

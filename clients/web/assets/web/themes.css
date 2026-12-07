@@ -1,0 +1,68 @@
+/* RianStudio 6.2.0 generated color roles for Norvel. */
+:root {
+  color-scheme: light dark;
+  --sys-color-surface-container-lowest: #FFFFFF;
+  --sys-color-surface-container-low: #F3F3F5;
+  --sys-color-on-surface: #1A1C1D;
+  --sys-color-on-surface-variant: #44474A;
+  --sys-color-outline: #74777A;
+  --sys-color-outline-variant: #C4C7CA;
+  --sys-color-primary: #856B89;
+  --sys-color-on-primary: #FFFFFF;
+  --sys-color-success: #376934;
+  --sys-color-warning: #825500;
+  --sys-color-error: #BA1A1A;
+  --sys-color-on-error: #FFFFFF;
+  --sys-color-scrim: #000000;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --sys-color-surface-container-lowest: #0C0E10;
+    --sys-color-surface-container-low: #1A1C1D;
+    --sys-color-on-surface: #E2E2E4;
+    --sys-color-on-surface-variant: #C4C7CA;
+    --sys-color-outline: #8E9194;
+    --sys-color-outline-variant: #44474A;
+    --sys-color-primary: #987D9B;
+    --sys-color-on-primary: #1C1E22;
+    --sys-color-success: #9CD593;
+    --sys-color-warning: #FFB94E;
+    --sys-color-error: #FFB4AB;
+    --sys-color-on-error: #690005;
+  }
+}
+
+@media (prefers-contrast: more) {
+  :root {
+    --sys-color-surface-container-lowest: #FFFFFF;
+    --sys-color-surface-container-low: #F0F0F2;
+    --sys-color-on-surface: #000000;
+    --sys-color-on-surface-variant: #000000;
+    --sys-color-outline: #292D2F;
+    --sys-color-outline-variant: #464A4C;
+    --sys-color-primary: #69506D;
+    --sys-color-on-primary: #FFFFFF;
+    --sys-color-success: #1E511E;
+    --sys-color-warning: #624000;
+    --sys-color-error: #600004;
+    --sys-color-on-error: #FFFFFF;
+  }
+}
+
+@media (prefers-color-scheme: dark) and (prefers-contrast: more) {
+  :root {
+    --sys-color-surface-container-lowest: #000000;
+    --sys-color-surface-container-low: #1E2022;
+    --sys-color-on-surface: #FFFFFF;
+    --sys-color-on-surface-variant: #FFFFFF;
+    --sys-color-outline: #EEF0F3;
+    --sys-color-outline-variant: #C0C3C6;
+    --sys-color-primary: #BDA0C0;
+    --sys-color-on-primary: #1C1E22;
+    --sys-color-success: #B8F1AD;
+    --sys-color-warning: #FFDDB2;
+    --sys-color-error: #FFECE9;
+    --sys-color-on-error: #000000;
+  }
+}

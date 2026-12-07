@@ -1,0 +1,11 @@
+<resources>
+    <string name="vision_title">本机视觉</string>
+    <string name="vision_start">开启后置摄像头</string>
+    <string name="vision_stop">停止摄像头</string>
+    <string name="vision_idle">摄像头已关闭。画面仅在本机预览。</string>
+    <string name="vision_permission">需要摄像头权限才能预览。</string>
+    <string name="vision_opening">正在开启摄像头，可随时停止。</string>
+    <string name="vision_active">摄像头预览中，本次最多 60 秒。</string>
+    <string name="vision_timeout">本次预览已到时，摄像头已关闭。</string>
+    <string name="vision_error">后置摄像头暂时不可用。</string>
+</resources>

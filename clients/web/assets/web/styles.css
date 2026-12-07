@@ -1,0 +1,301 @@
+[hidden] {
+  display: none !important;
+}
+
+*, *::before, *::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  color: var(--sys-color-on-surface);
+  background: var(--sys-color-surface-container-lowest);
+  font: 1rem/1.6 system-ui, sans-serif;
+}
+
+main {
+  max-width: 67rem;
+  margin-inline: auto;
+  padding: clamp(1.25rem, 4vw, 3.5rem);
+}
+
+.masthead, .session, .section-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem 1.5rem;
+}
+
+.masthead {
+  padding-bottom: 1.25rem;
+  margin-bottom: 1.75rem;
+  border-bottom: 1px solid var(--sys-color-outline-variant);
+}
+
+.session {
+  margin-bottom: 1.25rem;
+}
+
+h1, h2, p, dl, dd {
+  margin: 0;
+}
+
+h1 {
+  font-size: clamp(1.75rem, 5vw, 2.5rem);
+  font-weight: 650;
+  letter-spacing: -0.025em;
+}
+
+h2 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+  font-weight: 650;
+}
+
+p, input, textarea, .machine-value {
+  overflow-wrap: anywhere;
+}
+
+#connection, .muted, .field-note, .device-id, .session p, .memories details {
+  color: var(--sys-color-on-surface-variant);
+  font-size: 0.875rem;
+}
+
+#connection {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+#connection::before {
+  content: '';
+  width: 0.5rem;
+  height: 0.5rem;
+  background: currentColor;
+  border-radius: 50%;
+}
+
+#connection[data-state="connected"], #feedback[data-tone="success"] {
+  color: var(--sys-color-success);
+}
+
+#connection[data-state="waiting"], #connection[data-state="offline"],
+#connection[data-state="locked"], #feedback[data-tone="warning"], .notice h2 {
+  color: var(--sys-color-warning);
+}
+
+#connection[data-state="revoked"], #connection[data-state="storage"],
+#feedback[data-tone="error"], .field-note[data-invalid="true"] {
+  color: var(--sys-color-error);
+}
+
+.workspace {
+  display: grid;
+  gap: 1rem;
+}
+
+.panel {
+  padding: clamp(1rem, 3vw, 1.75rem);
+  background: var(--sys-color-surface-container-low);
+  border-radius: 1.25rem;
+  min-width: 0;
+}
+
+.pairing, .limited {
+  max-width: 34rem;
+  margin-inline: auto;
+}
+
+.panel h2 + form, .panel h2 + div, .notice p, #verification dl {
+  margin-top: 0.875rem;
+}
+
+form > label {
+  display: block;
+  margin-block: 0.875rem 0.35rem;
+  font-weight: 560;
+}
+
+input, textarea, button {
+  min-height: 2.75rem;
+  padding: 0.55rem 1rem;
+  font: inherit;
+}
+
+input, textarea {
+  width: 100%;
+  color: inherit;
+  background: var(--sys-color-surface-container-lowest);
+  border: 1px solid var(--sys-color-outline);
+  border-radius: 0.75rem;
+}
+
+textarea {
+  display: block;
+  resize: vertical;
+  min-height: 7rem;
+}
+
+button {
+  color: var(--sys-color-on-primary);
+  background: var(--sys-color-primary);
+  border: 1px solid transparent;
+  border-radius: 100vmax;
+  cursor: pointer;
+}
+
+button:disabled {
+  color: var(--sys-color-on-surface-variant);
+  background: var(--sys-color-surface-container-low);
+  border-color: var(--sys-color-outline-variant);
+  cursor: default;
+}
+
+button.secondary {
+  color: var(--sys-color-on-surface);
+  background: transparent;
+  border-color: var(--sys-color-outline);
+}
+
+button.danger:not(.plain) {
+  color: var(--sys-color-on-error);
+  background: var(--sys-color-error);
+}
+
+button.plain {
+  color: var(--sys-color-error);
+  background: transparent;
+  border-color: transparent;
+}
+
+button.secondary:disabled, button.plain:disabled {
+  opacity: 0.65;
+}
+
+:focus-visible {
+  outline: 2px solid var(--sys-color-primary);
+  outline-offset: 3px;
+}
+
+#submit, #save, #confirm-result, #finish-review, #more {
+  margin-top: 0.875rem;
+}
+
+#submit, #save {
+  width: 100%;
+}
+
+#feedback:not(:empty), .notice, .limited {
+  margin-block: 1rem;
+}
+
+.field-note {
+  margin-top: 0.35rem;
+}
+
+#digits {
+  font-size: 1.875rem;
+  letter-spacing: 0.12em;
+  font-weight: 600;
+}
+
+.machine-value {
+  font-family: ui-monospace, monospace; /* machine values */
+}
+
+.memories {
+  display: grid;
+  gap: 0.55rem;
+  padding: 0;
+  margin-block: 0.875rem 0;
+  list-style: none;
+}
+
+.memories li {
+  padding: 0.9rem 1rem;
+  background: var(--sys-color-surface-container-lowest);
+  border-radius: 0.75rem;
+}
+
+.memories li > button {
+  margin: 0.375rem 0 0 -1rem;
+}
+
+.memory-content {
+  white-space: pre-wrap;
+}
+
+.memories details {
+  margin-top: 0.45rem;
+}
+
+.memories dl {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.25rem 0.75rem;
+  margin-top: 0.5rem;
+}
+
+dialog {
+  width: min(calc(100% - 2rem), 29rem);
+  color: inherit;
+  background: var(--sys-color-surface-container-low);
+  border: 1px solid var(--sys-color-outline);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+}
+
+dialog::backdrop {
+  background: var(--sys-color-scrim);
+  opacity: 0.5;
+}
+
+dialog p {
+  margin-block: 0.7rem 1.2rem;
+  max-height: 9rem;
+  overflow: auto;
+}
+
+.dialog-actions {
+  display: flex;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+  justify-content: end;
+}
+
+@media (min-width: 56rem) {
+  .workspace:has(.compose:not([hidden])) {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    align-items: start;
+  }
+}
+
+@media (forced-colors: active) {
+  button, input, textarea, dialog {
+    border: 1px solid ButtonText;
+  }
+}
+
+.account a {
+  color: var(--sys-color-primary);
+  overflow-wrap: anywhere;
+  text-underline-offset: 0.18em;
+}
+
+.account .masthead form {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.account .section-heading + dl {
+  margin-block: 1rem;
+}
+
+.account dt {
+  margin-top: 0.75rem;
+  color: var(--sys-color-on-surface-variant);
+  font-size: 0.875rem;
+}

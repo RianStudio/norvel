@@ -1,0 +1,10 @@
+{
+  "name": "norvel-account-web-crypto",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "esbuild hpke-entry.js --bundle --platform=browser --format=esm --target=es2022 --outfile=../account/hpke.js"
+  },
+  "dependencies": { "@hpke/core": "1.10.1" },
+  "devDependencies": { "esbuild": "0.28.2" }
+}

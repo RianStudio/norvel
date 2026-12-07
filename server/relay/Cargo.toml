@@ -1,0 +1,33 @@
+[package]
+name = "norvel-relay"
+version = "0.3.0"
+edition = "2024"
+
+[[bin]]
+name = "norvel-relay"
+path = "src/main.rs"
+
+[[bin]]
+name = "norvel-relay-init"
+path = "src/bin/relay_init.rs"
+
+[dependencies]
+base64 = "0.22"
+chrono = "0.4"
+hex = "0.4"
+rand = "0.8"
+rustls = { version = "0.23", default-features = false, features = ["ring", "std", "tls12"] }
+rustls-pemfile = "2"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.10"
+tokio = { version = "1", features = ["macros", "rt-multi-thread", "net", "io-util", "sync", "time", "signal"] }
+tokio-rustls = "0.26"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["fmt", "json", "env-filter"] }
+url = "2"
+x509-parser = "0.16"
+
+[dev-dependencies]
+rcgen = "0.13"
+tempfile = "3"
