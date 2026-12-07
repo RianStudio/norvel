@@ -17,6 +17,15 @@ Norvel is built around one simple idea: switching between cloud AI models (Gemin
 
 ---
 
+## Screenshots
+
+| Continuous Cross-Model Chat | 4-Section Living Memory | Bi-Temporal Episodic Vault | Managed AI & E2EE Sync |
+| :---: | :---: | :---: | :---: |
+| ![Continuous Cross-Model Chat](docs/assets/screenshot-chat.png) | ![4-Section Living Memory](docs/assets/screenshot-summary.png) | ![Bi-Temporal Episodic Vault](docs/assets/screenshot-memory.png) | ![Managed AI & E2EE Sync](docs/assets/screenshot-mine.png) |
+| Single-thread dialogue seamlessly switching to Gemini 2.5 Flash while keeping shared plans. | Compact 4-section archive with short-term & long-term memory budget meters. | Active & superseded bi-temporal episode cards stored in on-device SQLCipher. | Multi-model switching, daily/monthly token quotas & zero-knowledge E2EE vault status. |
+
+---
+
 ## Why Norvel?
 
 Most AI companions suffer from three structural trade-offs:

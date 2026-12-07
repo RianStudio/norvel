@@ -17,6 +17,15 @@ Norvel 围绕一个核心理念构建：无论底层切换哪家云端大模型�
 
 ---
 
+## 界面预览
+
+| 跨模型连续对话 | 四维长期人物档案 | 双时态情景记忆卡片 | 托管模型配额与 E2EE 同步 |
+| :---: | :---: | :---: | :---: |
+| ![跨模型连续对话](docs/assets/screenshot-chat.png) | ![四维长期人物档案](docs/assets/screenshot-summary.png) | ![双时态情景记忆卡片](docs/assets/screenshot-memory.png) | ![托管模型配额与 E2EE 同步](docs/assets/screenshot-mine.png) |
+| 切换至 Gemini 2.5 Flash 后自然续聊并保留周末改期约定。 | 四维长期记忆与短期/长期容量仪表，随时查看、编辑与按需压缩。 | 端侧 SQLCipher 维护有效与已过时情景卡片，防止新旧事实冲突。 | 托管多模型切换、日月配额透传与零知识 E2EE 云同步状态一览。 |
+
+---
+
 ## 为什么做 Norvel？
 
 现有 AI 伴侣产品普遍存在三个结构性痛点：

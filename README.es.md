@@ -17,6 +17,15 @@ Norvel parte de una idea sencilla: cambiar de modelo de IA en la nube (Gemini, D
 
 ---
 
+## Capturas de pantalla
+
+| Chat continuo multimodelo | Archivo vivo en 4 secciones | Tarjetas episódicas bitemporales | IA gestionada y sync E2EE |
+| :---: | :---: | :---: | :---: |
+| ![Chat continuo multimodelo](docs/assets/screenshot-chat.png) | ![Archivo vivo en 4 secciones](docs/assets/screenshot-summary.png) | ![Tarjetas episódicas bitemporales](docs/assets/screenshot-memory.png) | ![IA gestionada y sync E2EE](docs/assets/screenshot-mine.png) |
+| Hilo único que cambia a Gemini 2.5 Flash sin perder planes ni contexto. | Resumen en 4 bloques con medidores de ventana corta y memoria larga. | Tarjetas activas y sustituidas en SQLCipher local sin conflictos. | Selector de modelos, cuotas diarias/mensuales y bóveda E2EE sin texto plano. |
+
+---
+
 ## ¿Por qué Norvel?
 
 La mayoría de los compañeros de IA sufren tres compromisos estructurales:

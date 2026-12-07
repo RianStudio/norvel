@@ -17,6 +17,15 @@ Norvel はひとつのシンプルな考えから設計されています。ク�
 
 ---
 
+## スクリーンショット
+
+| クロスモデル連続対話 | 4 セクション長期記憶 | バイテンポラル記憶カード | マネージド AI＆E2EE 同期 |
+| :---: | :---: | :---: | :---: |
+| ![クロスモデル連続対話](docs/assets/screenshot-chat.png) | ![4 セクション長期記憶](docs/assets/screenshot-summary.png) | ![バイテンポラル記憶カード](docs/assets/screenshot-memory.png) | ![マネージド AI＆E2EE 同期](docs/assets/screenshot-mine.png) |
+| Gemini 2.5 Flash へ切り替えても予定や口調をそのまま継承。 | 短期ウィンドウ・長期容量メーター付きの 4 層アーカイブ。 | 端末内 SQLCipher で「有効」と「更新済み（古い事実）」を構造管理。 | モデル切り替え・日次/月次トークン残量・ゼロ知識 E2EE 状態を表示。 |
+
+---
+
 ## なぜ Norvel なのか？
 
 既存の AI パートナー製品には、大きく 3 つの構造的な課題があります。

@@ -17,6 +17,15 @@ Norvel은 단순하지만 분명한 아이디어에서 출발했습니다. 클�
 
 ---
 
+## 스크린샷
+
+| 크로스 모델 연속 대화 | 4계층 장기 기억 아카이브 | 이중 시간 에피소드 카드 | 관리형 AI 및 E2EE 동기화 |
+| :---: | :---: | :---: | :---: |
+| ![크로스 모델 연속 대화](docs/assets/screenshot-chat.png) | ![4계층 장기 기억 아카이브](docs/assets/screenshot-summary.png) | ![이중 시간 에피소드 카드](docs/assets/screenshot-memory.png) | ![관리형 AI 및 E2EE 동기화](docs/assets/screenshot-mine.png) |
+| Gemini 2.5 Flash로 전환해도 주말 일정과 말투를 자연스럽게 유지. | 단기 대화 창과 4 KiB 장기 메모리 게이지를 한눈에 확인. | 기기 내 SQLCipher에서 활성 및 대체됨(과거) 에피소드를 분리 관리. | 멀티 모델 선택, 일/월 토큰 할당량 및 영지식 E2EE 동기화 상태. |
+
+---
+
 ## 왜 Norvel인가요?
 
 대부분의 AI 동반자 서비스는 세 가지 구조적 한계를 안고 있습니다.

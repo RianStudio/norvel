@@ -17,6 +17,15 @@ Norvel basiert auf einem einfachen Prinzip: Ein Wechsel zwischen Cloud-KI-Modell
 
 ---
 
+## Screenshots
+
+| Modellübergreifender Chat | 4-Bereiche-Langzeitprofil | Bitemporale Episodenkarten | Managed AI & E2EE-Sync |
+| :---: | :---: | :---: | :---: |
+| ![Modellübergreifender Chat](docs/assets/screenshot-chat.png) | ![4-Bereiche-Langzeitprofil](docs/assets/screenshot-summary.png) | ![Bitemporale Episodenkarten](docs/assets/screenshot-memory.png) | ![Managed AI & E2EE-Sync](docs/assets/screenshot-mine.png) |
+| Durchgehender Thread mit Wechsel zu Gemini 2.5 Flash ohne Gedächtnisverlust. | Kompaktes 4-Sektionen-Archiv mit Budget-Anzeige für Kurz- & Langzeitspeicher. | Aktive & überholte Episodenkarten lokal im SQLCipher-Tresor verwaltet. | Modellauswahl, Tages-/Monatskontingente & Zero-Knowledge-E2EE-Status. |
+
+---
+
 ## Warum Norvel?
 
 Die meisten KI-Begleiter leiden unter drei strukturellen Kompromissen:

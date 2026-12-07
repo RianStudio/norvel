@@ -17,6 +17,15 @@ Norvel repose sur une idée simple : changer de modèle d'IA dans le cloud (Gemi
 
 ---
 
+## Captures d'écran
+
+| Discussion continue multi-modèles | Archive vivante en 4 volets | Fiches épisodiques bitemporelles | IA gérée & sync E2EE |
+| :---: | :---: | :---: | :---: |
+| ![Discussion continue multi-modèles](docs/assets/screenshot-chat.png) | ![Archive vivante en 4 volets](docs/assets/screenshot-summary.png) | ![Fiches épisodiques bitemporelles](docs/assets/screenshot-memory.png) | ![IA gérée & sync E2EE](docs/assets/screenshot-mine.png) |
+| Fil unique basculant vers Gemini 2.5 Flash tout en gardant vos plans. | Synthèse en 4 sections avec jauges de mémoire à court et long terme. | Fiches actives et remplacées gérées localement dans SQLCipher. | Changement de modèle, quotas jour/mois et statut du coffre E2EE. |
+
+---
+
 ## Pourquoi Norvel ?
 
 La plupart des compagnons IA souffrent de trois compromis structurels :
