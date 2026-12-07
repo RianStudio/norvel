@@ -8,7 +8,9 @@
 
 **本地加密优先、零知识云同步的私人数字伙伴（支持跨模型连续人格与双时态情景记忆）。**
 
-[English README](README.md) · [系统架构](docs/SYSTEM_ARCHITECTURE.md) · [安全模型](docs/SECURITY_MODEL.md) · [开发路线图](docs/DEVELOPMENT_PLAN.md) · [验证指南](docs/VERIFICATION.md)
+[English](README.md) · **简体中文** · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
+
+[系统架构](docs/SYSTEM_ARCHITECTURE.md) · [安全模型](docs/SECURITY_MODEL.md) · [开发路线图](docs/DEVELOPMENT_PLAN.md) · [验证指南](docs/VERIFICATION.md)
 
 Norvel 围绕一个核心理念构建：无论底层切换哪家云端大模型（Gemini / DeepSeek / Claude / OpenAI）或更换主力手机，你的伙伴始终保持同一个人格与一段持续演进的关系，而且服务器永远看不到你的任何对话或记忆明文。
 

@@ -8,7 +8,9 @@
 
 **A local-first, zero-knowledge AI companion with cross-model persona continuity and bi-temporal episodic memory.**
 
-[中文说明](README.zh-CN.md) · [Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Security Model](docs/SECURITY_MODEL.md) · [Development Plan](docs/DEVELOPMENT_PLAN.md) · [Verification](docs/VERIFICATION.md)
+**English** · [简体中文](README.zh-CN.md) · [日本語](README.ja.md) · [한국어](README.ko.md) · [Español](README.es.md) · [Deutsch](README.de.md) · [Français](README.fr.md)
+
+[Architecture](docs/SYSTEM_ARCHITECTURE.md) · [Security Model](docs/SECURITY_MODEL.md) · [Development Plan](docs/DEVELOPMENT_PLAN.md) · [Verification](docs/VERIFICATION.md)
 
 Norvel is built around one simple idea: switching between cloud AI models (Gemini, DeepSeek, Claude, OpenAI) or changing phones should never reset your companion's personality, lose what happened together, or hand over plaintext memories to a server.
 
