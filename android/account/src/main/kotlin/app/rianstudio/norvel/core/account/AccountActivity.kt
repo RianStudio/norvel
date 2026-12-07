@@ -46,10 +46,14 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import app.rianstudio.norvel.design.R as DesignR
 import app.rianstudio.norvel.core.ui.NorvelBrandMark
+import app.rianstudio.norvel.core.ui.NorvelLocalized
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
 import app.rianstudio.norvel.core.ui.NorvelTopBar
+import app.rianstudio.norvel.core.ui.norvelString
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 
 internal class DeviceIdentityUnavailable(val messageResource: Int) : Exception()
 
@@ -154,6 +158,10 @@ abstract class AccountActivity : ComponentActivity() {
         }
     }
 
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE)
@@ -179,7 +187,9 @@ abstract class AccountActivity : ComponentActivity() {
         setContent {
             val (themeMode, _) = rememberThemeMode()
             RianTheme(product = Product.Norvel, darkTheme = themeMode.isDark(isSystemInDarkTheme())) {
-                AccountScreen()
+                NorvelLocalized {
+                    AccountScreen()
+                }
             }
         }
     }
@@ -215,7 +225,7 @@ abstract class AccountActivity : ComponentActivity() {
         }
         Scaffold(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-            topBar = { NorvelTopBar(title = if (isDevice) "Norvel Device" else "Norvel") },
+            topBar = { NorvelTopBar(title = if (isDevice) norvelString(DesignR.string.norvel_device_app_name) else norvelString(DesignR.string.norvel_app_name)) },
         ) { insets ->
             Box(
                 Modifier.fillMaxSize().padding(insets).imePadding(),
@@ -229,20 +239,23 @@ abstract class AccountActivity : ComponentActivity() {
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
                     if (!signedIn && checkingSavedSession && AccountLoginState.retained == null) {
-                        Text("Restoring account…", style = MaterialTheme.typography.titleMedium)
+                        Text(norvelString(DesignR.string.norvel_account_restoring), style = MaterialTheme.typography.titleMedium)
                     } else if (!signedIn && AccountLoginState.retained != null) {
-                        Text(if (busy) "Restoring account…" else "Connect to the account service to resume.", style = MaterialTheme.typography.titleMedium)
+                        Text(
+                            if (busy) norvelString(DesignR.string.norvel_account_restoring) else norvelString(DesignR.string.norvel_account_connect_resume),
+                            style = MaterialTheme.typography.titleMedium,
+                        )
                         if (!busy) {
                             Button(
                                 onClick = ::restoreLogin,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text("Retry Connection") }
+                            ) { Text(norvelString(DesignR.string.norvel_account_retry_connection)) }
                             OutlinedButton(
                                 onClick = ::signOut,
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("Sign Out") }
+                            ) { Text(norvelString(DesignR.string.norvel_sign_out)) }
                         }
                     } else if (!signedIn) {
                         if (accountOrigin.isNotBlank()) {
@@ -268,19 +281,19 @@ abstract class AccountActivity : ComponentActivity() {
                             NorvelBrandMark(size = 64.dp, shape = RoundedCornerShape(18.dp))
                             Text(
                                 when {
-                                    signupMode && isDevice -> "Create Account & Initialize Host"
-                                    signupMode -> "Create Norvel Account"
-                                    isDevice -> "Sign In to Norvel Device"
-                                    else -> "Sign In to Norvel"
+                                    signupMode && isDevice -> norvelString(DesignR.string.norvel_account_signup_host_title)
+                                    signupMode -> norvelString(DesignR.string.norvel_account_signup_title)
+                                    isDevice -> norvelString(DesignR.string.norvel_account_signin_host_title)
+                                    else -> norvelString(DesignR.string.norvel_account_signin_title)
                                 },
                                 style = MaterialTheme.typography.headlineSmall,
                                 textAlign = TextAlign.Center,
                             )
                             Text(
                                 if (isDevice) {
-                                    "Sign in and register this device as your authoritative long-term memory host."
+                                    norvelString(DesignR.string.norvel_account_signin_host_desc)
                                 } else {
-                                    "Connect to your authoritative host device to continue daily chats and encrypted notes."
+                                    norvelString(DesignR.string.norvel_account_signin_desc)
                                 },
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -309,7 +322,7 @@ abstract class AccountActivity : ComponentActivity() {
                                             },
                                             shape = SegmentedButtonDefaults.itemShape(0, 2),
                                             enabled = !busy,
-                                        ) { Text("Sign In") }
+                                        ) { Text(norvelString(DesignR.string.norvel_account_signin_tab)) }
                                         SegmentedButton(
                                             selected = creatingAccount,
                                             onClick = {
@@ -318,14 +331,14 @@ abstract class AccountActivity : ComponentActivity() {
                                             },
                                             shape = SegmentedButtonDefaults.itemShape(1, 2),
                                             enabled = !busy,
-                                        ) { Text("Create Account") }
+                                        ) { Text(norvelString(DesignR.string.norvel_account_signup_tab)) }
                                     }
                                 } else {
-                                    Text("Account Sign In", style = MaterialTheme.typography.titleMedium)
+                                    Text(norvelString(DesignR.string.norvel_account_signin_heading), style = MaterialTheme.typography.titleMedium)
                                 }
                                 OutlinedTextField(
                                     state = username,
-                                    label = { Text("Username") },
+                                    label = { Text(norvelString(DesignR.string.norvel_account_username_label)) },
                                     modifier = Modifier.fillMaxWidth(),
                                     enabled = !busy,
                                     lineLimits = TextFieldLineLimits.SingleLine,
@@ -334,7 +347,7 @@ abstract class AccountActivity : ComponentActivity() {
                                 )
                                 OutlinedSecureTextField(
                                     state = password,
-                                    label = { Text(if (signupMode) "Password (at least 12 characters)" else "Password") },
+                                    label = { Text(if (signupMode) norvelString(DesignR.string.norvel_account_password_signup_label) else norvelString(DesignR.string.norvel_account_password_label)) },
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),
                                     textObfuscationMode = if (showPassword) {
@@ -349,7 +362,7 @@ abstract class AccountActivity : ComponentActivity() {
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
                                         ) {
-                                            Text(if (showPassword) "Hide" else "Show")
+                                            Text(if (showPassword) norvelString(DesignR.string.norvel_account_hide) else norvelString(DesignR.string.norvel_account_show))
                                         }
                                     },
                                     shape = ContinuousRoundedRectangle(16.dp),
@@ -358,7 +371,7 @@ abstract class AccountActivity : ComponentActivity() {
                                 if (signupMode) {
                                     OutlinedSecureTextField(
                                         state = confirmPassword,
-                                        label = { Text("Confirm password") },
+                                        label = { Text(norvelString(DesignR.string.norvel_account_confirm_password_label)) },
                                         enabled = !busy,
                                         modifier = Modifier.fillMaxWidth(),
                                         textObfuscationMode = if (showPassword) {
@@ -372,7 +385,7 @@ abstract class AccountActivity : ComponentActivity() {
                                     if (serviceConfig.inviteRequired) {
                                         OutlinedTextField(
                                             state = inviteCode,
-                                            label = { Text("Invite code") },
+                                            label = { Text(norvelString(DesignR.string.norvel_account_invite_code_label)) },
                                             modifier = Modifier.fillMaxWidth(),
                                             enabled = !busy,
                                             lineLimits = TextFieldLineLimits.SingleLine,
@@ -381,7 +394,7 @@ abstract class AccountActivity : ComponentActivity() {
                                         )
                                     }
                                     Text(
-                                        "Usernames must be 3–32 characters (letters, digits, '.', '_', or '-').",
+                                        norvelString(DesignR.string.norvel_account_username_rule),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -397,15 +410,15 @@ abstract class AccountActivity : ComponentActivity() {
                                 ) {
                                     Text(
                                         when {
-                                            signupMode && isDevice -> "Create Account & Register Device"
-                                            signupMode -> "Create Account"
-                                            isDevice -> "Sign In & Register Device"
-                                            else -> "Sign In"
+                                            signupMode && isDevice -> norvelString(DesignR.string.norvel_account_signup_register_btn)
+                                            signupMode -> norvelString(DesignR.string.norvel_account_signup_tab)
+                                            isDevice -> norvelString(DesignR.string.norvel_account_signin_register_btn)
+                                            else -> norvelString(DesignR.string.norvel_account_signin_tab)
                                         },
                                     )
                                 }
                                 if (accountOrigin.isBlank()) {
-                                    NorvelStatusBanner("Account server is not configured in this build.", isError = false)
+                                    NorvelStatusBanner(norvelString(DesignR.string.norvel_account_unconfigured_banner), isError = false)
                                 }
                             }
                         }
@@ -415,20 +428,20 @@ abstract class AccountActivity : ComponentActivity() {
                         if (isDevice) {
                             val device = registeredDevice
                             if (device != null) {
-                                Text("This device is registered to this account")
+                                Text(norvelString(DesignR.string.norvel_device_registered_here))
                                 DeviceName(device)
                                 session?.let { api -> key(api) { LocalTaskAssignment(api) } }
                             } else {
-                                if (!busy) Text("Signed in, but this device is not registered yet.")
-                                Button(onClick = ::loadDevices, enabled = !busy) { Text("Register Device") }
+                                if (!busy) Text(norvelString(DesignR.string.norvel_unregistered_desc))
+                                Button(onClick = ::loadDevices, enabled = !busy) { Text(norvelString(DesignR.string.norvel_register_device)) }
                             }
                         } else {
                             DeviceDirectory()
                         }
-                        TextButton(onClick = ::signOut, enabled = !busy) { Text("Sign Out") }
+                        TextButton(onClick = ::signOut, enabled = !busy) { Text(norvelString(DesignR.string.norvel_sign_out)) }
                     }
                     LocalNoticeSettings()
-                    if (presenceIssue) Text("Unable to update online presence. Retrying.")
+                    if (presenceIssue) Text(norvelString(DesignR.string.norvel_presence_retrying))
                     if (busy) {
                         LinearProgressIndicator(
                             modifier = Modifier.fillMaxWidth(),
@@ -480,10 +493,10 @@ abstract class AccountActivity : ComponentActivity() {
                             Text("Device ID: ${device.id}", style = MaterialTheme.typography.bodySmall)
                         }
                     }
-                    Text(if (device.online) "Online" else "Offline")
+                    Text(if (device.online) norvelString(DesignR.string.norvel_client_status_online) else norvelString(DesignR.string.norvel_client_status_offline))
                 }
             }
-            OutlinedButton(onClick = ::loadDevices, enabled = !busy) { Text("Refresh Devices") }
+            OutlinedButton(onClick = ::loadDevices, enabled = !busy) { Text(norvelString(DesignR.string.norvel_client_refresh_devices)) }
         }
     }
 
@@ -502,7 +515,7 @@ abstract class AccountActivity : ComponentActivity() {
         }
         if (selected.canRequestConfirmation) {
             TextButton(onClick = { showDetail(selected.device.id, confirm = true) }, enabled = !busy) {
-                Text("Check Device Response")
+                Text(norvelString(DesignR.string.norvel_client_check_device_response))
             }
         }
     }
@@ -535,12 +548,12 @@ abstract class AccountActivity : ComponentActivity() {
         val draft = nameDraft
         if (draft == null) {
             Text(device.name, style = MaterialTheme.typography.titleMedium)
-            if (showId) Text("Device ID: ${device.id}", style = MaterialTheme.typography.bodySmall)
-            TextButton(onClick = { showId = !showId }) { Text(if (showId) "Hide Device ID" else "Show Device ID") }
-            TextButton(onClick = { nameDraft = device.name }, enabled = !busy) { Text("Rename Device") }
+            if (showId) Text(norvelString(DesignR.string.norvel_device_id_label_fmt, device.id.toString()), style = MaterialTheme.typography.bodySmall)
+            TextButton(onClick = { showId = !showId }) { Text(if (showId) norvelString(DesignR.string.norvel_hide_device_id) else norvelString(DesignR.string.norvel_show_device_id)) }
+            TextButton(onClick = { nameDraft = device.name }, enabled = !busy) { Text(norvelString(DesignR.string.norvel_rename_device)) }
         } else {
             OutlinedTextField(value = draft, onValueChange = { if (it.length <= 64) nameDraft = it },
-                label = { Text("Device name") }, singleLine = true, enabled = !busy)
+                label = { Text(norvelString(DesignR.string.norvel_device_name_label)) }, singleLine = true, enabled = !busy)
             Row {
                 Button(enabled = !busy && draft.isNotBlank(), onClick = {
                     val name = nameDraft?.takeIf { it.isNotBlank() } ?: return@Button
@@ -549,8 +562,8 @@ abstract class AccountActivity : ComponentActivity() {
                         registeredDevice = device.copy(name = withContext(Dispatchers.IO) { api.rename(name) })
                         nameDraft = null
                     }
-                }) { Text("Save Name") }
-                TextButton(onClick = { nameDraft = null }, enabled = !busy) { Text("Cancel") }
+                }) { Text(norvelString(DesignR.string.norvel_save_name)) }
+                TextButton(onClick = { nameDraft = null }, enabled = !busy) { Text(norvelString(DesignR.string.norvel_action_cancel)) }
             }
         }
     }

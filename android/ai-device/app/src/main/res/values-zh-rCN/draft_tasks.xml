@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="draft_tasks">任务</string>
+    <string name="task_new">新建任务</string>
+    <string name="task_requirement">任务要求</string>
+    <string name="task_sources">选择来源（%1$d/%2$d）</string>
+    <string name="task_create">创建任务</string>
+    <string name="task_empty">暂无任务</string>
+    <string name="task_pending">待处理</string>
+    <string name="task_cancelled">已取消</string>
+    <string name="task_cancel">取消任务</string>
+    <string name="task_loading">正在加载任务…</string>
+    <string name="task_id">任务 ID %1$s</string>
+    <string name="task_source">来源 %1$s · v%2$d</string>
+    <string name="task_source_changed">来源已更新至 v%1$d</string>
+    <string name="task_source_deleted">来源已删除</string>
+    <string name="task_reselect_version">已选 v%1$d，当前 v%2$d。</string>
+    <string name="task_use_current_version">使用当前版本</string>
+    <string name="task_changed">来源已变更或被删除，请核对所选笔记。</string>
+</resources>

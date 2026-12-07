@@ -1,5 +1,7 @@
 package app.rianstudio.norvel.ui
 
+import android.content.Context
+
 import java.util.UUID
 import android.content.Intent
 import android.content.res.Resources
@@ -72,6 +74,7 @@ import com.rianstudio.designsystem.theme.RianMargin
 import com.rianstudio.designsystem.theme.RianTheme
 import app.rianstudio.norvel.core.ui.NorvelMarkdown
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -105,6 +108,10 @@ open class ChatActivity : ComponentActivity() {
     private val store by lazy { DeviceStore(applicationContext) }
     private val key = TextFieldState()
     private val draft = TextFieldState()
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

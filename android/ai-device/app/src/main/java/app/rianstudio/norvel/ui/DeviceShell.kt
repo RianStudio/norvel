@@ -71,9 +71,11 @@ import app.rianstudio.norvel.companion.CompanionSpeaker
 import app.rianstudio.norvel.companion.Dialogue
 import app.rianstudio.norvel.companion.DialogueChannel
 import app.rianstudio.norvel.design.R as DesignR
+import app.rianstudio.norvel.core.ui.AppLanguage
 import app.rianstudio.norvel.core.ui.NorvelAboutSection
 import app.rianstudio.norvel.core.ui.NorvelEmptyStateCard
 import app.rianstudio.norvel.core.ui.NorvelHeroCard
+import app.rianstudio.norvel.core.ui.NorvelLocalized
 import app.rianstudio.norvel.core.ui.NorvelNavItem
 import app.rianstudio.norvel.core.ui.NorvelNavigationScaffold
 import app.rianstudio.norvel.core.ui.NorvelSectionHeader
@@ -82,6 +84,10 @@ import app.rianstudio.norvel.core.ui.NorvelSegmentedItem
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
 import app.rianstudio.norvel.core.ui.NorvelTopBar
 import app.rianstudio.norvel.core.ui.ThemeMode
+import app.rianstudio.norvel.core.ui.displayLabel
+import app.rianstudio.norvel.core.ui.norvelResources
+import app.rianstudio.norvel.core.ui.norvelString
+import app.rianstudio.norvel.core.ui.rememberAppLanguage
 import app.rianstudio.norvel.core.ui.rememberThemeMode
 
 internal enum class DeviceTab { CHAT, WORKSPACE, HOST }
@@ -137,10 +143,11 @@ internal fun DeviceShell(
     },
     dictationFactory: ((Context, () -> Boolean) -> CompanionDictationController)? = null,
 ) {
+    NorvelLocalized {
     val registered = state.registeredDevice
     if (registered == null) {
         UnregisteredHostScreen(state, actions, openLocalDevice, reminderSettings)
-        return
+        return@NorvelLocalized
     }
 
     var activeTab by remember { mutableStateOf(DeviceTab.CHAT) }
@@ -148,23 +155,26 @@ internal fun DeviceShell(
     var cachedDialogue by remember(state.api, registered.id) { mutableStateOf<Dialogue?>(null) }
     var cachedChannel by remember(state.api, registered.id) { mutableStateOf<DialogueChannel?>(null) }
 
-    val navItems = remember {
+    val chatLabel = norvelString(DesignR.string.norvel_nav_chat)
+    val memoryLabel = norvelString(DesignR.string.norvel_nav_memory)
+    val meLabel = norvelString(DesignR.string.norvel_nav_me)
+    val navItems = remember(chatLabel, memoryLabel, meLabel) {
         listOf(
             NorvelNavItem(
                 route = DeviceTab.CHAT,
-                label = "Chat",
+                label = chatLabel,
                 icon = DesignR.drawable.ic_rs_comment,
                 selectedIcon = DesignR.drawable.ic_rs_comment_fill,
             ),
             NorvelNavItem(
                 route = DeviceTab.WORKSPACE,
-                label = "Memory",
+                label = memoryLabel,
                 icon = DesignR.drawable.ic_rs_folder,
                 selectedIcon = DesignR.drawable.ic_rs_folder_fill,
             ),
             NorvelNavItem(
                 route = DeviceTab.HOST,
-                label = "Me",
+                label = meLabel,
                 icon = DesignR.drawable.ic_rs_person,
                 selectedIcon = DesignR.drawable.ic_rs_person_fill,
             ),
@@ -213,7 +223,7 @@ internal fun DeviceShell(
                                     )
                                 }
                                 if (state.presenceIssue) {
-                                    NorvelStatusBanner("Unable to update online presence. Retrying.", isError = false)
+                                    NorvelStatusBanner(norvelString(DesignR.string.norvel_presence_retrying), isError = false)
                                 }
                                 if (state.message.isNotEmpty()) {
                                     NorvelStatusBanner(state.message, isError = true)
@@ -274,6 +284,7 @@ internal fun DeviceShell(
             )
         }
     }
+    }
 }
 
 @Composable
@@ -321,9 +332,9 @@ private fun CloudAuthorizationStrip(
                 }
                 Text(
                     if (followUpProvider != null) {
-                        "Cloud model enabled: ${followUpProvider.label} ($activeModel)"
+                        norvelString(DesignR.string.norvel_cloud_enabled_fmt, followUpProvider.label, activeModel.orEmpty())
                     } else {
-                        "Device ready · Cloud model not enabled"
+                        norvelString(DesignR.string.norvel_cloud_not_enabled)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -335,7 +346,7 @@ private fun CloudAuthorizationStrip(
                         colors = RianDefaults.textButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text(if (managedEnabled) "Use Managed Model" else "Enable Cloud Chat")
+                        Text(if (managedEnabled) norvelString(DesignR.string.norvel_cloud_use_managed) else norvelString(DesignR.string.norvel_cloud_enable))
                     }
                 }
             }
@@ -346,14 +357,14 @@ private fun CloudAuthorizationStrip(
                         colors = RianDefaults.textButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text("Switch Model")
+                        Text(norvelString(DesignR.string.norvel_cloud_switch))
                     }
                     TextButton(
                         onClick = onDisableCloud,
                         colors = RianDefaults.textButtonColors(),
                         modifier = Modifier.heightIn(min = 48.dp),
                     ) {
-                        Text("Disable Cloud Chat")
+                        Text(norvelString(DesignR.string.norvel_cloud_disable))
                     }
                 }
             }
@@ -377,7 +388,7 @@ private fun DeviceWorkspaceTab(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "Memory & Tasks", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = norvelString(DesignR.string.norvel_workspace_title), scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(
             Modifier.fillMaxSize().padding(insets).imePadding(),
@@ -390,83 +401,83 @@ private fun DeviceWorkspaceTab(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (state.presenceIssue) {
-                    NorvelStatusBanner("Unable to update online status. Retrying.", isError = false)
+                    NorvelStatusBanner(norvelString(DesignR.string.norvel_status_retrying), isError = false)
                 }
                 if (state.message.isNotEmpty()) {
                     NorvelStatusBanner(state.message, isError = true)
                 }
                 NorvelHeroCard(
-                    title = "Memory & Tasks",
-                    metricValue = "Long-Term Memory",
+                    title = norvelString(DesignR.string.norvel_workspace_title),
+                    metricValue = norvelString(DesignR.string.norvel_workspace_hero_metric),
                     metricUnit = null,
-                    supporting = "Manage long-term memories, draft tasks, review reminders, and on-demand voice or vision queries in one place.",
-                    actionLabel = "Open Tasks",
+                    supporting = norvelString(DesignR.string.norvel_workspace_hero_supporting),
+                    actionLabel = norvelString(DesignR.string.norvel_workspace_open_tasks),
                     onAction = { openDraftTasks(false) },
                 )
 
-                NorvelSectionHeader("Tasks & Notes")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_tasks_notes))
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 4,
-                        headline = "Tasks & Reviews",
-                        supporting = "Create drafts, review citations, and save as encrypted memories",
+                        headline = norvelString(DesignR.string.norvel_item_tasks_reviews),
+                        supporting = norvelString(DesignR.string.norvel_item_tasks_reviews_sub),
                         leadingIcon = DesignR.drawable.ic_rs_list,
                         onClick = { openDraftTasks(false) },
                     )
                     NorvelSegmentedItem(
                         index = 1,
                         count = 4,
-                        headline = "Due Review Queue",
-                        supporting = "Handle due or snoozed review reminders",
+                        headline = norvelString(DesignR.string.norvel_item_due_reviews),
+                        supporting = norvelString(DesignR.string.norvel_item_due_reviews_sub),
                         leadingIcon = DesignR.drawable.ic_rs_bell,
                         onClick = { openDraftTasks(true) },
                     )
                     NorvelSegmentedItem(
                         index = 2,
                         count = 4,
-                        headline = "Memories & Notes",
-                        supporting = "Search, read, and edit local long-term memories",
+                        headline = norvelString(DesignR.string.norvel_item_memories_notes),
+                        supporting = norvelString(DesignR.string.norvel_item_memories_notes_sub),
                         leadingIcon = DesignR.drawable.ic_rs_file,
                         onClick = openMemories,
                     )
                     NorvelSegmentedItem(
                         index = 3,
                         count = 4,
-                        headline = "Persona & Episodic Memory",
-                        supporting = "View and tune Norvel's style anchors and episodic timeline",
+                        headline = norvelString(DesignR.string.norvel_item_persona_memory),
+                        supporting = norvelString(DesignR.string.norvel_item_persona_memory_sub),
                         leadingIcon = DesignR.drawable.ic_rs_person,
                         onClick = openPersonaMemory,
                     )
                 }
 
-                NorvelSectionHeader("Local Voice & Vision")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_voice_vision))
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 2,
-                        headline = "Local Voice Tools",
-                        supporting = "Offline speech recognition and read-aloud testing (use the Chat tab for voice dialogue)",
+                        headline = norvelString(DesignR.string.norvel_item_local_voice),
+                        supporting = norvelString(DesignR.string.norvel_item_local_voice_sub),
                         leadingIcon = DesignR.drawable.ic_rs_comment,
                         onClick = openLocalVoice,
                     )
                     NorvelSegmentedItem(
                         index = 1,
                         count = 2,
-                        headline = "Single Vision Query",
-                        supporting = "Explicitly start camera preview and stop anytime",
+                        headline = norvelString(DesignR.string.norvel_item_local_vision),
+                        supporting = norvelString(DesignR.string.norvel_item_local_vision_sub),
                         leadingIcon = DesignR.drawable.ic_rs_camera,
                         onClick = openLocalVision,
                     )
                 }
 
-                NorvelSectionHeader("Local Workspace & Tasks")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_local_workspace))
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "Open Local Workspace",
-                        supporting = "Quickly save local notes and inspect device status",
+                        headline = norvelString(DesignR.string.norvel_item_open_local_workspace),
+                        supporting = norvelString(DesignR.string.norvel_item_open_local_workspace_sub),
                         leadingIcon = DesignR.drawable.ic_rs_home,
                         onClick = openLocalDevice,
                     )
@@ -474,7 +485,7 @@ private fun DeviceWorkspaceTab(
                 NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "Generate drafts for account tasks, or assign unclaimed local tasks to this account.",
+                            norvelString(DesignR.string.norvel_workspace_account_controls_hint),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -526,6 +537,8 @@ private fun DeviceHostTab(
     reminderSettings: @Composable () -> Unit,
 ) {
     val (themeMode, setThemeMode) = rememberThemeMode()
+    val (appLanguage, setAppLanguage) = rememberAppLanguage()
+    val norvelRes = norvelResources()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     var showId by remember(registeredId) { mutableStateOf(false) }
     var nameDraft by remember(registeredId) { mutableStateOf<String?>(null) }
@@ -537,7 +550,7 @@ private fun DeviceHostTab(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "Me", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = norvelString(DesignR.string.norvel_nav_me), scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(
             Modifier.fillMaxSize().padding(insets).imePadding(),
@@ -553,7 +566,7 @@ private fun DeviceHostTab(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth(), color = RianDefaults.progress)
                 }
                 if (state.presenceIssue) {
-                    NorvelStatusBanner("Unable to update online status. Retrying.", isError = false)
+                    NorvelStatusBanner(norvelString(DesignR.string.norvel_status_retrying), isError = false)
                 }
                 if (state.message.isNotEmpty()) {
                     NorvelStatusBanner(state.message, isError = true)
@@ -561,33 +574,36 @@ private fun DeviceHostTab(
 
                 val hasCloud = followUpProvider != null || activeManagedModel != null
                 NorvelHeroCard(
-                    title = if (state.presenceIssue) "Syncing online status…" else "Norvel · Online",
+                    title = if (state.presenceIssue) norvelString(DesignR.string.norvel_host_hero_syncing) else norvelString(DesignR.string.norvel_host_hero_online),
                     metricValue = registeredName,
                     metricUnit = when {
-                        activeManagedModel != null -> "Managed model ready"
-                        followUpProvider != null -> "Cloud model ready"
-                        else -> "On-device ready"
+                        activeManagedModel != null -> norvelString(DesignR.string.norvel_host_metric_managed_ready)
+                        followUpProvider != null -> norvelString(DesignR.string.norvel_host_metric_cloud_ready)
+                        else -> norvelString(DesignR.string.norvel_host_metric_local_ready)
                     },
-                    supporting = "Account ${state.username.ifBlank { "current user" }} · Encrypted locally; your chats and long-term memories belong to you.",
+                    supporting = norvelString(
+                        DesignR.string.norvel_host_hero_supporting_fmt,
+                        state.username.ifBlank { norvelString(DesignR.string.norvel_host_current_user) },
+                    ),
                     actionLabel = when {
-                        hasCloud -> "Disable Cloud Chat"
-                        managedCatalog?.enabled == true -> "Use Managed Model"
-                        else -> "Enable Cloud Chat"
+                        hasCloud -> norvelString(DesignR.string.norvel_cloud_disable)
+                        managedCatalog?.enabled == true -> norvelString(DesignR.string.norvel_cloud_use_managed)
+                        else -> norvelString(DesignR.string.norvel_cloud_enable)
                     },
                     onAction = if (hasCloud) onDisableCloud else onRequestEnableCloud,
                 )
 
-                NorvelSectionHeader("Account & Models")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_account_models))
                 NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("This device is registered to this account", style = MaterialTheme.typography.titleSmall)
+                        Text(norvelString(DesignR.string.norvel_device_registered_here), style = MaterialTheme.typography.titleSmall)
                         val draft = nameDraft
                         if (draft == null) {
                             Text(registeredName, style = MaterialTheme.typography.titleMedium)
                             if (showId) {
                                 SelectionContainer {
                                     Text(
-                                        "Device ID: $registeredId",
+                                        norvelString(DesignR.string.norvel_device_id_label_fmt, registeredId),
                                         style = RianType.mono,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -598,21 +614,21 @@ private fun DeviceHostTab(
                                     onClick = { showId = !showId },
                                     colors = RianDefaults.textButtonColors(),
                                 ) {
-                                    Text(if (showId) "Hide Device ID" else "Show Device ID")
+                                    Text(if (showId) norvelString(DesignR.string.norvel_hide_device_id) else norvelString(DesignR.string.norvel_show_device_id))
                                 }
                                 TextButton(
                                     onClick = { nameDraft = registeredName },
                                     enabled = !state.busy,
                                     colors = RianDefaults.textButtonColors(),
                                 ) {
-                                    Text("Rename Device")
+                                    Text(norvelString(DesignR.string.norvel_rename_device))
                                 }
                             }
                         } else {
                             OutlinedTextField(
                                 value = draft,
                                 onValueChange = { if (it.length <= 64) nameDraft = it },
-                                label = { Text("Device name") },
+                                label = { Text(norvelString(DesignR.string.norvel_device_name_label)) },
                                 singleLine = true,
                                 enabled = !state.busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -630,20 +646,20 @@ private fun DeviceHostTab(
                                         }
                                     },
                                     shapes = ButtonDefaults.shapes(),
-                                ) { Text("Save Name") }
+                                ) { Text(norvelString(DesignR.string.norvel_save_name)) }
                                 TextButton(
                                     onClick = { nameDraft = null },
                                     enabled = !state.busy,
                                     colors = RianDefaults.textButtonColors(),
-                                ) { Text("Cancel") }
+                                ) { Text(norvelString(DesignR.string.norvel_action_cancel)) }
                             }
                         }
                         if (managedCatalog?.enabled == true && managedCatalog.models.isNotEmpty()) {
                             Text(
                                 if (activeManagedModel != null) {
-                                    "Active managed model: ${activeManagedModel.label}"
+                                    norvelString(DesignR.string.norvel_managed_active_model_fmt, activeManagedModel.label)
                                 } else {
-                                    "Managed Cloud Models (no API key needed)"
+                                    norvelString(DesignR.string.norvel_managed_models_available)
                                 },
                                 style = MaterialTheme.typography.titleSmall,
                             )
@@ -663,9 +679,16 @@ private fun DeviceHostTab(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
-                                    val tierLabel = if (q.tier == "free") "Free" else q.tier
+                                    val tierLabel = if (q.tier == "free") norvelString(DesignR.string.norvel_quota_tier_free) else q.tier
                                     Text(
-                                        "$tierLabel · Today ${q.dailyRequestsUsed}/${q.dailyRequestLimit} · Month ${q.monthlyTokensUsed}/${q.monthlyTokenLimit} tokens",
+                                        norvelString(
+                                            DesignR.string.norvel_quota_summary_fmt,
+                                            tierLabel,
+                                            q.dailyRequestsUsed,
+                                            q.dailyRequestLimit,
+                                            q.monthlyTokensUsed,
+                                            q.monthlyTokenLimit,
+                                        ),
                                         style = RianType.mono,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
@@ -675,7 +698,7 @@ private fun DeviceHostTab(
                                         colors = RianDefaults.textButtonColors(),
                                         modifier = Modifier.heightIn(min = 48.dp),
                                     ) {
-                                        Text("Refresh Quota")
+                                        Text(norvelString(DesignR.string.norvel_refresh_quota))
                                     }
                                 }
                             }
@@ -684,21 +707,21 @@ private fun DeviceHostTab(
                                 colors = RianDefaults.textButtonColors(),
                                 modifier = Modifier.heightIn(min = 48.dp),
                             ) {
-                                Text("Bring Your Own API Key (Advanced)")
+                                Text(norvelString(DesignR.string.norvel_byok_advanced))
                             }
                         }
                         if (followUpProvider != null) {
                             val activeModel = followUpModelId?.takeIf { it.isNotBlank() } ?: followUpProvider.modelId
                             Text(
-                                "Cloud model enabled: ${followUpProvider.label} ($activeModel)",
+                                norvelString(DesignR.string.norvel_cloud_enabled_fmt, followUpProvider.label, activeModel),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Text(
-                                if (configuredProviderCount > 0) {
-                                    "$configuredProviderCount provider config${if (configuredProviderCount == 1) "" else "s"} saved locally. Switching providers or models keeps the same conversation and Shared Memory."
-                                } else {
-                                    "Switching cloud models keeps the same conversation, persona, and Shared Memory intact."
+                                when {
+                                    configuredProviderCount == 1 -> norvelString(DesignR.string.norvel_cloud_configs_saved_one_fmt, configuredProviderCount)
+                                    configuredProviderCount > 1 -> norvelString(DesignR.string.norvel_cloud_configs_saved_other_fmt, configuredProviderCount)
+                                    else -> norvelString(DesignR.string.norvel_cloud_switching_keeps_memory)
                                 },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -707,11 +730,15 @@ private fun DeviceHostTab(
                                 onClick = onRequestSwitchCloud,
                                 colors = RianDefaults.textButtonColors(),
                             ) {
-                                Text("Switch Model")
+                                Text(norvelString(DesignR.string.norvel_cloud_switch))
                             }
                         } else if (configuredProviderCount > 0 && activeManagedModel == null) {
                             Text(
-                                "$configuredProviderCount AI provider key${if (configuredProviderCount == 1) "" else "s"} saved locally. Enable from the Chat tab or above.",
+                                if (configuredProviderCount == 1) {
+                                    norvelString(DesignR.string.norvel_cloud_keys_saved_one_fmt, configuredProviderCount)
+                                } else {
+                                    norvelString(DesignR.string.norvel_cloud_keys_saved_other_fmt, configuredProviderCount)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -719,12 +746,12 @@ private fun DeviceHostTab(
                     }
                 }
 
-                NorvelSectionHeader("Backup & Reminders")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_backup_reminders))
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 2,
-                        headline = "E2EE Cloud Sync",
+                        headline = norvelString(DesignR.string.norvel_item_e2ee_sync),
                         supporting = e2eeSyncSummary,
                         leadingIcon = DesignR.drawable.ic_rs_refresh,
                         onClick = openE2eeSync,
@@ -732,8 +759,8 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 1,
                         count = 2,
-                        headline = "Encrypted Backup & Recovery",
-                        supporting = "Export recovery-key backups or rehearse restoring local memories from ciphertext",
+                        headline = norvelString(DesignR.string.norvel_item_backup_recovery),
+                        supporting = norvelString(DesignR.string.norvel_item_backup_recovery_sub),
                         leadingIcon = DesignR.drawable.ic_rs_lock,
                         onClick = openBackup,
                     )
@@ -741,7 +768,7 @@ private fun DeviceHostTab(
                 NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            "Due review reminders are processed after authorization and unlock. System battery policies may delay notification delivery.",
+                            norvelString(DesignR.string.norvel_due_reminders_disclaimer),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -749,27 +776,43 @@ private fun DeviceHostTab(
                     }
                 }
 
-                NorvelSectionHeader("Appearance")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_appearance))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ThemeMode.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
                             selected = themeMode == mode,
                             onClick = { setThemeMode(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-                        ) { Text(mode.label) }
+                        ) { Text(norvelString(mode.labelRes)) }
+                    }
+                }
+                Text(
+                    norvelString(DesignR.string.norvel_language_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = appLanguage == lang,
+                            onClick = { setAppLanguage(lang) },
+                            label = { Text(lang.displayLabel(norvelRes)) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
                     }
                 }
 
-                NorvelSectionHeader("Advanced · Dedicated Device & Companion Mode")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_companion_advanced))
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = if (companionExpanded) "Hide Dedicated Device & Companion Mode" else "Show Dedicated Device & Companion Mode",
+                        headline = if (companionExpanded) norvelString(DesignR.string.norvel_companion_hide) else norvelString(DesignR.string.norvel_companion_show),
                         supporting = if (standbyActive) {
-                            "Lock-screen standby active · Configure dock mode and power policies"
+                            norvelString(DesignR.string.norvel_companion_active_sub)
                         } else {
-                            "Expand only if using a spare phone as a dedicated companion terminal"
+                            norvelString(DesignR.string.norvel_companion_inactive_sub)
                         },
                         leadingIcon = DesignR.drawable.ic_rs_tools,
                         onClick = { companionExpanded = !companionExpanded },
@@ -792,24 +835,24 @@ private fun DeviceHostTab(
                     }
                     if (backgroundRestricted) {
                         NorvelStatusBanner(
-                            "Background execution is restricted by the system, which blocks network access when locked. Tap \"Battery Optimization\" below and set it to Unrestricted.",
+                            norvelString(DesignR.string.norvel_background_restricted_banner),
                             isError = true,
                         )
                     }
-                    val standbyLockSummary = buildList {
-                        if (standbyWakeLock) add("CPU wake lock")
-                        if (standbyWifiLock) add("Wi-Fi lock")
-                        add("25s alarm fallback")
-                    }.joinToString(" · ")
+                    val standbyLockSummary = listOfNotNull(
+                        if (standbyWakeLock) norvelString(DesignR.string.norvel_standby_cpu_lock) else null,
+                        if (standbyWifiLock) norvelString(DesignR.string.norvel_standby_wifi_lock) else null,
+                        norvelString(DesignR.string.norvel_standby_alarm_fallback),
+                    ).joinToString(" · ")
                     NorvelSegmentedGroup {
                         NorvelSegmentedItem(
                             index = 0,
                             count = 5,
-                            headline = "Keep Connected While Locked",
+                            headline = norvelString(DesignR.string.norvel_standby_keep_connected),
                             supporting = when {
-                                standbyActive && standbyCharging -> "Enabled · Plugged-in keep-alive ($standbyLockSummary)"
-                                standbyActive -> "Enabled · Battery keep-alive ($standbyLockSummary · plugging in recommended)"
-                                else -> "Disabled · Host disconnects when locked or leaving this page"
+                                standbyActive && standbyCharging -> norvelString(DesignR.string.norvel_standby_enabled_charging_fmt, standbyLockSummary)
+                                standbyActive -> norvelString(DesignR.string.norvel_standby_enabled_battery_fmt, standbyLockSummary)
+                                else -> norvelString(DesignR.string.norvel_standby_disabled_sub)
                             },
                             leadingIcon = DesignR.drawable.ic_rs_link,
                             enabled = !standbyBusy && !state.busy,
@@ -818,19 +861,19 @@ private fun DeviceHostTab(
                         NorvelSegmentedItem(
                             index = 1,
                             count = 5,
-                            headline = "Enter Charging Dock Mode",
-                            supporting = "Dimmed burn-in-safe clock · Keeps screen awake and standby active for plugged-in companion devices",
+                            headline = norvelString(DesignR.string.norvel_standby_dock_mode),
+                            supporting = norvelString(DesignR.string.norvel_standby_dock_mode_sub),
                             leadingIcon = DesignR.drawable.ic_rs_home,
                             onClick = onOpenDockMode,
                         )
                         NorvelSegmentedItem(
                             index = 2,
                             count = 5,
-                            headline = "Auto-Dock When Charging",
+                            headline = norvelString(DesignR.string.norvel_standby_auto_dock),
                             supporting = if (autoDockOnCharge) {
-                                "Enabled · Automatically launches Dock Mode when plugged in"
+                                norvelString(DesignR.string.norvel_standby_auto_dock_on)
                             } else {
-                                "Disabled · Use the entry above to start Dock Mode manually"
+                                norvelString(DesignR.string.norvel_standby_auto_dock_off)
                             },
                             leadingIcon = DesignR.drawable.ic_rs_tools,
                             onClick = onToggleAutoDock,
@@ -838,11 +881,11 @@ private fun DeviceHostTab(
                         NorvelSegmentedItem(
                             index = 3,
                             count = 5,
-                            headline = "Battery Optimization",
+                            headline = norvelString(DesignR.string.norvel_standby_battery_opt),
                             supporting = when {
-                                backgroundRestricted -> "Restricted by system (no background network) · Tap to allow in Settings"
-                                ignoringBatteryOptimizations -> "Unrestricted · Less likely to be suspended when screen is off"
-                                else -> "Battery-restricted · Tap to allow unrestricted background use in Settings"
+                                backgroundRestricted -> norvelString(DesignR.string.norvel_standby_battery_restricted)
+                                ignoringBatteryOptimizations -> norvelString(DesignR.string.norvel_standby_battery_unrestricted)
+                                else -> norvelString(DesignR.string.norvel_standby_battery_default)
                             },
                             leadingIcon = DesignR.drawable.ic_rs_tools,
                             onClick = onOpenBatterySettings,
@@ -850,38 +893,36 @@ private fun DeviceHostTab(
                         NorvelSegmentedItem(
                             index = 4,
                             count = 5,
-                            headline = "Standby Notification Permission",
+                            headline = norvelString(DesignR.string.norvel_standby_notifications),
                             supporting = if (notificationsGranted) {
-                                "Allowed · Foreground standby notification keeps the service active"
+                                norvelString(DesignR.string.norvel_standby_notifications_on)
                             } else {
-                                "Not granted · Blocking notifications increases system kills; tap to allow in Settings"
+                                norvelString(DesignR.string.norvel_standby_notifications_off)
                             },
                             leadingIcon = DesignR.drawable.ic_rs_bell,
                             onClick = onOpenNotificationSettings,
                         )
                     }
                     Text(
-                        buildString {
-                            append(
-                                when {
-                                    standbyActive && pushWakeReady -> "GMS remote wake registered (server can wake host when offline)."
-                                    standbyActive -> "Running in local foreground standby (no GMS/Firebase wake config detected)."
-                                    else -> "Enabling \"Keep Connected While Locked\" registers remote wake automatically when GMS and Firebase are configured."
-                                },
-                            )
-                            append(" Using Dock Mode or locking the app in Recents is recommended; unconditional 24/7 residency on Android is not guaranteed.")
-                        },
+                        listOf(
+                            when {
+                                standbyActive && pushWakeReady -> norvelString(DesignR.string.norvel_standby_fcm_ready)
+                                standbyActive -> norvelString(DesignR.string.norvel_standby_local_only)
+                                else -> norvelString(DesignR.string.norvel_standby_fcm_hint)
+                            },
+                            norvelString(DesignR.string.norvel_standby_dock_disclaimer),
+                        ).joinToString(" "),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 }
 
-                NorvelSectionHeader("About & Privacy")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_about_privacy))
                 NorvelAboutSection(
-                    appName = "Norvel",
+                    appName = norvelString(DesignR.string.norvel_app_name),
                     versionName = BuildConfig.VERSION_NAME,
-                    privacySummary = "Chats, Shared Memory, notes, and tasks are stored locally first in an encrypted SQLCipher database. Cloud models receive only the context required when sending messages or compressing history. Channels close when leaving the foreground unless Dedicated Device & Companion Mode is explicitly enabled above.",
+                    privacySummary = norvelString(DesignR.string.norvel_device_about_privacy_summary),
                 )
 
                 if (passwordNotice.isNotEmpty()) {
@@ -893,8 +934,8 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 3,
-                        headline = "Change Password",
-                        supporting = "This host stays signed in while other signed-in devices must re-authenticate",
+                        headline = norvelString(DesignR.string.norvel_change_password),
+                        supporting = norvelString(DesignR.string.norvel_change_password_host_sub),
                         leadingIcon = DesignR.drawable.ic_rs_lock,
                         enabled = !state.busy,
                         onClick = { changePasswordOpen = true },
@@ -902,7 +943,7 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 1,
                         count = 3,
-                        headline = "Sign Out",
+                        headline = norvelString(DesignR.string.norvel_sign_out),
                         supporting = state.username.takeIf { it.isNotBlank() },
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         destructive = true,
@@ -912,21 +953,22 @@ private fun DeviceHostTab(
                     NorvelSegmentedItem(
                         index = 2,
                         count = 3,
-                        headline = "Delete Account",
-                        supporting = "Permanently delete cloud account and registered devices",
+                        headline = norvelString(DesignR.string.norvel_delete_account),
+                        supporting = norvelString(DesignR.string.norvel_delete_account_sub),
                         leadingIcon = DesignR.drawable.ic_rs_delete,
                         destructive = true,
                         enabled = !state.busy,
                         onClick = { deleteAccountOpen = true },
                     )
                 }
+                val passwordUpdatedNotice = norvelString(DesignR.string.norvel_password_updated_host)
                 if (changePasswordOpen) {
                     ChangePasswordDialog(
                         onDismiss = { changePasswordOpen = false },
                         onSubmit = { cur, next, done ->
                             actions.changePassword(cur, next) { err ->
                                 if (err == null) {
-                                    passwordNotice = "Password updated. Other device sessions have been signed out."
+                                    passwordNotice = passwordUpdatedNotice
                                 }
                                 done(err)
                             }
@@ -959,28 +1001,28 @@ private fun HostSetupChecklistCard(
     onEnableAutoDock: () -> Unit,
 ) {
     val steps = listOf(
-        Triple(hasModel, "Configure AI model", "Configure" to onConfigureModel),
-        Triple(standbyActive, "Enable Keep Connected While Locked", "Enable" to onEnableStandby),
-        Triple(batteryUnrestricted, "Set battery optimization to Unrestricted", "Settings" to onOpenBatterySettings),
-        Triple(autoDockOnCharge, "Enable Auto-Dock When Charging", "Enable" to onEnableAutoDock),
+        Triple(hasModel, norvelString(DesignR.string.norvel_checklist_step_model), norvelString(DesignR.string.norvel_checklist_action_configure) to onConfigureModel),
+        Triple(standbyActive, norvelString(DesignR.string.norvel_checklist_step_standby), norvelString(DesignR.string.norvel_checklist_action_enable) to onEnableStandby),
+        Triple(batteryUnrestricted, norvelString(DesignR.string.norvel_checklist_step_battery), norvelString(DesignR.string.norvel_checklist_action_settings) to onOpenBatterySettings),
+        Triple(autoDockOnCharge, norvelString(DesignR.string.norvel_checklist_step_autodock), norvelString(DesignR.string.norvel_checklist_action_enable) to onEnableAutoDock),
     )
     val readyCount = steps.count { it.first }
     if (readyCount == steps.size) return
 
-    NorvelSectionHeader("Dedicated Host Setup Guide")
+    NorvelSectionHeader(norvelString(DesignR.string.norvel_checklist_header))
     NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text(
-                "Host readiness ($readyCount / ${steps.size})",
+                norvelString(DesignR.string.norvel_checklist_progress_fmt, readyCount, steps.size),
                 style = MaterialTheme.typography.titleSmall,
             )
             RianSegmentMeter(
                 lit = readyCount,
                 cells = steps.size,
-                label = "Host readiness $readyCount / ${steps.size}",
+                label = norvelString(DesignR.string.norvel_checklist_meter_fmt, readyCount, steps.size),
             )
             Text(
-                "Complete these steps, then plug in the device to use it as a reliable long-term host:",
+                norvelString(DesignR.string.norvel_checklist_intro),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -1023,7 +1065,7 @@ private fun UnregisteredHostScreen(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "Norvel Device", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = norvelString(DesignR.string.norvel_device_app_name), scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets).imePadding(), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -1043,8 +1085,8 @@ private fun UnregisteredHostScreen(
                 }
                 if (!state.busy) {
                     NorvelEmptyStateCard(
-                        title = "Host registration incomplete",
-                        description = "Signed in, but this device is not registered yet.",
+                        title = norvelString(DesignR.string.norvel_unregistered_title),
+                        description = norvelString(DesignR.string.norvel_unregistered_desc),
                         icon = DesignR.drawable.ic_rs_link,
                         actions = {
                             Button(
@@ -1052,13 +1094,13 @@ private fun UnregisteredHostScreen(
                                 enabled = !state.busy,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text("Register Device") }
+                            ) { Text(norvelString(DesignR.string.norvel_register_device)) }
                             OutlinedButton(
                                 onClick = { openLocalDevice(false) },
                                 enabled = !state.busy,
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("Open Local Workspace") }
+                            ) { Text(norvelString(DesignR.string.norvel_item_open_local_workspace)) }
                         },
                     )
                 } else {
@@ -1067,20 +1109,20 @@ private fun UnregisteredHostScreen(
                         enabled = false,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                    ) { Text("Register Device") }
+                    ) { Text(norvelString(DesignR.string.norvel_register_device)) }
                     OutlinedButton(
                         onClick = { openLocalDevice(false) },
                         enabled = false,
                         colors = RianDefaults.outlinedButtonColors(),
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    ) { Text("Open Local Workspace") }
+                    ) { Text(norvelString(DesignR.string.norvel_item_open_local_workspace)) }
                 }
                 reminderSettings()
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "Sign Out",
+                        headline = norvelString(DesignR.string.norvel_sign_out),
                         destructive = true,
                         enabled = !state.busy,
                         onClick = actions.signOut,

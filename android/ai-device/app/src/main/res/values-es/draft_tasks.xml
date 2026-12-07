@@ -1,0 +1,19 @@
+<resources>
+    <string name="draft_tasks">Tareas</string>
+    <string name="task_new">Nueva tarea</string>
+    <string name="task_requirement">Instrucciones</string>
+    <string name="task_sources">Seleccionar fuentes (%1$d/%2$d)</string>
+    <string name="task_create">Crear tarea</string>
+    <string name="task_empty">Aún no hay tareas</string>
+    <string name="task_pending">Pendiente</string>
+    <string name="task_cancelled">Cancelada</string>
+    <string name="task_cancel">Cancelar tarea</string>
+    <string name="task_loading">Cargando tareas…</string>
+    <string name="task_id">ID de tarea %1$s</string>
+    <string name="task_source">Fuente %1$s · v%2$d</string>
+    <string name="task_source_changed">Fuente actualizada a v%1$d</string>
+    <string name="task_source_deleted">Fuente eliminada</string>
+    <string name="task_reselect_version">Seleccionada v%1$d, actual v%2$d.</string>
+    <string name="task_use_current_version">Usar versión actual</string>
+    <string name="task_changed">Las fuentes cambiaron o fueron eliminadas. Revisa tus notas seleccionadas.</string>
+</resources>

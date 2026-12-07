@@ -1,0 +1,11 @@
+<resources>
+    <string name="vision_title">Visión local</string>
+    <string name="vision_start">Iniciar cámara trasera</string>
+    <string name="vision_stop">Detener cámara</string>
+    <string name="vision_idle">La cámara está apagada. Los fotogramas permanecen en este dispositivo solo para la vista previa.</string>
+    <string name="vision_permission">Se requiere permiso de cámara para la vista previa.</string>
+    <string name="vision_opening">Iniciando cámara. Puedes detenerla en cualquier momento.</string>
+    <string name="vision_active">Vista previa activa (límite de 60 s por sesión).</string>
+    <string name="vision_timeout">Tiempo de vista previa agotado. Cámara detenida.</string>
+    <string name="vision_error">La cámara trasera no está disponible temporalmente.</string>
+</resources>

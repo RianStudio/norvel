@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vision_title">本地视觉</string>
+    <string name="vision_start">开启后置相机</string>
+    <string name="vision_stop">关闭相机</string>
+    <string name="vision_idle">相机已关闭，画面仅保留在本设备用于预览。</string>
+    <string name="vision_permission">预览需要相机权限。</string>
+    <string name="vision_opening">正在开启相机，可随时停止。</string>
+    <string name="vision_active">相机预览运行中（每次会话最长 60 秒）。</string>
+    <string name="vision_timeout">预览已超时，相机已关闭。</string>
+    <string name="vision_error">后置相机暂时不可用。</string>
+</resources>

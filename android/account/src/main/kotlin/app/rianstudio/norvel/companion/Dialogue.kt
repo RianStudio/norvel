@@ -1,5 +1,7 @@
 package app.rianstudio.norvel.companion
 
+import androidx.annotation.StringRes
+import app.rianstudio.norvel.design.R as DesignR
 import com.google.gson.JsonArray
 import com.google.gson.JsonObject
 import java.time.Instant
@@ -13,12 +15,16 @@ internal const val MAX_COMPANION_TASK_INSTRUCTION_BYTES = 4_096
 
 internal data class CreatedCompanionTask(val taskId: String, val instructionRevision: Int)
 
-internal enum class CompanionReminderPreset(val label: String, val minutesFromNow: Long?) {
-    NONE("No reminder", null),
-    IN_15_MIN("In 15 min", 15L),
-    IN_1_HOUR("In 1 hour", 60L),
-    IN_3_HOURS("In 3 hours", 180L),
-    TOMORROW("Same time tomorrow", 1_440L),
+internal enum class CompanionReminderPreset(
+    val label: String,
+    val minutesFromNow: Long?,
+    @param:StringRes val labelRes: Int,
+) {
+    NONE("No reminder", null, DesignR.string.norvel_reminder_none),
+    IN_15_MIN("In 15 min", 15L, DesignR.string.norvel_reminder_15m),
+    IN_1_HOUR("In 1 hour", 60L, DesignR.string.norvel_reminder_1h),
+    IN_3_HOURS("In 3 hours", 180L, DesignR.string.norvel_reminder_3h),
+    TOMORROW("Same time tomorrow", 1_440L, DesignR.string.norvel_reminder_tomorrow),
 }
 
 private val COMPANION_REMINDER_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm", Locale.ROOT)

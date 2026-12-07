@@ -1,5 +1,7 @@
 package app.rianstudio.norvel.ui
 
+import android.content.Context
+
 import android.Manifest
 import android.content.pm.PackageManager
 import android.os.Bundle
@@ -58,6 +60,7 @@ import app.rianstudio.norvel.core.ui.NorvelStatusBanner
 import app.rianstudio.norvel.core.ui.NorvelStatusPill
 import app.rianstudio.norvel.core.ui.NorvelTopBar
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 
 class LocalVisionActivity : ComponentActivity() {
     private val main = Handler(Looper.getMainLooper())
@@ -70,6 +73,10 @@ class LocalVisionActivity : ComponentActivity() {
     private val timeout = Runnable { stop(R.string.vision_timeout) }
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         status = if (granted) R.string.vision_idle else R.string.vision_permission
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

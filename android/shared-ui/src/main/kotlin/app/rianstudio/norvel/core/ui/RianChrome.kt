@@ -235,7 +235,7 @@ internal fun NorvelTopBar(
             navigationIcon = {
                 if (onBack != null) {
                     IconButton(onClick = onBack) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_back), contentDescription = "Back")
+                        Icon(painterResource(DesignR.drawable.ic_rs_back), contentDescription = norvelString(DesignR.string.norvel_nav_back))
                     }
                 }
             },
@@ -618,13 +618,13 @@ internal fun NorvelAboutSection(
                 )
                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(appName, style = MaterialTheme.typography.titleMedium)
-                    Text("Version $versionName", style = RianType.mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(norvelString(DesignR.string.norvel_about_version, versionName), style = RianType.mono, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
         NorvelCard(shape = ContinuousRoundedRectangle(18.dp)) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Privacy & Data Boundaries", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(norvelString(DesignR.string.norvel_about_privacy_title), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text(privacySummary, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
@@ -632,7 +632,7 @@ internal fun NorvelAboutSection(
             lockup = painterResource(DesignR.drawable.ic_rs_lockup),
             tools = emptyList(),
             moreUrl = "https://rianstudio.com",
-            blurb = "$appName is designed and maintained by RianStudio.",
+            blurb = norvelString(DesignR.string.norvel_about_maintained_by, appName),
         )
     }
 }

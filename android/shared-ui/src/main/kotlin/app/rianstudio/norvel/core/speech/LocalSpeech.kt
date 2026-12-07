@@ -15,6 +15,7 @@ import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.core.content.ContextCompat
 import java.io.IOException
+import java.util.Locale
 
 internal fun Context.canStartLocalMedia(): Boolean =
     getSystemService(PowerManager::class.java).isInteractive &&
@@ -65,7 +66,113 @@ internal class VoiceAudioFocus(private val context: Context, private val interru
     }
 }
 
-// Some Android engines expose ISO 639-2 and ISO 3166-1 alpha-3 codes.
+internal data class OfflineVoiceCandidate(
+    val name: String,
+    val locale: Locale,
+    val quality: Int,
+    val isNetworkConnectionRequired: Boolean,
+    val features: Set<String> = emptySet(),
+)
+
+internal fun detectSpokenLanguage(text: String, fallback: Locale = Locale.getDefault()): Locale {
+    var kanaCount = 0
+    var hangulCount = 0
+    var hanCount = 0
+    var latinCount = 0
+    for (ch in text) {
+        when (Character.UnicodeScript.of(ch.code)) {
+            Character.UnicodeScript.HIRAGANA, Character.UnicodeScript.KATAKANA -> kanaCount++
+            Character.UnicodeScript.HANGUL -> hangulCount++
+            Character.UnicodeScript.HAN -> hanCount++
+            Character.UnicodeScript.LATIN -> latinCount++
+            else -> Unit
+        }
+    }
+    return when {
+        kanaCount > 0 -> Locale.JAPANESE
+        hangulCount > 0 -> Locale.KOREAN
+        hanCount > 0 && hanCount >= latinCount / 4 -> Locale.SIMPLIFIED_CHINESE
+        else -> {
+            val lang = canonicalSpeechLanguage(fallback.language)
+            if (lang in setOf("en", "es", "de", "fr", "it", "pt", "nl", "pl", "ru", "tr", "vi", "id")) {
+                fallback
+            } else {
+                Locale.US
+            }
+        }
+    }
+}
+
+internal fun canonicalSpeechLanguage(code: String): String = when (code.lowercase(Locale.ROOT)) {
+    "en", "eng" -> "en"
+    "zh", "cmn", "zho", "chi" -> "zh"
+    "ja", "jpn" -> "ja"
+    "ko", "kor" -> "ko"
+    "es", "spa" -> "es"
+    "de", "deu", "ger" -> "de"
+    "fr", "fra", "fre" -> "fr"
+    else -> code.lowercase(Locale.ROOT)
+}
+
+internal fun selectOfflineVoice(
+    candidates: Collection<OfflineVoiceCandidate>,
+    preferred: Locale,
+    fallback: Locale = Locale.getDefault(),
+): OfflineVoiceCandidate? {
+    val installedOffline = candidates.filter { voice ->
+        !voice.isNetworkConnectionRequired &&
+            TextToSpeech.Engine.KEY_FEATURE_NOT_INSTALLED !in voice.features
+    }
+    if (installedOffline.isEmpty()) return null
+
+    fun pickForLocale(target: Locale): OfflineVoiceCandidate? {
+        val targetLang = canonicalSpeechLanguage(target.language)
+        if (targetLang.isBlank()) return null
+        val matching = installedOffline.filter {
+            canonicalSpeechLanguage(it.locale.language) == targetLang
+        }
+        if (matching.isEmpty()) return null
+        val targetCountry = target.country.uppercase(Locale.ROOT)
+        return matching.sortedWith(
+            compareByDescending<OfflineVoiceCandidate> {
+                targetCountry.isNotEmpty() && it.locale.country.uppercase(Locale.ROOT) == targetCountry
+            }.thenByDescending {
+                targetLang == "zh" && it.locale.country.uppercase(Locale.ROOT) in setOf("CN", "CHN")
+            }.thenByDescending {
+                targetLang == "en" && it.locale.country.uppercase(Locale.ROOT) in setOf("US", "USA", "GB", "GBR")
+            }.thenByDescending { it.quality }.thenBy { it.name },
+        ).first()
+    }
+
+    return pickForLocale(preferred)
+        ?: pickForLocale(fallback)
+        ?: pickForLocale(Locale.US)
+        ?: installedOffline.sortedWith(compareByDescending<OfflineVoiceCandidate> { it.quality }.thenBy { it.name }).first()
+}
+
+// Language-aware strictly-offline voice selector; never chooses network-required voices.
+internal fun localOfflineVoice(
+    engine: TextToSpeech,
+    preferred: Locale = Locale.getDefault(),
+    fallback: Locale = Locale.getDefault(),
+): Voice? {
+    val voices = engine.voices.orEmpty().toList()
+    if (voices.isEmpty()) return null
+    val candidates = voices.map { v ->
+        OfflineVoiceCandidate(
+            name = v.name,
+            locale = v.locale,
+            quality = v.quality,
+            isNetworkConnectionRequired = v.isNetworkConnectionRequired,
+            features = v.features.orEmpty(),
+        )
+    }
+    val chosen = selectOfflineVoice(candidates, preferred, fallback) ?: return null
+    return voices.firstOrNull { it.name == chosen.name && it.locale == chosen.locale }
+        ?: voices.firstOrNull { it.name == chosen.name }
+}
+
+// Preserved helper for explicit Mandarin TTS engine diagnostics and regression tests.
 internal fun localMandarinVoice(engine: TextToSpeech): Voice? =
     engine.voices.orEmpty().filter { voice ->
         val locale = voice.locale

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vision_title">ローカルビジョン</string>
+    <string name="vision_start">背面カメラを開始</string>
+    <string name="vision_stop">カメラを停止</string>
+    <string name="vision_idle">カメラはオフです。フレームはプレビュー専用としてこのデバイス内に留まります。</string>
+    <string name="vision_permission">プレビューにはカメラ権限が必要です。</string>
+    <string name="vision_opening">カメラを起動しています。いつでも停止できます。</string>
+    <string name="vision_active">カメラプレビュー有効（1 セッション最大 60 秒）。</string>
+    <string name="vision_timeout">プレビューがタイムアウトしたため、カメラを停止しました。</string>
+    <string name="vision_error">背面カメラが一時的に利用できません。</string>
+</resources>

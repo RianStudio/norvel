@@ -59,10 +59,13 @@ import app.rianstudio.norvel.storage.EpisodeMemory
 import app.rianstudio.norvel.storage.MAX_STYLE_ANCHORS
 import app.rianstudio.norvel.storage.StyleAnchor
 import app.rianstudio.norvel.storage.parseStyleAnchors
+import app.rianstudio.norvel.design.R as DesignR
 import app.rianstudio.norvel.core.ui.NorvelCard
 import app.rianstudio.norvel.core.ui.NorvelEmptyStateCard
 import app.rianstudio.norvel.core.ui.NorvelSectionHeader
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
+import app.rianstudio.norvel.core.ui.NorvelTopBar
+import app.rianstudio.norvel.core.ui.norvelString
 import app.rianstudio.norvel.core.ui.NorvelTopBar
 
 private val EPISODE_DATE_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
@@ -125,7 +128,7 @@ internal fun PersonaMemoryDialog(
             containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
             topBar = {
                 NorvelTopBar(
-                    title = "Persona & Episodic Memory",
+                    title = norvelString(DesignR.string.norvel_persona_dialog_title),
                     onBack = onDismiss,
                     scrollBehavior = scrollBehavior,
                 )
@@ -152,7 +155,7 @@ internal fun PersonaMemoryDialog(
                         NorvelStatusBanner(notice, isError = noticeError)
                     }
 
-                    NorvelSectionHeader("Core Persona & Cross-Model Anchors")
+                    NorvelSectionHeader(norvelString(DesignR.string.norvel_persona_section_core))
                     NorvelCard(shape = ContinuousRoundedRectangle(20.dp)) {
                         Column(
                             Modifier.padding(16.dp),
@@ -166,7 +169,7 @@ internal fun PersonaMemoryDialog(
                             OutlinedTextField(
                                 value = coreTrait,
                                 onValueChange = { if (it.length <= 400) coreTrait = it },
-                                label = { Text("Core Persona") },
+                                label = { Text(norvelString(DesignR.string.norvel_persona_core_label)) },
                                 minLines = 3,
                                 enabled = !loading && !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -176,7 +179,7 @@ internal fun PersonaMemoryDialog(
                             OutlinedTextField(
                                 value = rapport,
                                 onValueChange = { if (it.length <= 400) rapport = it },
-                                label = { Text("Rapport & Preferences (optional)") },
+                                label = { Text(norvelString(DesignR.string.norvel_persona_rapport_label)) },
                                 minLines = 2,
                                 enabled = !loading && !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -197,7 +200,7 @@ internal fun PersonaMemoryDialog(
                                         Modifier.padding(12.dp),
                                         verticalArrangement = Arrangement.spacedBy(4.dp),
                                     ) {
-                                        Text("User: ${pair.user}", style = MaterialTheme.typography.bodySmall)
+                                        Text(norvelString(DesignR.string.norvel_persona_user_prefix_fmt, pair.user), style = MaterialTheme.typography.bodySmall)
                                         Text(
                                             "Norvel: ${pair.assistant}",
                                             style = MaterialTheme.typography.bodySmall,
@@ -211,7 +214,7 @@ internal fun PersonaMemoryDialog(
                                                 enabled = !busy,
                                                 colors = RianDefaults.textButtonColors(),
                                             ) {
-                                                Text("Remove")
+                                                Text(norvelString(DesignR.string.norvel_action_remove))
                                             }
                                         }
                                     }
@@ -221,7 +224,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newAnchorUser,
                                     onValueChange = { if (it.length <= 120) newAnchorUser = it },
-                                    label = { Text("New example · User prompt") },
+                                    label = { Text(norvelString(DesignR.string.norvel_persona_new_user_example)) },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),
@@ -231,7 +234,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newAnchorAssistant,
                                     onValueChange = { if (it.length <= 120) newAnchorAssistant = it },
-                                    label = { Text("New example · Norvel reply") },
+                                    label = { Text(norvelString(DesignR.string.norvel_persona_new_reply_example)) },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.fillMaxWidth(),
@@ -251,7 +254,7 @@ internal fun PersonaMemoryDialog(
                                     enabled = !busy && newAnchorUser.isNotBlank() && newAnchorAssistant.isNotBlank(),
                                     shapes = ButtonDefaults.shapes(),
                                 ) {
-                                    Text("Add Style Anchor")
+                                    Text(norvelString(DesignR.string.norvel_persona_add_anchor))
                                 }
                             }
                             Button(
@@ -278,23 +281,23 @@ internal fun PersonaMemoryDialog(
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("Save Persona")
+                                Text(norvelString(DesignR.string.norvel_persona_save_btn))
                             }
                         }
                     }
 
-                    NorvelSectionHeader("Episodic Timeline")
+                    NorvelSectionHeader(norvelString(DesignR.string.norvel_persona_section_episodes))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         FilterChip(
                             selected = !showAllEpisodes,
                             onClick = { showAllEpisodes = false },
-                            label = { Text("Active Only") },
+                            label = { Text(norvelString(DesignR.string.norvel_persona_filter_active)) },
                             modifier = Modifier.heightIn(min = 48.dp),
                         )
                         FilterChip(
                             selected = showAllEpisodes,
                             onClick = { showAllEpisodes = true },
-                            label = { Text("All (incl. Superseded)") },
+                            label = { Text(norvelString(DesignR.string.norvel_persona_filter_all)) },
                             modifier = Modifier.heightIn(min = 48.dp),
                         )
                     }
@@ -304,11 +307,11 @@ internal fun PersonaMemoryDialog(
                             Modifier.padding(16.dp),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
-                            Text("Record an Episodic Memory", style = MaterialTheme.typography.titleSmall)
+                            Text(norvelString(DesignR.string.norvel_persona_add_episode_title), style = MaterialTheme.typography.titleSmall)
                             OutlinedTextField(
                                 value = newEpSummary,
                                 onValueChange = { if (it.length <= 360) newEpSummary = it },
-                                label = { Text("Event or status summary") },
+                                label = { Text(norvelString(DesignR.string.norvel_persona_episode_summary_label)) },
                                 minLines = 2,
                                 enabled = !busy,
                                 modifier = Modifier.fillMaxWidth(),
@@ -322,7 +325,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newEpEmotion,
                                     onValueChange = { if (it.length <= 24) newEpEmotion = it },
-                                    label = { Text("Emotion (e.g. calm)") },
+                                    label = { Text(norvelString(DesignR.string.norvel_persona_emotion_label)) },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.weight(1f),
@@ -332,7 +335,7 @@ internal fun PersonaMemoryDialog(
                                 OutlinedTextField(
                                     value = newEpTopics,
                                     onValueChange = { if (it.length <= 80) newEpTopics = it },
-                                    label = { Text("Keywords") },
+                                    label = { Text(norvelString(DesignR.string.norvel_persona_keywords_label)) },
                                     singleLine = true,
                                     enabled = !busy,
                                     modifier = Modifier.weight(1f),
@@ -345,7 +348,7 @@ internal fun PersonaMemoryDialog(
                                     FilterChip(
                                         selected = newEpImportance == level,
                                         onClick = { newEpImportance = level },
-                                        label = { Text("Importance $level") },
+                                        label = { Text(norvelString(DesignR.string.norvel_persona_importance_fmt, level)) },
                                     )
                                 }
                             }
@@ -380,7 +383,7 @@ internal fun PersonaMemoryDialog(
                                 enabled = !busy && newEpSummary.isNotBlank(),
                                 shapes = ButtonDefaults.shapes(),
                             ) {
-                                Text("Add Episode")
+                                Text(norvelString(DesignR.string.norvel_persona_add_episode_btn))
                             }
                         }
                     }
@@ -453,7 +456,7 @@ internal fun PersonaMemoryDialog(
                                                 enabled = !busy,
                                                 colors = RianDefaults.textButtonColors(),
                                             ) {
-                                                Text("Mark Superseded")
+                                                Text(norvelString(DesignR.string.norvel_persona_mark_superseded))
                                             }
                                         }
                                         TextButton(
@@ -472,7 +475,7 @@ internal fun PersonaMemoryDialog(
                                             enabled = !busy,
                                             colors = RianDefaults.textButtonColors(),
                                         ) {
-                                            Text("Delete")
+                                            Text(norvelString(DesignR.string.norvel_action_delete))
                                         }
                                     }
                                 }

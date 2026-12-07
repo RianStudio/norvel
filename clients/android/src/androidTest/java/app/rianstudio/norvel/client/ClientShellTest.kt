@@ -24,10 +24,12 @@ import com.rianstudio.designsystem.theme.Product
 import com.rianstudio.designsystem.theme.RianTheme
 import java.time.Instant
 import java.util.UUID
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import app.rianstudio.norvel.core.account.AccountApi
 import app.rianstudio.norvel.core.account.AccountDevice
@@ -41,6 +43,8 @@ import app.rianstudio.norvel.companion.Dialogue
 import app.rianstudio.norvel.companion.DialogueChannel
 import app.rianstudio.norvel.companion.Exchange
 import app.rianstudio.norvel.companion.SavedCompanionNote
+import app.rianstudio.norvel.core.ui.AppLanguage
+import app.rianstudio.norvel.core.ui.LanguagePreferences
 import app.rianstudio.norvel.core.ui.NorvelListDetailPane
 import app.rianstudio.norvel.core.ui.NorvelWindowClass
 import app.rianstudio.norvel.core.ui.ThemePreferences
@@ -48,6 +52,18 @@ import app.rianstudio.norvel.core.ui.ThemePreferences
 class ClientShellTest {
     private val runner = InstrumentationRegistry.getInstrumentation()
     private val automation get() = runner.uiAutomation
+
+    @Before
+    fun pinEnglishLocale() {
+        val ctx = runner.targetContext
+        ThemePreferences.prefs(ctx).edit().clear().commit()
+        LanguagePreferences.write(ctx, AppLanguage.EN)
+    }
+
+    @After
+    fun clearAppearancePrefs() {
+        ThemePreferences.prefs(runner.targetContext).edit().clear().commit()
+    }
 
     private fun node(match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun visit(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
@@ -117,6 +133,7 @@ class ClientShellTest {
     fun embeddedChatAndThreeTabAdaptiveShellWorkAcrossSections() {
         val ctx = runner.targetContext
         ThemePreferences.prefs(ctx).edit().clear().commit()
+        LanguagePreferences.write(ctx, AppLanguage.EN)
         val activity = runner.startActivitySync(
             Intent(ctx, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity
@@ -539,6 +556,7 @@ class ClientShellTest {
     fun hostDeviceStatusScreenDisplaysTelemetryAndReturnsToChat() {
         val ctx = runner.targetContext
         ThemePreferences.prefs(ctx).edit().clear().commit()
+        LanguagePreferences.write(ctx, AppLanguage.EN)
         val activity = runner.startActivitySync(
             Intent(ctx, ClientAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as ClientAccountActivity

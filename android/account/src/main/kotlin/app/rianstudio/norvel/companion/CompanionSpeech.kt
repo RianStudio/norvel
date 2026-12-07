@@ -11,7 +11,8 @@ import androidx.compose.runtime.setValue
 import app.rianstudio.norvel.core.speech.SpeechQueueRunner
 import app.rianstudio.norvel.core.speech.VoiceAudioFocus
 import app.rianstudio.norvel.core.speech.canStartLocalMedia
-import app.rianstudio.norvel.core.speech.localMandarinVoice
+import app.rianstudio.norvel.core.speech.detectSpokenLanguage
+import app.rianstudio.norvel.core.speech.localOfflineVoice
 import app.rianstudio.norvel.core.speech.markdownToSpokenText
 
 internal enum class CompanionSpeechPhase { IDLE, PREPARING, READING }
@@ -91,9 +92,9 @@ internal class AndroidCompanionSpeaker(
                     stopInternal("Offline reading failed. Please try again later.", isError = true)
                     return@post
                 }
-                val voice = localMandarinVoice(tts)
+                val voice = localOfflineVoice(tts, detectSpokenLanguage(spoken))
                 if (voice == null || tts.setVoice(voice) != TextToSpeech.SUCCESS) {
-                    stopInternal("No compatible offline voice pack installed for read-aloud.", isError = true)
+                    stopInternal("No offline system TTS voice is installed on this device.", isError = true)
                     return@post
                 }
                 tts.setAudioAttributes(audio.attributes)

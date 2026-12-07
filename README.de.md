@@ -45,7 +45,7 @@ flowchart LR
   subgraph Device["Geräte-Tresor (Android · Kotlin & Jetpack Compose)"]
     UI["CompanionDialogue & RianStudio UI"]
     DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
-    Recall["EpisodeRecall (CJK-Bigramm + ASCII + TF-IDF + Zeitabfall)"]
+    Recall["EpisodeRecall (7-Sprachen-Tokenizer + TF-IDF + Zeitabfall)"]
     Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
     UI --> DB
     DB --> Recall
@@ -77,7 +77,7 @@ flowchart LR
   1. **Schicht 1 · `persona_profile`**: Kernpersönlichkeit, gewachsene Vertrautheit (Rapport) und bis zu 5 modellübergreifende Stil-Anker gegen Tonfall-Drift.
   2. **Schicht 2 · `companion_memory`**: Kompakte 4-teilige Zusammenfassung (*Über dich / Rapport / Gemeinsame Episoden & Emotionen / Aktuelle Zusagen*) + zeitgestempelte aktuelle Dialogrunden.
   3. **Schicht 3 · `episodes`**: Strukturierte bitemporale Episodenkarten (`event_at`, `valid_from`, `superseded_at`, `status = active | superseded`, Emotions-/Themen-Tags, Wichtigkeit), automatisch bei Verdichtung extrahiert oder manuell gepflegt.
-  4. **Lokaler Hybrid-Abruf (`EpisodeRecall`)**: Geräteinterner CJK-Bigramm- + ASCII-Tokenizer, sublineare TF- & geglättete IDF-Bewertung, Wichtigkeitsgewichtung und exponentieller Zeitabfall — injiziert nur relevante aktive Episoden innerhalb strikter Byte-Budgets.
+  4. **Lokaler Hybrid-Abruf (`EpisodeRecall`)**: Geräteinterner 7-Sprachen-Tokenizer (Unicode NFKC, Faltung lateinischer Diakritika/`ß`, Han/Kana-Bigramme, Hangul-Tokenisierung), sublineare TF- & geglättete IDF-Bewertung, Wichtigkeitsgewichtung und exponentieller Zeitabfall — injiziert nur relevante aktive Episoden innerhalb strikter Byte-Budgets.
 - **Zero-Knowledge-E2EE-Cloud-Sync (`Argon2id` + `AES-256-GCM`)**
   - Aus deiner Wiederherstellungs-Passphrase wird clientseitig per `Argon2id` (`argon2id-v1`) ein 256-Bit-Tresorschlüssel abgeleitet.
   - Datensätze (`persona_profile`, `companion_memory`, `episodes`, `memories`) werden mit `AES-256-GCM` samt Entitätsmetadaten als AAD versiegelt, bevor sie das Gerät verlassen.
@@ -85,7 +85,7 @@ flowchart LR
 - **Managed AI Gateway + optionales BYOK**
   - Streaming-SSE-Proxy (`norvel-account`) für OpenAI-kompatible und Anthropic-Upstreams mit nutzerbezogenen Tages-/Monats-Token-Kontingenten und Prometheus `/metrics` — protokolliert nur Nutzungszähler, niemals Prompts oder Antworten.
 - **Local-First-Android-Tools & RianStudio-Designsystem**
-  - Hardware-gestütztes Android Keystore Key Wrapping, Offline-Spracherkennung (`sherpa-onnx`), lokale Offline-TTS-Wiedergabe, Kamera-Q&A nach expliziter Freigabe, lokale Erinnerungen sowie geprüfte Entwurfsübergabe an externe Kalender-/Mail-Apps. Gestaltet mit dem **RianStudio Design System** (`Warm Companion`-Palette) und eigenen Apache-2.0-Vektoricons.
+  - Hardware-gestütztes Android Keystore Key Wrapping, Android-UI in 7 Sprachen (`English`, `简体中文`, `日本語`, `한국어`, `Español`, `Deutsch`, `Français`) mit In-App-Sprachumschalter & Android 13+ Per-App-Locale-Unterstützung, spracherkennende strikte Offline-TTS-Wiedergabe, Offline-Spracherkennung (`sherpa-onnx`; das mitgelieferte Zipformer-Modell unterstützt derzeit Mandarin), Kamera-Q&A nach expliziter Freigabe, lokale Erinnerungen sowie geprüfte Entwurfsübergabe an externe Kalender-/Mail-Apps. Gestaltet mit dem **RianStudio Design System** (`Warm Companion`-Palette) und eigenen Apache-2.0-Vektoricons.
 
 ---
 
@@ -95,7 +95,7 @@ Wir freuen uns über Mitwirkende aus den Bereichen Android, Rust, lokale KI/Info
 
 | Bereich | Stack | Wirkungsvolle Beitrags-Ideen |
 | --- | --- | --- |
-| **On-Device-Gedächtnis & Suche** | `Kotlin / AI` | Hybride lokale Embeddings + BM25-Reranking für `EpisodeRecall`, mehrsprachige Tokenisierung (DE/EN/JA/KO/ES über CJK+ASCII hinaus), visuelle Episoden-Timeline / Memory-Graph-UI. |
+| **On-Device-Gedächtnis & Suche** | `Kotlin / AI` | Hybride lokale Embeddings + BM25-Reranking für `EpisodeRecall`, morphologische Lemmatisierung für die 7 unterstützten Sprachen sowie eine visuelle Episoden-Timeline / Memory-Graph-UI. |
 | **LLM-Provider & AI Gateway** | `Rust / Kotlin` | Ollama- und weitere OpenAI-kompatible Upstreams in `norvel-account`, Prompt-Caching-Header und Streaming-Tool-Use-Adapter. |
 | **Multi-Plattform-Begleiter** | `Swift / JVM / Web` | `clients/ios`, `clients/macos`, Desktop JVM und `clients/web` (HPKE) auf Funktionsparität mit Android `app.rianstudio.norvel` bringen. |
 | **Sprache, Vision & Barrierefreiheit** | `Android / ONNX` | Mehrsprachige Offline-ASR/TTS-Sprachpakete für `sherpa-onnx`, VAD-/Wake-Word-Feintuning sowie TalkBack- und Tablet-/Foldable-UX. |

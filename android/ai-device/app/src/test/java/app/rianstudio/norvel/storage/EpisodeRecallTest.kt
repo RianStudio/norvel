@@ -144,4 +144,68 @@ class EpisodeRecallTest {
         assertEquals("Old rental apartment", valid.episodes[0].supersedesHint)
         assertFalse(valid.summary.contains("EPISODES_JSON"))
     }
+
+    @Test
+    fun recallsAcrossEnglishSpanishGermanFrenchJapaneseAndKorean() {
+        val spanish = EpisodeMemory(
+            episodeId = "ep-es",
+            summary = "Visitamos un café en Madrid por la mañana para estudiar español.",
+            emotion = "Alegre",
+            topics = "españa,café",
+            importance = 4,
+            eventAt = now - 86_400_000L,
+            createdAt = now - 86_400_000L,
+            validFrom = now - 86_400_000L,
+        )
+        val german = EpisodeMemory(
+            episodeId = "ep-de",
+            summary = "Spaziergang durch die Münchner Altstadt und heiße Straße im Sommer.",
+            emotion = "Ruhig",
+            topics = "münchen,straße",
+            importance = 4,
+            eventAt = now - 2 * 86_400_000L,
+            createdAt = now - 2 * 86_400_000L,
+            validFrom = now - 2 * 86_400_000L,
+        )
+        val french = EpisodeMemory(
+            episodeId = "ep-fr",
+            summary = "Réunion avec le garçon au café près de l'école.",
+            emotion = "Calme",
+            topics = "français,école",
+            importance = 4,
+            eventAt = now - 3 * 86_400_000L,
+            createdAt = now - 3 * 86_400_000L,
+            validFrom = now - 3 * 86_400_000L,
+        )
+        val japanese = EpisodeMemory(
+            episodeId = "ep-ja",
+            summary = "渋谷のカフェで日本語のノートを整理しました。",
+            emotion = "集中",
+            topics = "東京,カフェ",
+            importance = 4,
+            eventAt = now - 4 * 86_400_000L,
+            createdAt = now - 4 * 86_400_000L,
+            validFrom = now - 4 * 86_400_000L,
+        )
+        val korean = EpisodeMemory(
+            episodeId = "ep-ko",
+            summary = "주말에 한강 공원에서 친구와 달리기를 했습니다.",
+            emotion = "상쾌함",
+            topics = "주말,달리기",
+            importance = 4,
+            eventAt = now - 5 * 86_400_000L,
+            createdAt = now - 5 * 86_400_000L,
+            validFrom = now - 5 * 86_400_000L,
+        )
+        val pool = listOf(spanish, german, french, japanese, korean)
+
+        // Diacritics / eszett fold cleanly when queried with plain ASCII letters.
+        assertEquals("ep-es", EpisodeRecall.recall("cafe madrid manana", pool, now).first().episodeId)
+        assertEquals("ep-de", EpisodeRecall.recall("munchen strasse", pool, now).first().episodeId)
+        assertEquals("ep-fr", EpisodeRecall.recall("garcon ecole", pool, now).first().episodeId)
+
+        // Japanese hiragana/katakana + kanji and Korean Hangul inflected forms recall accurately.
+        assertEquals("ep-ja", EpisodeRecall.recall("渋谷 カフェ ノート", pool, now).first().episodeId)
+        assertEquals("ep-ko", EpisodeRecall.recall("한강 공원 달리기", pool, now).first().episodeId)
+    }
 }

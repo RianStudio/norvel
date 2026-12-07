@@ -9,16 +9,29 @@ internal data class TaskSourceHit(val memoryId: String, val revision: Int, val c
 
 internal class TaskSourceSearch(private val query: String) {
     private val terms = buildList {
-        val words = BreakIterator.getWordInstance(Locale.CHINESE)
-        words.setText(query)
-        var start = words.first()
-        var end = words.next()
-        while (end != BreakIterator.DONE) {
-            val word = query.substring(start, end).lowercase(Locale.ROOT)
-            if (word.codePointCount(0, word.length) >= 2 && word.any(Char::isLetterOrDigit) &&
-                !word.equals(query, ignoreCase = true) && word !in this) add(word)
-            start = end
-            end = words.next()
+        fun collect(locale: Locale) {
+            val words = BreakIterator.getWordInstance(locale)
+            words.setText(query)
+            var start = words.first()
+            var end = words.next()
+            while (end != BreakIterator.DONE) {
+                val word = query.substring(start, end).lowercase(Locale.ROOT)
+                if (word.codePointCount(0, word.length) >= 2 && word.any(Char::isLetterOrDigit) &&
+                    !word.equals(query, ignoreCase = true) && word !in this) add(word)
+                start = end
+                end = words.next()
+            }
+        }
+        collect(Locale.getDefault())
+        if (query.any { ch ->
+                val script = Character.UnicodeScript.of(ch.code)
+                script == Character.UnicodeScript.HAN ||
+                    script == Character.UnicodeScript.HIRAGANA ||
+                    script == Character.UnicodeScript.KATAKANA ||
+                    script == Character.UnicodeScript.HANGUL
+            }
+        ) {
+            collect(Locale.CHINESE)
         }
     }
 

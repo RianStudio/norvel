@@ -1,5 +1,6 @@
 package app.rianstudio.norvel.storage
 
+import java.text.Normalizer
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -19,50 +20,95 @@ internal object EpisodeRecall {
     private const val MIN_SIMILARITY = 0.05
     private val DATE_FORMATTER = DateTimeFormatter.ofPattern("yyyy-MM-dd", Locale.ROOT)
 
+    private fun foldLatinChar(ch: Char, out: StringBuilder) {
+        if (ch == 'ß') {
+            out.append("ss")
+            return
+        }
+        val decomposed = Normalizer.normalize(ch.toString(), Normalizer.Form.NFD)
+        for (d in decomposed) {
+            if (Character.getType(d) != Character.NON_SPACING_MARK.toInt()) {
+                out.append(d)
+            }
+        }
+    }
+
     fun tokenizeWeighted(text: String): Map<String, Double> {
         val weights = mutableMapOf<String, Double>()
-        val lower = text.lowercase(Locale.ROOT)
-        val asciiBuf = StringBuilder()
-        val hanSeq = mutableListOf<Char>()
+        val normalized = Normalizer.normalize(text, Normalizer.Form.NFKC).lowercase(Locale.ROOT)
+        val wordBuf = StringBuilder()
+        val unspacedSeq = mutableListOf<Char>()
+        val hangulBuf = StringBuilder()
 
-        fun flushAscii() {
-            if (asciiBuf.length >= 2) {
-                val term = asciiBuf.toString()
+        fun flushWord() {
+            if (wordBuf.length >= 2) {
+                val term = wordBuf.toString()
                 weights[term] = (weights[term] ?: 0.0) + 1.4
             }
-            asciiBuf.clear()
+            wordBuf.clear()
         }
 
-        fun flushHan() {
-            for (ch in hanSeq) {
+        fun flushUnspaced() {
+            for (ch in unspacedSeq) {
                 val uni = ch.toString()
                 weights[uni] = (weights[uni] ?: 0.0) + 0.45
             }
-            for (i in 0 until hanSeq.size - 1) {
-                val bi = "${hanSeq[i]}${hanSeq[i + 1]}"
+            for (i in 0 until unspacedSeq.size - 1) {
+                val bi = "${unspacedSeq[i]}${unspacedSeq[i + 1]}"
                 weights[bi] = (weights[bi] ?: 0.0) + 1.6
             }
-            hanSeq.clear()
+            unspacedSeq.clear()
         }
 
-        for (ch in lower) {
+        fun flushHangul() {
+            val word = hangulBuf.toString()
+            if (word.length >= 2) {
+                weights[word] = (weights[word] ?: 0.0) + 1.4
+            } else if (word.length == 1) {
+                weights[word] = (weights[word] ?: 0.0) + 0.45
+            }
+            for (i in 0 until word.length - 1) {
+                val bi = "${word[i]}${word[i + 1]}"
+                weights[bi] = (weights[bi] ?: 0.0) + 1.2
+            }
+            hangulBuf.clear()
+        }
+
+        for (ch in normalized) {
+            val script = Character.UnicodeScript.of(ch.code)
             when {
-                ch.isLetterOrDigit() && ch.code < 128 -> {
-                    if (hanSeq.isNotEmpty()) flushHan()
-                    asciiBuf.append(ch)
+                script == Character.UnicodeScript.HAN ||
+                    script == Character.UnicodeScript.HIRAGANA ||
+                    script == Character.UnicodeScript.KATAKANA ||
+                    script == Character.UnicodeScript.THAI -> {
+                    if (wordBuf.isNotEmpty()) flushWord()
+                    if (hangulBuf.isNotEmpty()) flushHangul()
+                    unspacedSeq.add(ch)
                 }
-                Character.UnicodeScript.of(ch.code) == Character.UnicodeScript.HAN -> {
-                    if (asciiBuf.isNotEmpty()) flushAscii()
-                    hanSeq.add(ch)
+                script == Character.UnicodeScript.HANGUL -> {
+                    if (wordBuf.isNotEmpty()) flushWord()
+                    if (unspacedSeq.isNotEmpty()) flushUnspaced()
+                    hangulBuf.append(ch)
+                }
+                ch.isLetterOrDigit() -> {
+                    if (unspacedSeq.isNotEmpty()) flushUnspaced()
+                    if (hangulBuf.isNotEmpty()) flushHangul()
+                    if (script == Character.UnicodeScript.LATIN) {
+                        foldLatinChar(ch, wordBuf)
+                    } else {
+                        wordBuf.append(ch)
+                    }
                 }
                 else -> {
-                    if (asciiBuf.isNotEmpty()) flushAscii()
-                    if (hanSeq.isNotEmpty()) flushHan()
+                    if (wordBuf.isNotEmpty()) flushWord()
+                    if (unspacedSeq.isNotEmpty()) flushUnspaced()
+                    if (hangulBuf.isNotEmpty()) flushHangul()
                 }
             }
         }
-        if (asciiBuf.isNotEmpty()) flushAscii()
-        if (hanSeq.isNotEmpty()) flushHan()
+        if (wordBuf.isNotEmpty()) flushWord()
+        if (unspacedSeq.isNotEmpty()) flushUnspaced()
+        if (hangulBuf.isNotEmpty()) flushHangul()
         return weights
     }
 

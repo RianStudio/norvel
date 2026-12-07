@@ -28,7 +28,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.SecureFlagPolicy
 import com.rianstudio.designsystem.theme.RianDefaults
+import app.rianstudio.norvel.design.R as DesignR
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
+import app.rianstudio.norvel.core.ui.norvelString
 
 private val ACCOUNT_USERNAME_REGEX = Regex("^[A-Za-z0-9._-]{3,32}$")
 internal const val MIN_ACCOUNT_PASSWORD_LENGTH = 12
@@ -109,7 +111,7 @@ internal fun ChangePasswordDialog(
     AlertDialog(
         onDismissRequest = { if (!submitting) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("Change Password") },
+        title = { Text(norvelString(DesignR.string.norvel_change_password)) },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -127,7 +129,7 @@ internal fun ChangePasswordDialog(
                 }
                 OutlinedSecureTextField(
                     state = currentField,
-                    label = { Text("Current password") },
+                    label = { Text(norvelString(DesignR.string.norvel_account_current_pw)) },
                     enabled = !submitting,
                     textObfuscationMode = obfuscation,
                     modifier = Modifier.fillMaxWidth(),
@@ -136,7 +138,7 @@ internal fun ChangePasswordDialog(
                 )
                 OutlinedSecureTextField(
                     state = nextField,
-                    label = { Text("New password (at least 12 characters)") },
+                    label = { Text(norvelString(DesignR.string.norvel_account_new_pw)) },
                     enabled = !submitting,
                     textObfuscationMode = obfuscation,
                     modifier = Modifier.fillMaxWidth(),
@@ -145,7 +147,7 @@ internal fun ChangePasswordDialog(
                 )
                 OutlinedSecureTextField(
                     state = confirmField,
-                    label = { Text("Confirm new password") },
+                    label = { Text(norvelString(DesignR.string.norvel_account_confirm_new_pw)) },
                     enabled = !submitting,
                     textObfuscationMode = obfuscation,
                     modifier = Modifier.fillMaxWidth(),
@@ -158,7 +160,7 @@ internal fun ChangePasswordDialog(
                     colors = RianDefaults.textButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (showSecrets) "Hide passwords" else "Show passwords")
+                    Text(if (showSecrets) norvelString(DesignR.string.norvel_account_hide_pws) else norvelString(DesignR.string.norvel_account_show_pws))
                 }
                 if (issue.isNotEmpty()) {
                     NorvelStatusBanner(issue, isError = true)
@@ -194,7 +196,7 @@ internal fun ChangePasswordDialog(
                     }
                 },
             ) {
-                Text(if (submitting) "Updating…" else "Update Password")
+                Text(if (submitting) norvelString(DesignR.string.norvel_account_updating) else norvelString(DesignR.string.norvel_account_update_pw))
             }
         },
         dismissButton = {
@@ -203,7 +205,7 @@ internal fun ChangePasswordDialog(
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
                 onClick = onDismiss,
-            ) { Text("Cancel") }
+            ) { Text(norvelString(DesignR.string.norvel_action_cancel)) }
         },
     )
 }
@@ -223,7 +225,7 @@ internal fun DeleteAccountDialog(
     AlertDialog(
         onDismissRequest = { if (!submitting) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("Delete Account") },
+        title = { Text(norvelString(DesignR.string.norvel_delete_account)) },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -236,7 +238,7 @@ internal fun DeleteAccountDialog(
                 )
                 OutlinedSecureTextField(
                     state = passwordField,
-                    label = { Text("Current password") },
+                    label = { Text(norvelString(DesignR.string.norvel_account_current_pw)) },
                     enabled = !submitting,
                     textObfuscationMode = if (showPassword) {
                         TextObfuscationMode.Visible
@@ -253,7 +255,7 @@ internal fun DeleteAccountDialog(
                     colors = RianDefaults.textButtonColors(),
                     modifier = Modifier.heightIn(min = 48.dp),
                 ) {
-                    Text(if (showPassword) "Hide password" else "Show password")
+                    Text(if (showPassword) norvelString(DesignR.string.norvel_account_hide_pw) else norvelString(DesignR.string.norvel_account_show_pw))
                 }
                 if (issue.isNotEmpty()) {
                     NorvelStatusBanner(issue, isError = true)
@@ -261,43 +263,44 @@ internal fun DeleteAccountDialog(
             }
         },
         confirmButton = {
-            Button(
-                enabled = !submitting,
-                shapes = ButtonDefaults.shapes(),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = MaterialTheme.colorScheme.error,
-                    contentColor = MaterialTheme.colorScheme.onError,
-                ),
-                modifier = Modifier.heightIn(min = 48.dp),
-                onClick = {
-                    val pw = passwordField.text.toString()
-                    if (pw.isEmpty()) {
-                        issue = "Please enter your current password."
-                        return@Button
-                    }
-                    submitting = true
-                    issue = ""
-                    onSubmit(pw) { error ->
-                        submitting = false
-                        if (error == null) {
-                            passwordField.clearText()
-                            onDismiss()
-                        } else {
-                            issue = error
+                val missingPwErr = norvelString(DesignR.string.norvel_account_enter_current_pw)
+                Button(
+                    enabled = !submitting,
+                    shapes = ButtonDefaults.shapes(),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = MaterialTheme.colorScheme.error,
+                        contentColor = MaterialTheme.colorScheme.onError,
+                    ),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = {
+                        val pw = passwordField.text.toString()
+                        if (pw.isEmpty()) {
+                            issue = missingPwErr
+                            return@Button
                         }
-                    }
-                },
-            ) {
-                Text(if (submitting) "Deleting…" else "Delete Account")
-            }
-        },
-        dismissButton = {
-            TextButton(
-                enabled = !submitting,
-                colors = RianDefaults.textButtonColors(),
-                modifier = Modifier.heightIn(min = 48.dp),
-                onClick = onDismiss,
-            ) { Text("Cancel") }
+                        submitting = true
+                        issue = ""
+                        onSubmit(pw) { error ->
+                            submitting = false
+                            if (error == null) {
+                                passwordField.clearText()
+                                onDismiss()
+                            } else {
+                                issue = error
+                            }
+                        }
+                    },
+                ) {
+                    Text(if (submitting) norvelString(DesignR.string.norvel_account_deleting) else norvelString(DesignR.string.norvel_delete_account))
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !submitting,
+                    colors = RianDefaults.textButtonColors(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                    onClick = onDismiss,
+                ) { Text(norvelString(DesignR.string.norvel_action_cancel)) }
         },
     )
 }

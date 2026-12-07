@@ -45,7 +45,7 @@ flowchart LR
   subgraph Device["设备端加密库 (Android · Kotlin & Jetpack Compose)"]
     UI["CompanionDialogue 与 RianStudio 界面"]
     DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
-    Recall["EpisodeRecall 本地混合召回 (CJK 二元分词 + ASCII + TF-IDF + 时间衰减)"]
+    Recall["EpisodeRecall 本地混合召回 (7 语种分词 + TF-IDF + 时间衰减)"]
     Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
     UI --> DB
     DB --> Recall
@@ -77,14 +77,14 @@ flowchart LR
   1. `persona_profile`：人格核心设定、相处默契及 3–5 组跨模型说话风格锚点。
   2. `companion_memory`：四维长期档案（关于你 / 相处默契 / 重要经历与情绪 / 当前约定）+ 带时间戳近期轮次。
   3. `episodes`：双时态情景记忆卡片（`event_at` / `valid_from` / `superseded_at`，区分 `active` 与 `superseded` 状态避免过期事实冲突），支持压缩自动提炼与界面手动管理。
-  4. `EpisodeRecall` 本地混合检索：中文二元分词 + ASCII 词项 + 对数 TF/平滑 IDF + 指数时间衰减 + 重要度加权，在严格字节预算内只注入相关度达标的活跃记忆。
+  4. `EpisodeRecall` 本地混合检索：支持 7 语种端侧分词（Unicode NFKC、拉丁重音及 `ß` 折叠、中日文字符/假名二元切分、韩文音节分词）结合对数 TF/平滑 IDF、指数时间衰减与重要度加权，在严格字节预算内只注入相关度达标的活跃记忆。
 - **零知识 E2EE 端到端加密云同步库（Argon2id + AES-256-GCM）**
   - 用户恢复口令仅在本机经 `Argon2id` 派生 256 位主密钥；各实体绑定 AAD 后使用 `AES-256-GCM` 在端侧加密，再经增量版本锁 `/v1/sync/push` / `/v1/sync/pull` 同步。
   - 无状态 Rust 服务端（PostgreSQL + Redis）仅存盐值、参数、校验密文、单调版本号与密文块，绝不接触口令、密钥与明文。
 - **托管 AI Gateway（无明文落盘）与 BYOK 并存**
   - Rust 服务内置流式 SSE 代理、日/月 token 配额计量与 Prometheus `/metrics`，仅记次数与 token 用量元数据；亦保留本机 Android Keystore 加密自填 Key（BYOK）入口。
 - **本机优先工具链与 RianStudio 设计系统**
-  - 集成 `sherpa-onnx` 离线中文语音输入、本机离线朗读、显式单次视觉提问、本地复查提醒及日历/邮件外部编辑器审阅交接；界面采用 RianStudio Warm Companion 主题与 Apache-2.0 矢量图标。
+  - 支持 7 种语言 Android 界面（`English`、`简体中文`、`日本語`、`한국어`、`Español`、`Deutsch`、`Français`）、应用内语言即时切换及 Android 13+ 分应用语言配置；按语种自动匹配的本机严格离线 TTS 朗读、离线语音识别（`sherpa-onnx`；当前内置 Zipformer 模型为中文）、显式单次视觉提问、本地复查提醒及日历/邮件外部编辑器审阅交接；界面采用 RianStudio Warm Companion 主题与 Apache-2.0 矢量图标。
 
 ---
 
@@ -94,7 +94,7 @@ flowchart LR
 
 | 方向 | 技术栈 | 可优先切入的贡献点 |
 | --- | --- | --- |
-| **端侧记忆与检索** | `Kotlin / AI` | 为 `EpisodeRecall` 增加本地向量 + BM25 混合重排、扩展多语种分词（在 CJK+ASCII 之外支持更多语言），以及情景时间线/记忆关系可视化界面。 |
+| **端侧记忆与检索** | `Kotlin / AI` | 为 `EpisodeRecall` 增加本地向量 + BM25 混合重排、在现有 7 语种分词之上补充词形还原，以及情景时间线/记忆关系可视化界面。 |
 | **模型接入与 AI Gateway** | `Rust / Kotlin` | 在 `norvel-account` 中扩展 Ollama 及更多 OpenAI 兼容上游、支持 Prompt Caching 透传与流式工具调用适配。 |
 | **多端客户端补齐** | `Swift / JVM / Web` | 将 `clients/ios`、`clients/macos`、Desktop JVM 与 `clients/web`（HPKE）推进至与 Android 主端 `app.rianstudio.norvel` 能力对齐。 |
 | **语音、视觉与无障碍** | `Android / ONNX` | 补充多语种 `sherpa-onnx` 离线语音模型包、优化 VAD/唤醒词灵敏度，并打磨 TalkBack 及平板/折叠屏多窗体验。 |

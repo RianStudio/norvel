@@ -1,5 +1,7 @@
 package app.rianstudio.norvel.ui
 
+import android.content.Context
+
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -64,6 +66,7 @@ import com.rianstudio.designsystem.theme.RianDefaults
 import com.rianstudio.designsystem.theme.RianMargin
 import com.rianstudio.designsystem.theme.RianTheme
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
@@ -114,6 +117,10 @@ class DraftTaskActivity : ComponentActivity() {
         private set
 
     internal fun ownsForegroundSession(issuedIn: Int) = resumed && top && session == issuedIn
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

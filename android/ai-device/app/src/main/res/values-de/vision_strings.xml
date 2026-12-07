@@ -1,0 +1,11 @@
+<resources>
+    <string name="vision_title">Lokales Sehen</string>
+    <string name="vision_start">Rückkamera starten</string>
+    <string name="vision_stop">Kamera stoppen</string>
+    <string name="vision_idle">Die Kamera ist aus. Bilder bleiben nur zur Vorschau auf diesem Gerät.</string>
+    <string name="vision_permission">Für die Vorschau ist die Kameraberechtigung erforderlich.</string>
+    <string name="vision_opening">Kamera wird gestartet. Du kannst jederzeit stoppen.</string>
+    <string name="vision_active">Kameravorschau aktiv (max. 60 s pro Sitzung).</string>
+    <string name="vision_timeout">Zeitüberschreitung der Vorschau. Kamera gestoppt.</string>
+    <string name="vision_error">Die Rückkamera ist vorübergehend nicht verfügbar.</string>
+</resources>

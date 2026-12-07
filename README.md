@@ -45,7 +45,7 @@ flowchart LR
   subgraph Device["On-Device Vault (Android · Kotlin & Jetpack Compose)"]
     UI["CompanionDialogue & RianStudio UI"]
     DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
-    Recall["EpisodeRecall (CJK Bigram + ASCII + TF-IDF + Time Decay)"]
+    Recall["EpisodeRecall (7-Language Tokenizer + TF-IDF + Time Decay)"]
     Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
     UI --> DB
     DB --> Recall
@@ -77,7 +77,7 @@ flowchart LR
   1. **Layer 1 · `persona_profile`**: Core personality, evolving rapport, and up to 5 cross-model style anchors to prevent tone drift.
   2. **Layer 2 · `companion_memory`**: Compact 4-section living summary (*About You / Rapport / Shared Episodes & Emotions / Current Commitments*) + recent timestamped turns.
   3. **Layer 3 · `episodes`**: Structured bi-temporal episodic cards (`event_at`, `valid_from`, `superseded_at`, `status = active | superseded`, emotion & topic tags, importance) automatically distilled during compression or curated manually.
-  4. **Local Hybrid Recall (`EpisodeRecall`)**: On-device CJK bigram + ASCII tokenizer, sublinear TF & smoothed IDF scoring, importance weighting, and exponential time decay—injecting only relevant active episodes within strict byte budgets.
+  4. **Local Hybrid Recall (`EpisodeRecall`)**: On-device 7-language tokenizer (Unicode NFKC, Latin diacritic/`ß` folding, Han/Kana bigrams, Hangul tokenization) paired with sublinear TF & smoothed IDF scoring, importance weighting, and exponential time decay—injecting only relevant active episodes within strict byte budgets.
 - **Zero-Knowledge E2EE Cloud Sync Vault (`Argon2id` + `AES-256-GCM`)**
   - Your recovery passphrase derives a 256-bit vault key client-side via `Argon2id` (`argon2id-v1`).
   - Records (`persona_profile`, `companion_memory`, `episodes`, `memories`) are sealed with `AES-256-GCM` binding entity metadata as AAD before leaving your device.
@@ -85,7 +85,7 @@ flowchart LR
 - **Managed AI Gateway + Optional BYOK**
   - Streamed SSE proxy (`norvel-account`) supporting OpenAI-compatible & Anthropic upstream normalization with per-user daily/monthly token quotas and Prometheus `/metrics`—storing usage counts only, never prompts or replies.
 - **Local-First Android Tools & Companion Assets**
-  - Hardware-backed Android Keystore wrapping, offline Mandarin ASR (`sherpa-onnx`), offline local TTS playback, explicit-consent camera Q&A, local review reminders, and audited external calendar/mail draft handoffs.
+  - Hardware-backed Android Keystore wrapping, 7-language Android UI (`English`, `简体中文`, `日本語`, `한국어`, `Español`, `Deutsch`, `Français`) with in-app language switcher & Android 13+ per-app locale support, language-aware strictly-offline TTS playback, offline ASR (`sherpa-onnx`; bundled Zipformer model is currently Mandarin), explicit-consent camera Q&A, local review reminders, and audited external calendar/mail draft handoffs.
   - Designed with the **RianStudio Design System** (`Warm Companion` theme palette) and clean Apache-2.0 vector icons.
 
 ---
@@ -96,7 +96,7 @@ We are actively welcoming contributors across Android, Rust, local AI/IR, crypto
 
 | Area | Stack | High-Impact Contribution Ideas |
 | --- | --- | --- |
-| **On-Device Memory & Retrieval** | `Kotlin / AI` | Add hybrid local embeddings + BM25 reranking on `EpisodeRecall`, expand multilingual tokenization (EN/JA/KO/EU beyond CJK+ASCII), and build an episodic timeline / memory graph UI. |
+| **On-Device Memory & Retrieval** | `Kotlin / AI` | Add hybrid local embeddings + BM25 reranking on `EpisodeRecall`, morphological stemming/lemmatization across the 7 supported languages, and build an episodic timeline / memory graph UI. |
 | **LLM Providers & AI Gateway** | `Rust / Kotlin` | Add Ollama & custom OpenAI-compatible upstreams in `norvel-account`, prompt-caching headers, and streaming tool-use adapters. |
 | **Multi-Platform Companions** | `Swift / JVM / Web` | Bring `clients/ios`, `clients/macos`, Desktop JVM, and `clients/web` (HPKE) to feature parity with Android `app.rianstudio.norvel`. |
 | **Voice, Vision & Accessibility** | `Android / ONNX` | Integrate multilingual `sherpa-onnx` offline ASR/TTS voice packs, tune VAD/wake-word detection, and polish TalkBack & tablet/foldable layouts. |

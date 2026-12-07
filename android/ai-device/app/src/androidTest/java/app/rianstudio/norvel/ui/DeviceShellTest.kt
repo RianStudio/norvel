@@ -15,9 +15,11 @@ import androidx.test.platform.app.InstrumentationRegistry
 import com.rianstudio.designsystem.theme.Product
 import com.rianstudio.designsystem.theme.RianTheme
 import java.util.UUID
+import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Before
 import org.junit.Test
 import app.rianstudio.norvel.core.account.AccountApi
 import app.rianstudio.norvel.core.account.AccountMemoryKeys
@@ -37,11 +39,25 @@ import app.rianstudio.norvel.companion.Dialogue
 import app.rianstudio.norvel.companion.DialogueChannel
 import app.rianstudio.norvel.companion.Exchange
 import app.rianstudio.norvel.companion.SavedCompanionNote
+import app.rianstudio.norvel.core.ui.AppLanguage
+import app.rianstudio.norvel.core.ui.LanguagePreferences
 import app.rianstudio.norvel.core.ui.ThemePreferences
 
 class DeviceShellTest {
     private val runner = InstrumentationRegistry.getInstrumentation()
     private val automation get() = runner.uiAutomation
+
+    @Before
+    fun pinEnglishLocale() {
+        val ctx = runner.targetContext
+        ThemePreferences.prefs(ctx).edit().clear().commit()
+        LanguagePreferences.write(ctx, AppLanguage.EN)
+    }
+
+    @After
+    fun clearAppearancePrefs() {
+        ThemePreferences.prefs(runner.targetContext).edit().clear().commit()
+    }
 
     private fun node(match: (AccessibilityNodeInfo) -> Boolean): AccessibilityNodeInfo? {
         fun visit(n: AccessibilityNodeInfo?): AccessibilityNodeInfo? {
@@ -158,6 +174,7 @@ class DeviceShellTest {
     fun hostThreeTabShellOpensDirectlyIntoEmbeddedChatAndSwitchesWorkspaceAndHost() {
         val ctx = runner.targetContext
         ThemePreferences.prefs(ctx).edit().clear().commit()
+        LanguagePreferences.write(ctx, AppLanguage.EN)
         val activity = runner.startActivitySync(
             Intent(ctx, DeviceAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
         ) as DeviceAccountActivity
@@ -893,6 +910,97 @@ class DeviceShellTest {
             visible("Current password")
             click("Cancel")
             awaitGone("Current password") { it.text?.toString() == "Current password" }
+        } finally {
+            api.close()
+            runner.runOnMainSync { activity.finish() }
+        }
+    }
+
+    @Test
+    fun inAppLanguageSwitchUpdatesShellImmediately() {
+        val ctx = runner.targetContext
+        ThemePreferences.prefs(ctx).edit().clear().commit()
+        LanguagePreferences.write(ctx, AppLanguage.EN)
+        val activity = runner.startActivitySync(
+            Intent(ctx, DeviceAccountActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+        ) as DeviceAccountActivity
+
+        val hostId = UUID.randomUUID()
+        val device = RegisteredDevice(hostId, "Locale Tablet")
+        val api = AccountApi("https://127.0.0.1")
+        val state = AccountSessionState(
+            username = "locale-user",
+            api = api,
+            keys = null,
+            devices = emptyList(),
+            detail = null,
+            registeredDevice = device,
+            busy = false,
+            presenceIssue = false,
+            message = "",
+        )
+        val actions = AccountSessionActions(
+            refreshDevices = {},
+            selectDevice = { _, _ -> },
+            clearSelection = {},
+            signOut = {},
+        )
+        val channel = object : DialogueChannel {
+            override suspend fun read() = Dialogue(revision = 1L, recent = emptyList(), enabled = true)
+            override suspend fun verify() = Unit
+            override suspend fun send(id: UUID, revision: Long, question: String, progress: (String) -> Unit) = read()
+            override suspend fun updateSummary(revision: Long, summary: String) = read()
+            override suspend fun compress(revision: Long) = read()
+        }
+        try {
+            runner.runOnMainSync {
+                activity.setContent {
+                    RianTheme(product = Product.Norvel) {
+                        DeviceShell(
+                            state = state,
+                            actions = actions,
+                            followUpProvider = null,
+                            followUpGeneration = 0,
+                            onRequestEnableCloud = {},
+                            onDisableCloud = {},
+                            companionConnect = { { channel } },
+                            openLocalDevice = {},
+                            openMemories = {},
+                            openDraftTasks = {},
+                            openLocalVoice = {},
+                            openLocalVision = {},
+                            openBackup = {},
+                            workspaceAccountControls = {},
+                            reminderSettings = {},
+                        )
+                    }
+                }
+            }
+            visible("Chat")
+            visible("Memory")
+            click("Me")
+            scrollVisible("Language")
+
+            scrollAndClick("简体中文")
+            assertEquals(AppLanguage.ZH_CN, LanguagePreferences.read(ctx))
+            visible("对话")
+            visible("记忆")
+            visible("我的")
+            scrollVisible("语言")
+
+            scrollAndClick("日本語")
+            assertEquals(AppLanguage.JA, LanguagePreferences.read(ctx))
+            visible("チャット")
+            visible("メモリ")
+            visible("マイページ")
+            scrollVisible("言語")
+
+            scrollAndClick("English")
+            assertEquals(AppLanguage.EN, LanguagePreferences.read(ctx))
+            visible("Chat")
+            visible("Memory")
+            visible("Me")
+            scrollVisible("Language")
         } finally {
             api.close()
             runner.runOnMainSync { activity.finish() }

@@ -1,6 +1,7 @@
 package app.rianstudio.norvel.client
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -65,6 +66,7 @@ import com.rianstudio.designsystem.theme.RianMargin
 import com.rianstudio.designsystem.theme.RianTheme
 import com.rianstudio.designsystem.theme.RianType
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 import io.netty.channel.MultiThreadIoEventLoopGroup
 import io.netty.channel.nio.NioIoHandler
 import java.util.concurrent.TimeUnit
@@ -138,6 +140,10 @@ class ClientActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {

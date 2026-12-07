@@ -2,10 +2,12 @@ package app.rianstudio.norvel.client
 
 import android.content.Context
 import androidx.activity.compose.BackHandler
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +27,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
@@ -85,10 +88,12 @@ import app.rianstudio.norvel.design.R as DesignR
 import app.rianstudio.norvel.core.reminders.reviewDue
 import app.rianstudio.norvel.core.reminders.reviewTime
 import app.rianstudio.norvel.core.tasks.taskSummaryLabel
+import app.rianstudio.norvel.core.ui.AppLanguage
 import app.rianstudio.norvel.core.ui.NorvelAboutSection
 import app.rianstudio.norvel.core.ui.NorvelBrandMark
 import app.rianstudio.norvel.core.ui.NorvelEmptyStateCard
 import app.rianstudio.norvel.core.ui.NorvelHeroCard
+import app.rianstudio.norvel.core.ui.NorvelLocalized
 import app.rianstudio.norvel.core.ui.NorvelMarkdown
 import app.rianstudio.norvel.core.ui.NorvelSectionHeader
 import app.rianstudio.norvel.core.ui.NorvelSegmentedGroup
@@ -97,15 +102,19 @@ import app.rianstudio.norvel.core.ui.NorvelStatusBanner
 import app.rianstudio.norvel.core.ui.NorvelTopBar
 import app.rianstudio.norvel.core.ui.NorvelWindowClass
 import app.rianstudio.norvel.core.ui.ThemeMode
+import app.rianstudio.norvel.core.ui.displayLabel
+import app.rianstudio.norvel.core.ui.norvelResources
+import app.rianstudio.norvel.core.ui.norvelString
+import app.rianstudio.norvel.core.ui.rememberAppLanguage
 import app.rianstudio.norvel.core.ui.rememberThemeMode
 import app.rianstudio.norvel.core.ui.norvelWindowClass
 
 internal enum class ClientScreen { CHAT, TASKS, SETTINGS, HOST_STATUS }
 
-internal enum class ClientTaskSection(val label: String) {
-    ALL("All Tasks"),
-    REVIEWS("Review Queue"),
-    NOTES("Notes"),
+internal enum class ClientTaskSection(val label: String, @param:StringRes val labelRes: Int) {
+    ALL("All Tasks", DesignR.string.norvel_client_tab_all_tasks),
+    REVIEWS("Review Queue", DesignR.string.norvel_client_tab_review_queue),
+    NOTES("Notes", DesignR.string.norvel_client_tab_notes),
 }
 
 @OptIn(ExperimentalMaterial3Api::class, ExperimentalMaterial3ExpressiveApi::class)
@@ -133,9 +142,11 @@ internal fun ClientShell(
         onStateChanged: (hasDetail: Boolean, onBack: (() -> Unit)?, onRefresh: () -> Unit) -> Unit,
     ) -> Unit)? = null,
 ) {
+    NorvelLocalized {
+    val norvelRes = norvelResources()
     if (state.detail == null && state.devices.size > 1) {
         MultiDevicePicker(state, actions, openPairingActivity)
-        return
+        return@NorvelLocalized
     }
 
     var activeScreen by remember { mutableStateOf(if (directReview) ClientScreen.TASKS else ClientScreen.CHAT) }
@@ -252,35 +263,35 @@ internal fun ClientShell(
                     when (outcome) {
                         RemoteWakeOutcome.AlreadyOnline -> {
                             wakeError = false
-                            wakeNotice = "Host is online. Reconnecting…"
+                            wakeNotice = norvelRes.getString(DesignR.string.norvel_client_wake_already_online)
                             actions.selectDevice(target.device.id, false)
                         }
                         RemoteWakeOutcome.WakeSent -> {
                             wakeError = false
-                            wakeNotice = "Remote wake signal sent. Waiting for host to come online…"
+                            wakeNotice = norvelRes.getString(DesignR.string.norvel_client_wake_sent)
                             wakePollGen++
                         }
                         RemoteWakeOutcome.Unavailable -> {
                             wakeError = true
-                            wakeNotice = "Remote wake channel is not enabled or registered on this host."
+                            wakeNotice = norvelRes.getString(DesignR.string.norvel_client_wake_unavailable)
                         }
                         RemoteWakeOutcome.Unconfigured -> {
                             wakeError = true
-                            wakeNotice = "GMS push wake credentials are not configured on the account server."
+                            wakeNotice = norvelRes.getString(DesignR.string.norvel_client_wake_unconfigured)
                         }
                         is RemoteWakeOutcome.RateLimited -> {
                             wakeError = true
                             wakeNotice = outcome.retryAfterSeconds?.let {
-                                "Too many wake requests. Try again in $it seconds."
-                            } ?: "Too many wake requests. Try again shortly."
+                                norvelRes.getString(DesignR.string.norvel_client_wake_rate_limited_sec_fmt, it)
+                            } ?: norvelRes.getString(DesignR.string.norvel_client_wake_rate_limited)
                         }
                     }
                 } catch (_: AccountFailure) {
                     wakeError = true
-                    wakeNotice = "Server cannot send a wake request right now. Refresh status shortly."
+                    wakeNotice = norvelRes.getString(DesignR.string.norvel_client_wake_server_err)
                 } catch (_: Exception) {
                     wakeError = true
-                    wakeNotice = "Failed to send wake request. Check your network connection."
+                    wakeNotice = norvelRes.getString(DesignR.string.norvel_client_wake_network_err)
                 } finally {
                     wakeBusy = false
                 }
@@ -406,7 +417,7 @@ internal fun ClientShell(
                         )
                     } else {
                         HostUnavailableScreen(
-                            title = "Norvel",
+                            title = norvelString(DesignR.string.norvel_app_name),
                             state = state,
                             canWake = selected != null && !selected.device.online && selected.canWake,
                             wakeBusy = wakeBusy,
@@ -452,14 +463,14 @@ internal fun ClientShell(
                         topBar = {
                             NorvelTopBar(
                                 title = if (showDetailBar) {
-                                    if (taskSection == ClientTaskSection.NOTES) "Note Details" else "Task Details"
+                                    if (taskSection == ClientTaskSection.NOTES) norvelString(DesignR.string.norvel_client_note_details) else norvelString(DesignR.string.norvel_client_task_details)
                                 } else {
-                                    "Tasks"
+                                    norvelString(DesignR.string.norvel_client_tasks_title)
                                 },
                                 onBack = if (showDetailBar) taskBackAction else ({ activeScreen = ClientScreen.CHAT }),
                                 actions = {
                                     IconButton(onClick = { taskRefreshAction() }) {
-                                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh")
+                                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = norvelString(DesignR.string.norvel_action_refresh))
                                     }
                                 },
                                 scrollBehavior = scrollBehavior,
@@ -482,7 +493,7 @@ internal fun ClientShell(
                                                         selected = taskSection == item,
                                                         onClick = { taskSection = item },
                                                         shape = SegmentedButtonDefaults.itemShape(index, ClientTaskSection.entries.size),
-                                                    ) { Text(item.label) }
+                                                    ) { Text(norvelString(item.labelRes)) }
                                                 }
                                             }
                                         },
@@ -509,7 +520,7 @@ internal fun ClientShell(
                                                         selected = taskSection == item,
                                                         onClick = { taskSection = item },
                                                         shape = SegmentedButtonDefaults.itemShape(index, ClientTaskSection.entries.size),
-                                                    ) { Text(item.label) }
+                                                    ) { Text(norvelString(item.labelRes)) }
                                                 }
                                             }
                                         },
@@ -606,7 +617,7 @@ internal fun ClientShell(
                         )
                     } else {
                         HostUnavailableScreen(
-                            title = "Tasks",
+                            title = norvelString(DesignR.string.norvel_client_tasks_title),
                             state = state,
                             canWake = selected != null && !selected.device.online && selected.canWake,
                             wakeBusy = wakeBusy,
@@ -654,7 +665,7 @@ internal fun ClientShell(
                             diskCache = null
                             cachedDialogue = null
                             hostStatus = null
-                            cacheNotice = "Cleared locally cached chats, tasks, and notes"
+                            cacheNotice = norvelRes.getString(DesignR.string.norvel_client_cache_cleared)
                         }
                     },
                 )
@@ -662,7 +673,7 @@ internal fun ClientShell(
 
             ClientScreen.HOST_STATUS -> {
                 HostDeviceStatusScreen(
-                    deviceName = selected?.device?.name ?: "Host Device",
+                    deviceName = selected?.device?.name ?: norvelString(DesignR.string.norvel_client_host_device),
                     online = selectedOnline,
                     status = hostStatus,
                     busy = hostStatusBusy,
@@ -674,6 +685,7 @@ internal fun ClientShell(
             }
         }
     }
+    }
 }
 
 @Composable
@@ -682,10 +694,10 @@ private fun RowScope.ClientHomeTopBarActions(
     onOpenSettings: () -> Unit,
 ) {
     IconButton(onClick = onOpenTasks) {
-        Icon(painterResource(DesignR.drawable.ic_rs_folder), contentDescription = "Tasks")
+        Icon(painterResource(DesignR.drawable.ic_rs_folder), contentDescription = norvelString(DesignR.string.norvel_client_tasks_title))
     }
     IconButton(onClick = onOpenSettings) {
-        Icon(painterResource(DesignR.drawable.ic_rs_settings), contentDescription = "Settings")
+        Icon(painterResource(DesignR.drawable.ic_rs_settings), contentDescription = norvelString(DesignR.string.norvel_client_settings_title))
     }
 }
 
@@ -738,11 +750,11 @@ private fun DefaultClientTasksPane(
                 heroCard = { count ->
                     val metric = count?.toString() ?: "—"
                     NorvelHeroCard(
-                        title = "Encrypted Notes",
+                        title = norvelString(DesignR.string.norvel_client_encrypted_notes_title),
                         metricValue = metric,
-                        metricUnit = if (count == null) null else "notes",
-                        supporting = "From the host encrypted store; create notes, search content, verify sources, or delete.",
-                        actionLabel = "Refresh Notes",
+                        metricUnit = if (count == null) null else norvelString(DesignR.string.norvel_client_notes_unit),
+                        supporting = norvelString(DesignR.string.norvel_client_encrypted_notes_supporting),
+                        actionLabel = norvelString(DesignR.string.norvel_client_refresh_notes),
                         onAction = notesRefresh,
                     )
                 },
@@ -796,7 +808,7 @@ private fun HostStatusHeaderPill(
             }
             Column(Modifier.weight(1f)) {
                 Text(
-                    if (online) "$deviceName · Online" else "$deviceName · Offline",
+                    if (online) norvelString(DesignR.string.norvel_client_pill_online_fmt, deviceName) else norvelString(DesignR.string.norvel_client_pill_offline_fmt, deviceName),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
@@ -813,7 +825,7 @@ private fun HostStatusHeaderPill(
                 colors = RianDefaults.textButtonColors(),
                 modifier = Modifier.heightIn(min = 48.dp),
             ) {
-                Text("Device Status")
+                Text(norvelString(DesignR.string.norvel_client_device_status_btn))
             }
         }
     }
@@ -824,8 +836,8 @@ private fun EmptyTaskDetailPane(showHint: Boolean) {
     if (!showHint) return
     Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
         NorvelEmptyStateCard(
-            title = "Select an item to view details",
-            description = "Inspect instructions, cited notes, review drafts, or set a review reminder.",
+            title = norvelString(DesignR.string.norvel_client_empty_task_detail_title),
+            description = norvelString(DesignR.string.norvel_client_empty_task_detail_desc),
             icon = DesignR.drawable.ic_rs_folder,
             modifier = Modifier.widthIn(max = 360.dp),
         )
@@ -872,16 +884,16 @@ private fun HostUnavailableScreen(
             ) {
                 val selected = state.detail
                 val explanationTitle = when {
-                    selected == null && state.devices.isEmpty() -> "No host device registered"
-                    selected == null -> "No host device selected"
-                    else -> "${selected.device.name} is offline"
+                    selected == null && state.devices.isEmpty() -> norvelString(DesignR.string.norvel_client_no_host_title)
+                    selected == null -> norvelString(DesignR.string.norvel_client_none_selected_title)
+                    else -> norvelString(DesignR.string.norvel_client_host_offline_title_fmt, selected.device.name)
                 }
                 val explanation = when {
                     selected == null && state.devices.isEmpty() ->
-                        "No host device is registered to this account yet. Sign in on your host device first to register it."
-                    selected == null -> "Select a host device in Settings."
-                    canWake -> "The selected host (${selected.device.name}) is offline. Try waking it via GMS, or bring it online and reopen Norvel."
-                    else -> "The selected host (${selected.device.name}) is offline. Bring it online, unlock it, and reopen Norvel; this screen checks automatically."
+                        norvelString(DesignR.string.norvel_client_no_host_desc)
+                    selected == null -> norvelString(DesignR.string.norvel_client_none_selected_desc)
+                    canWake -> norvelString(DesignR.string.norvel_client_host_offline_wake_desc_fmt, selected.device.name)
+                    else -> norvelString(DesignR.string.norvel_client_host_offline_desc_fmt, selected.device.name)
                 }
                 if (state.busy || wakeBusy) {
                     LinearProgressIndicator(
@@ -907,26 +919,26 @@ private fun HostUnavailableScreen(
                                 enabled = !state.busy && !wakeBusy,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text(if (wakeBusy) "Sending wake signal…" else "Wake Host Device") }
+                            ) { Text(if (wakeBusy) norvelString(DesignR.string.norvel_client_waking_host) else norvelString(DesignR.string.norvel_client_wake_host_device)) }
                             OutlinedButton(
                                 onClick = onRefreshDevice,
                                 enabled = !state.busy,
                                 colors = RianDefaults.outlinedButtonColors(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                            ) { Text("Refresh Device Status") }
+                            ) { Text(norvelString(DesignR.string.norvel_client_refresh_device_status)) }
                         } else {
                             Button(
                                 onClick = onRefreshDevice,
                                 enabled = !state.busy,
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp),
-                            ) { Text("Refresh Device Status") }
+                            ) { Text(norvelString(DesignR.string.norvel_client_refresh_device_status)) }
                         }
                         OutlinedButton(
                             onClick = onOpenDevices,
                             colors = RianDefaults.outlinedButtonColors(),
                             modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                        ) { Text("Manage Host Devices") }
+                        ) { Text(norvelString(DesignR.string.norvel_client_manage_hosts)) }
                     },
                 )
             }
@@ -958,6 +970,8 @@ private fun DeviceSettingsTab(
     BackHandler(onBack = onBack)
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val (themeMode, setThemeMode) = rememberThemeMode()
+    val (appLanguage, setAppLanguage) = rememberAppLanguage()
+    val norvelRes = norvelResources()
     val selected = state.detail
     var changePasswordOpen by remember { mutableStateOf(false) }
     var passwordNotice by remember { mutableStateOf("") }
@@ -967,11 +981,11 @@ private fun DeviceSettingsTab(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "Settings",
+                title = norvelString(DesignR.string.norvel_client_settings_title),
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = actions.refreshDevices, enabled = !state.busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh device list")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = norvelString(DesignR.string.norvel_client_refresh_device_list))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -1011,19 +1025,19 @@ private fun DeviceSettingsTab(
                                 if (selected.device.online) RianStatusDot()
                                 Text(selected.device.name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
                                 Text(
-                                    if (selected.device.online) "Online" else "Offline",
+                                    if (selected.device.online) norvelString(DesignR.string.norvel_client_status_online) else norvelString(DesignR.string.norvel_client_status_offline),
                                     style = MaterialTheme.typography.labelMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             selected.lastSeen?.let {
                                 Text(
-                                    "Last seen  " + DateFormat.getDateTimeInstance().format(Date.from(it)),
+                                    norvelString(DesignR.string.norvel_client_last_seen_fmt, DateFormat.getDateTimeInstance().format(Date.from(it))),
                                     style = MaterialTheme.typography.bodyMedium.copy(fontFeatureSettings = "tnum"),
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
-                            Text("Device ID", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Text(norvelString(DesignR.string.norvel_client_device_id_label), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                             Text(selected.device.id.toString(), style = RianType.mono)
                             selected.confirmation?.let { confirmation ->
                                 Text(confirmation.description(), style = MaterialTheme.typography.bodyMedium)
@@ -1034,20 +1048,20 @@ private fun DeviceSettingsTab(
                                     enabled = !state.busy,
                                     colors = RianDefaults.outlinedButtonColors(),
                                     modifier = Modifier.heightIn(min = 48.dp),
-                                ) { Text("Refresh Device Status") }
+                                ) { Text(norvelString(DesignR.string.norvel_client_refresh_device_status)) }
                                 if (selected.canRequestConfirmation) {
                                     TextButton(
                                         onClick = { actions.selectDevice(selected.device.id, true) },
                                         enabled = !state.busy,
                                         colors = RianDefaults.textButtonColors(),
                                         modifier = Modifier.heightIn(min = 48.dp),
-                                    ) { Text("Check Device Response") }
+                                    ) { Text(norvelString(DesignR.string.norvel_client_check_device_response)) }
                                 } else if (!selected.device.online && selected.canWake) {
                                     Button(
                                         onClick = onWakeDevice,
                                         enabled = !state.busy && !wakeBusy,
                                         modifier = Modifier.heightIn(min = 48.dp),
-                                    ) { Text(if (wakeBusy) "Waking…" else "Wake Host Device") }
+                                    ) { Text(if (wakeBusy) norvelString(DesignR.string.norvel_client_wake_btn_waking) else norvelString(DesignR.string.norvel_client_wake_host_device)) }
                                 }
                             }
                             if (wakeNotice.isNotEmpty()) {
@@ -1056,8 +1070,8 @@ private fun DeviceSettingsTab(
                         }
                     }
                     NorvelSectionHeader(
-                        "Host Hardware Status",
-                        actionLabel = if (selected.device.online && !hostStatusBusy) "Refresh" else null,
+                        norvelString(DesignR.string.norvel_client_section_host_hardware),
+                        actionLabel = if (selected.device.online && !hostStatusBusy) norvelString(DesignR.string.norvel_action_refresh) else null,
                         onAction = if (selected.device.online && !hostStatusBusy) onRefreshHostStatus else null,
                     )
                     HostDeviceStatusCards(
@@ -1070,16 +1084,16 @@ private fun DeviceSettingsTab(
                     )
                 }
 
-                NorvelSectionHeader("My Devices", actionLabel = "Refresh", onAction = actions.refreshDevices)
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_client_section_my_devices), actionLabel = norvelString(DesignR.string.norvel_action_refresh), onAction = actions.refreshDevices)
                 if (state.devices.isEmpty()) {
-                    NorvelStatusBanner("No devices registered to this account yet", isError = false)
+                    NorvelStatusBanner(norvelString(DesignR.string.norvel_client_no_devices_banner), isError = false)
                 } else {
                     val nameCounts = remember(state.devices) { state.devices.groupingBy { it.name }.eachCount() }
                     NorvelSegmentedGroup {
                         state.devices.forEachIndexed { index, device ->
                             val isSelected = selected?.device?.id == device.id
-                            val shortId = if (nameCounts.getValue(device.name) > 1) "Device ID ${device.id}" else null
-                            val status = if (device.online) "Online" else "Offline"
+                            val shortId = if (nameCounts.getValue(device.name) > 1) norvelString(DesignR.string.norvel_client_device_id_short_fmt, device.id.toString()) else null
+                            val status = if (device.online) norvelString(DesignR.string.norvel_client_status_online) else norvelString(DesignR.string.norvel_client_status_offline)
                             NorvelSegmentedItem(
                                 index = index,
                                 count = state.devices.size,
@@ -1090,7 +1104,7 @@ private fun DeviceSettingsTab(
                                     {
                                         Icon(
                                             painterResource(DesignR.drawable.ic_rs_check),
-                                            contentDescription = "Selected",
+                                            contentDescription = norvelString(DesignR.string.norvel_client_selected_desc),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(20.dp),
                                         )
@@ -1103,7 +1117,7 @@ private fun DeviceSettingsTab(
                     }
                 }
 
-                NorvelSectionHeader("Notifications & Connectivity")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_client_section_notifications))
                 Surface(
                     Modifier.fillMaxWidth(),
                     shape = ContinuousRoundedRectangle(22.dp),
@@ -1112,7 +1126,7 @@ private fun DeviceSettingsTab(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(
-                            "When enabled, this phone polls anonymous due markers every 15 minutes. Notification permission is not requested while disabled.",
+                            norvelString(DesignR.string.norvel_client_notifications_desc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -1126,29 +1140,45 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "LAN / Relay Pairing",
-                        supporting = "For direct local or offline pairing regression",
+                        headline = norvelString(DesignR.string.norvel_client_lan_relay_pairing),
+                        supporting = norvelString(DesignR.string.norvel_client_lan_relay_sub),
                         leadingIcon = DesignR.drawable.ic_rs_link,
                         onClick = openPairingActivity,
                     )
                 }
 
-                NorvelSectionHeader("Appearance")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_appearance))
                 SingleChoiceSegmentedButtonRow(Modifier.fillMaxWidth()) {
                     ThemeMode.entries.forEachIndexed { index, mode ->
                         SegmentedButton(
                             selected = themeMode == mode,
                             onClick = { setThemeMode(mode) },
                             shape = SegmentedButtonDefaults.itemShape(index, ThemeMode.entries.size),
-                        ) { Text(mode.label) }
+                        ) { Text(norvelString(mode.labelRes)) }
+                    }
+                }
+                Text(
+                    norvelString(DesignR.string.norvel_language_label),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(top = 4.dp),
+                )
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    AppLanguage.entries.forEach { lang ->
+                        FilterChip(
+                            selected = appLanguage == lang,
+                            onClick = { setAppLanguage(lang) },
+                            label = { Text(lang.displayLabel(norvelRes)) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        )
                     }
                 }
 
-                NorvelSectionHeader("About & Privacy")
+                NorvelSectionHeader(norvelString(DesignR.string.norvel_section_about_privacy))
                 NorvelAboutSection(
-                    appName = "Norvel Client",
+                    appName = norvelString(DesignR.string.norvel_client_app_name),
                     versionName = "0.0.1",
-                    privacySummary = "Authoritative long-term memory stays on your host device. This phone only stores a clearable Android Keystore-encrypted cache of recent chats, tasks, and notes, automatically wiped on sign-out. All traffic is end-to-end encrypted.",
+                    privacySummary = norvelString(DesignR.string.norvel_client_about_privacy_summary),
                 )
 
                 if (cacheNotice.isNotEmpty()) {
@@ -1163,8 +1193,8 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 3,
-                        headline = "Change Password",
-                        supporting = "Keeps this device signed in while invalidating other devices",
+                        headline = norvelString(DesignR.string.norvel_change_password),
+                        supporting = norvelString(DesignR.string.norvel_client_change_password_sub),
                         leadingIcon = DesignR.drawable.ic_rs_lock,
                         enabled = !state.busy,
                         onClick = { changePasswordOpen = true },
@@ -1172,8 +1202,8 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 1,
                         count = 3,
-                        headline = "Clear Local Cache",
-                        supporting = if (hasLocalCache) "Delete locally encrypted chat, task, and note cache (host data unchanged)" else "No offline cache on this device",
+                        headline = norvelString(DesignR.string.norvel_client_clear_cache),
+                        supporting = if (hasLocalCache) norvelString(DesignR.string.norvel_client_clear_cache_sub) else norvelString(DesignR.string.norvel_client_clear_cache_empty),
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         enabled = hasLocalCache && !state.busy,
                         onClick = onClearCache,
@@ -1181,7 +1211,7 @@ private fun DeviceSettingsTab(
                     NorvelSegmentedItem(
                         index = 2,
                         count = 3,
-                        headline = "Sign Out",
+                        headline = norvelString(DesignR.string.norvel_sign_out),
                         supporting = state.username.takeIf { it.isNotBlank() },
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         destructive = true,
@@ -1189,13 +1219,14 @@ private fun DeviceSettingsTab(
                         onClick = actions.signOut,
                     )
                 }
+                val passwordUpdatedNotice = norvelString(DesignR.string.norvel_password_updated_client)
                 if (changePasswordOpen) {
                     ChangePasswordDialog(
                         onDismiss = { changePasswordOpen = false },
                         onSubmit = { cur, next, done ->
                             actions.changePassword(cur, next) { err ->
                                 if (err == null) {
-                                    passwordNotice = "Password updated. Other device sessions have been invalidated."
+                                    passwordNotice = passwordUpdatedNotice
                                 }
                                 done(err)
                             }
@@ -1237,10 +1268,10 @@ private fun OfflineCachedChatScreen(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "Norvel",
+                title = norvelString(DesignR.string.norvel_app_name),
                 actions = {
                     IconButton(onClick = onRefreshDevice, enabled = !busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh device status")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = norvelString(DesignR.string.norvel_client_refresh_device_status_desc))
                     }
                     topBarActions?.invoke(this)
                 },
@@ -1276,11 +1307,11 @@ private fun OfflineCachedChatScreen(
                 }
                 NorvelStatusBanner(
                     buildString {
-                        append("Host is currently offline. Browsing read-only local encrypted cache.")
-                        if (syncTime.isNotEmpty()) append(" Last synced: $syncTime")
+                        append(norvelString(DesignR.string.norvel_client_offline_chat_banner))
+                        if (syncTime.isNotEmpty()) append(norvelString(DesignR.string.norvel_client_offline_last_synced_fmt, syncTime))
                     },
                     isError = false,
-                    actionLabel = if (canWake) (if (wakeBusy) "Waking…" else "Wake Host") else "Refresh Device Status",
+                    actionLabel = if (canWake) (if (wakeBusy) norvelString(DesignR.string.norvel_client_wake_btn_waking) else norvelString(DesignR.string.norvel_client_wake_btn)) else norvelString(DesignR.string.norvel_client_refresh_device_status),
                     onAction = if (canWake) onWakeDevice else onRefreshDevice,
                 )
                 if (dialogue.summary.isNotBlank()) {
@@ -1292,7 +1323,7 @@ private fun OfflineCachedChatScreen(
                     ) {
                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                "Shared Memory Summary",
+                                norvelString(DesignR.string.norvel_summary_title),
                                 style = MaterialTheme.typography.titleSmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
@@ -1307,8 +1338,10 @@ private fun OfflineCachedChatScreen(
                     }
                 }
                 if (dialogue.recent.isEmpty()) {
-                    NorvelStatusBanner("No recent chat history cached on this device.", isError = false)
+                    NorvelStatusBanner(norvelString(DesignR.string.norvel_client_offline_chat_empty), isError = false)
                 } else {
+                    val todayLabel = norvelString(DesignR.string.norvel_chat_today)
+                    val yesterdayLabel = norvelString(DesignR.string.norvel_chat_yesterday)
                     dialogue.recent.forEach { turn ->
                         Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.CenterEnd) {
@@ -1343,8 +1376,8 @@ private fun OfflineCachedChatScreen(
                                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     ) {
                                         NorvelBrandMark(size = 20.dp, shape = CircleShape)
-                                        Text("Norvel", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
-                                        turn.at?.let(::formatExchangeTime)?.let { timestamp ->
+                                        Text(norvelString(DesignR.string.norvel_app_name), style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurface)
+                                        formatExchangeTime(turn.at, todayLabel = todayLabel, yesterdayLabel = yesterdayLabel)?.let { timestamp ->
                                             Text(
                                                 timestamp,
                                                 style = RianType.mono,
@@ -1361,7 +1394,7 @@ private fun OfflineCachedChatScreen(
                     }
                 }
                 Text(
-                    "Online chat resumes automatically when the host is online, unlocked, and in the foreground.",
+                    norvelString(DesignR.string.norvel_client_offline_chat_resume_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(bottom = 8.dp),
@@ -1400,11 +1433,11 @@ private fun OfflineCachedTasksScreen(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = "Tasks",
+                title = norvelString(DesignR.string.norvel_client_tasks_title),
                 onBack = onBack,
                 actions = {
                     IconButton(onClick = onRefreshDevice, enabled = !busy) {
-                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = "Refresh")
+                        Icon(painterResource(DesignR.drawable.ic_rs_refresh), contentDescription = norvelString(DesignR.string.norvel_action_refresh))
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -1424,7 +1457,7 @@ private fun OfflineCachedTasksScreen(
                             selected = section == item,
                             onClick = { onSelectSection(item) },
                             shape = SegmentedButtonDefaults.itemShape(index, ClientTaskSection.entries.size),
-                        ) { Text(item.label) }
+                        ) { Text(norvelString(item.labelRes)) }
                     }
                 }
                 if (busy || wakeBusy) {
@@ -1442,11 +1475,11 @@ private fun OfflineCachedTasksScreen(
                 }
                 NorvelStatusBanner(
                     buildString {
-                        append("Host \"$deviceName\" is offline. Browsing read-only local encrypted cache.")
-                        if (syncTime.isNotEmpty()) append(" Last synced: $syncTime")
+                        append(norvelString(DesignR.string.norvel_client_offline_banner_fmt, deviceName))
+                        if (syncTime.isNotEmpty()) append(norvelString(DesignR.string.norvel_client_offline_last_synced_fmt, syncTime))
                     },
                     isError = false,
-                    actionLabel = if (canWake) (if (wakeBusy) "Waking…" else "Wake Host") else "Refresh Device Status",
+                    actionLabel = if (canWake) (if (wakeBusy) norvelString(DesignR.string.norvel_client_wake_btn_waking) else norvelString(DesignR.string.norvel_client_wake_btn)) else norvelString(DesignR.string.norvel_client_refresh_device_status),
                     onAction = if (canWake) onWakeDevice else onRefreshDevice,
                 )
                 when (section) {
@@ -1454,7 +1487,7 @@ private fun OfflineCachedTasksScreen(
                         val items = snapshot.tasks.orEmpty()
                         if (items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (snapshot.tasks == null) "Task list not cached yet." else "No tasks recorded in the local cache.",
+                                if (snapshot.tasks == null) norvelString(DesignR.string.norvel_client_offline_tasks_not_cached) else norvelString(DesignR.string.norvel_client_offline_tasks_empty),
                                 isError = false,
                             )
                         } else {
@@ -1485,7 +1518,7 @@ private fun OfflineCachedTasksScreen(
                         val items = snapshot.reviews.orEmpty()
                         if (items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (snapshot.reviews == null) "Review queue not cached yet." else "No pending reviews in the local cache.",
+                                if (snapshot.reviews == null) norvelString(DesignR.string.norvel_client_offline_reviews_not_cached) else norvelString(DesignR.string.norvel_client_offline_reviews_empty),
                                 isError = false,
                             )
                         } else {
@@ -1500,7 +1533,7 @@ private fun OfflineCachedTasksScreen(
                                         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                             SelectionContainer { Text(row.instruction) }
                                             Text(
-                                                (if (reviewDue(row.due)) "Due · " else "Review · ") + reviewTime(row.due),
+                                                if (reviewDue(row.due)) norvelString(DesignR.string.norvel_client_offline_due_prefix_fmt, reviewTime(row.due)) else norvelString(DesignR.string.norvel_client_offline_review_prefix_fmt, reviewTime(row.due)),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = if (reviewDue(row.due)) MaterialTheme.colorScheme.error
                                                     else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1515,7 +1548,7 @@ private fun OfflineCachedTasksScreen(
                         val items = snapshot.memories.orEmpty()
                         if (items.isEmpty()) {
                             NorvelStatusBanner(
-                                if (snapshot.memories == null) "Encrypted notes not cached yet." else "No notes in the local cache.",
+                                if (snapshot.memories == null) norvelString(DesignR.string.norvel_client_offline_notes_not_cached) else norvelString(DesignR.string.norvel_client_offline_notes_empty),
                                 isError = false,
                             )
                         } else {
@@ -1557,7 +1590,7 @@ private fun MultiDevicePicker(
     Scaffold(
         modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
-        topBar = { NorvelTopBar(title = "Select Host Device", scrollBehavior = scrollBehavior) },
+        topBar = { NorvelTopBar(title = norvelString(DesignR.string.norvel_client_select_host_title), scrollBehavior = scrollBehavior) },
     ) { insets ->
         Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
             Column(
@@ -1566,14 +1599,14 @@ private fun MultiDevicePicker(
                     .padding(horizontal = RianMargin, vertical = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp),
             ) {
-                Text("Multiple host devices are registered to this account. Select one to connect:", style = MaterialTheme.typography.bodyMedium)
+                Text(norvelString(DesignR.string.norvel_client_select_host_prompt), style = MaterialTheme.typography.bodyMedium)
                 if (state.busy) LinearProgressIndicator(Modifier.fillMaxWidth(), color = RianDefaults.progress)
                 if (state.message.isNotEmpty()) NorvelStatusBanner(state.message, isError = true)
                 val nameCounts = remember(state.devices) { state.devices.groupingBy { it.name }.eachCount() }
                 NorvelSegmentedGroup {
                     state.devices.forEachIndexed { index, device ->
-                        val shortId = if (nameCounts.getValue(device.name) > 1) "Device ID ${device.id}" else null
-                        val status = if (device.online) "Online" else "Offline"
+                        val shortId = if (nameCounts.getValue(device.name) > 1) norvelString(DesignR.string.norvel_client_device_id_short_fmt, device.id.toString()) else null
+                        val status = if (device.online) norvelString(DesignR.string.norvel_client_status_online) else norvelString(DesignR.string.norvel_client_status_offline)
                         NorvelSegmentedItem(
                             index = index,
                             count = state.devices.size,
@@ -1590,13 +1623,13 @@ private fun MultiDevicePicker(
                     enabled = !state.busy,
                     colors = RianDefaults.outlinedButtonColors(),
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                ) { Text("Refresh Devices") }
+                ) { Text(norvelString(DesignR.string.norvel_client_refresh_devices)) }
                 LocalReviewNoticeControl()
                 NorvelSegmentedGroup {
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "LAN / Relay Pairing",
+                        headline = norvelString(DesignR.string.norvel_client_lan_relay_pairing),
                         leadingIcon = DesignR.drawable.ic_rs_link,
                         onClick = openPairingActivity,
                     )
@@ -1605,7 +1638,7 @@ private fun MultiDevicePicker(
                     NorvelSegmentedItem(
                         index = 0,
                         count = 1,
-                        headline = "Sign Out",
+                        headline = norvelString(DesignR.string.norvel_sign_out),
                         leadingIcon = DesignR.drawable.ic_rs_close,
                         destructive = true,
                         enabled = !state.busy,

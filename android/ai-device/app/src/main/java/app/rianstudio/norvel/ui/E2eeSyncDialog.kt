@@ -50,8 +50,10 @@ import app.rianstudio.norvel.sync.MIN_SYNC_PASSPHRASE_CHARS
 import app.rianstudio.norvel.sync.SyncFailure
 import app.rianstudio.norvel.sync.SyncIssue
 import app.rianstudio.norvel.sync.SyncStatePersistence
+import app.rianstudio.norvel.design.R as DesignR
 import app.rianstudio.norvel.core.ui.NorvelCard
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
+import app.rianstudio.norvel.core.ui.norvelString
 
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
@@ -122,7 +124,7 @@ internal fun E2eeSyncDialog(
 
     AlertDialog(
         onDismissRequest = { if (!busy) onDismiss() },
-        title = { Text("E2EE Cloud Sync") },
+        title = { Text(norvelString(DesignR.string.norvel_e2ee_title)) },
         text = {
             Column(
                 Modifier.fillMaxWidth().verticalScroll(rememberScrollState()),
@@ -152,7 +154,7 @@ internal fun E2eeSyncDialog(
                         )
                         OutlinedSecureTextField(
                             state = passphraseField,
-                            label = { Text("Create sync passphrase") },
+                            label = { Text(norvelString(DesignR.string.norvel_e2ee_create_passphrase)) },
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -161,7 +163,7 @@ internal fun E2eeSyncDialog(
                         )
                         OutlinedSecureTextField(
                             state = confirmPassphraseField,
-                            label = { Text("Confirm sync passphrase") },
+                            label = { Text(norvelString(DesignR.string.norvel_e2ee_confirm_passphrase)) },
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -177,7 +179,7 @@ internal fun E2eeSyncDialog(
                         )
                         OutlinedSecureTextField(
                             state = passphraseField,
-                            label = { Text("Enter sync passphrase") },
+                            label = { Text(norvelString(DesignR.string.norvel_e2ee_enter_passphrase)) },
                             textObfuscationMode = TextObfuscationMode.RevealLastTyped,
                             enabled = !busy,
                             modifier = Modifier.fillMaxWidth(),
@@ -192,7 +194,7 @@ internal fun E2eeSyncDialog(
                                 Modifier.padding(14.dp),
                                 verticalArrangement = Arrangement.spacedBy(4.dp),
                             ) {
-                                Text("Local sync vault unlocked", style = MaterialTheme.typography.titleSmall)
+                                Text(norvelString(DesignR.string.norvel_e2ee_unlocked_title), style = MaterialTheme.typography.titleSmall)
                                 Text(
                                     "Local v$lastSyncedVersion · Cloud v${currentVault.latestVersion}",
                                     style = RianType.mono,
@@ -228,7 +230,7 @@ internal fun E2eeSyncDialog(
                                 shapes = ButtonDefaults.shapes(),
                                 modifier = Modifier.fillMaxWidth(),
                             ) {
-                                Text("Lock & Clear Cached Key")
+                                Text(norvelString(DesignR.string.norvel_e2ee_lock_clear))
                             }
                         }
                     }
@@ -238,7 +240,7 @@ internal fun E2eeSyncDialog(
         confirmButton = {
             val currentVault = status
             when {
-                currentVault == null -> TextButton(onClick = onDismiss) { Text("Close") }
+                currentVault == null -> TextButton(onClick = onDismiss) { Text(norvelString(DesignR.string.norvel_action_close)) }
                 !currentVault.initialized -> {
                     val pass = passphraseField.text.toString()
                     val confirm = confirmPassphraseField.text.toString()
@@ -269,7 +271,7 @@ internal fun E2eeSyncDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                        Text("Initialize & Sync")
+                        Text(norvelString(DesignR.string.norvel_e2ee_init_sync))
                     }
                 }
 
@@ -301,7 +303,7 @@ internal fun E2eeSyncDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                        Text("Unlock & Sync")
+                        Text(norvelString(DesignR.string.norvel_e2ee_unlock_sync))
                     }
                 }
 
@@ -329,7 +331,7 @@ internal fun E2eeSyncDialog(
                         },
                         shapes = ButtonDefaults.shapes(),
                     ) {
-                        Text("Sync Now")
+                        Text(norvelString(DesignR.string.norvel_e2ee_sync_now))
                     }
                 }
             }
@@ -340,7 +342,7 @@ internal fun E2eeSyncDialog(
                 enabled = !busy,
                 colors = RianDefaults.textButtonColors(),
             ) {
-                Text("Close")
+                Text(norvelString(DesignR.string.norvel_action_close))
             }
         },
     )

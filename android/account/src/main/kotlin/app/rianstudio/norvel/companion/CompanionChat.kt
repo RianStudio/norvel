@@ -67,6 +67,7 @@ import app.rianstudio.norvel.core.ui.NorvelMarkdown
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
 import app.rianstudio.norvel.core.ui.NorvelStatusPill
 import app.rianstudio.norvel.core.ui.NorvelTopBar
+import app.rianstudio.norvel.core.ui.norvelString
 
 internal const val MAX_COMPANION_PROMPT_BYTES = 2_048
 internal const val MAX_COMPANION_SUMMARY_BYTES = 4_096
@@ -249,7 +250,7 @@ internal fun CompanionChat(
     connect: suspend () -> DialogueChannel,
 ) {
     var open by remember { mutableStateOf(false) }
-    Button(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text("Chat with Norvel") }
+    Button(onClick = { open = true }, modifier = Modifier.heightIn(min = 48.dp)) { Text(norvelString(DesignR.string.norvel_chat_with_norvel)) }
     if (!open) return
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     DisposableEffect(lifecycle) {
@@ -948,12 +949,14 @@ internal fun CompanionChatPane(
 
     val hostView = LocalView.current
     val windowFocused = LocalWindowInfo.current.isWindowFocused
+    val readingStoppedNotice = norvelString(DesignR.string.norvel_chat_reading_stopped)
+    val voiceStoppedNotice = norvelString(DesignR.string.norvel_chat_voice_stopped)
     SideEffect { dialogViewRef.set(hostView) }
     DisposableEffect(hostView) { onDispose { dialogViewRef.compareAndSet(hostView, null) } }
     LaunchedEffect(windowFocused) {
         if (!windowFocused) {
-            if (speaker.state.active) speaker.stop("Reading stopped.")
-            if (dictation?.state?.active == true) dictation.stop("Voice input stopped.")
+            if (speaker.state.active) speaker.stop(readingStoppedNotice)
+            if (dictation?.state?.active == true) dictation.stop(voiceStoppedNotice)
         }
     }
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
@@ -963,7 +966,7 @@ internal fun CompanionChatPane(
         containerColor = MaterialTheme.colorScheme.surfaceContainerLowest,
         topBar = {
             NorvelTopBar(
-                title = if (viewingSummary) "Shared Memory" else "Norvel",
+                title = if (viewingSummary) norvelString(DesignR.string.norvel_chat_shared_memory) else norvelString(DesignR.string.norvel_app_name),
                 onBack = if (viewingSummary && onBack == null) closeSummary else null,
                 hazeState = hazeState,
                 actions = {
@@ -984,7 +987,7 @@ internal fun CompanionChatPane(
                         ) {
                             Icon(
                                 painterResource(DesignR.drawable.ic_rs_history),
-                                contentDescription = "Shared Memory",
+                                contentDescription = norvelString(DesignR.string.norvel_chat_shared_memory),
                             )
                         }
                     }
@@ -1015,7 +1018,7 @@ internal fun CompanionChatPane(
                     ) {
                         Icon(
                             painterResource(DesignR.drawable.ic_rs_refresh),
-                            contentDescription = "Refresh",
+                            contentDescription = norvelString(DesignR.string.norvel_action_refresh),
                         )
                     }
                     if (!viewingSummary) {
@@ -1026,7 +1029,7 @@ internal fun CompanionChatPane(
                             onClick = onBack,
                             colors = RianDefaults.textButtonColors(),
                             modifier = Modifier.heightIn(min = 48.dp),
-                        ) { Text("Back") }
+                        ) { Text(norvelString(DesignR.string.norvel_nav_back)) }
                     }
                 },
                 scrollBehavior = scrollBehavior,
@@ -1068,7 +1071,11 @@ internal fun CompanionChatPane(
                                 }
                             }
                             Text(
-                                "${activeState.dueReviewCount} review reminder${if (activeState.dueReviewCount == 1) "" else "s"} due",
+                                if (activeState.dueReviewCount == 1) {
+                                    norvelString(DesignR.string.norvel_chat_due_review_one_fmt, activeState.dueReviewCount)
+                                } else {
+                                    norvelString(DesignR.string.norvel_chat_due_review_other_fmt, activeState.dueReviewCount)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurface,
                                 modifier = Modifier.weight(1f),
@@ -1081,7 +1088,7 @@ internal fun CompanionChatPane(
                                 },
                                 colors = RianDefaults.textButtonColors(),
                                 modifier = Modifier.heightIn(min = 48.dp),
-                            ) { Text("Review Now") }
+                            ) { Text(norvelString(DesignR.string.norvel_chat_review_now)) }
                         }
                     }
                 }
@@ -1148,16 +1155,16 @@ internal fun CompanionChatPane(
                             ) {
                                 NorvelBrandMark(size = 64.dp, shape = ContinuousRoundedRectangle(20.dp))
                                 Text(
-                                    "Hi, I'm Norvel",
+                                    norvelString(DesignR.string.norvel_chat_greeting),
                                     style = MaterialTheme.typography.headlineSmall,
                                     color = MaterialTheme.colorScheme.onSurface,
                                     textAlign = TextAlign.Center,
                                 )
                                 Text(
                                     if (activeState.summary.isNotBlank()) {
-                                        "Earlier conversations are archived in Shared Memory. Send a message to pick up where you left off."
+                                        norvelString(DesignR.string.norvel_chat_empty_with_summary)
                                     } else {
-                                        "No recent messages yet. Send a message to start chatting with Norvel on this host."
+                                        norvelString(DesignR.string.norvel_chat_empty_no_summary)
                                     },
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -1185,7 +1192,11 @@ internal fun CompanionChatPane(
                                 val interrupted = isPendingTurn && !busy
                                 Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                     if (!isPendingTurn) {
-                                        formatExchangeTime(turn.at)?.let { formattedTime ->
+                                        formatExchangeTime(
+                                            turn.at,
+                                            todayLabel = norvelString(DesignR.string.norvel_chat_today),
+                                            yesterdayLabel = norvelString(DesignR.string.norvel_chat_yesterday),
+                                        )?.let { formattedTime ->
                                             Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
                                                 Text(
                                                     formattedTime,
@@ -1219,8 +1230,8 @@ internal fun CompanionChatPane(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                             ) {
                                                 NorvelBrandMark(size = 24.dp, shape = CircleShape)
-                                                Text(
-                                                    "Norvel",
+                                                    Text(
+                                                    norvelString(DesignR.string.norvel_app_name),
                                                     style = MaterialTheme.typography.labelMedium,
                                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 )
@@ -1264,14 +1275,14 @@ internal fun CompanionChatPane(
                                                     enabled = readingThis ||
                                                         (!busy && !savingSummary && !compressing && !noteSaving && dictationState?.active != true),
                                                     onClick = {
-                                                        if (readingThis) speaker.stop("Reading stopped.")
+                                                        if (readingThis) speaker.stop(readingStoppedNotice)
                                                         else speaker.speak(turn.id, turn.answer)
                                                     },
                                                     colors = ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.onSurfaceVariant),
                                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                     modifier = Modifier.heightIn(min = 48.dp),
                                                 ) {
-                                                    Text(if (readingThis) "Stop Reading" else "Read Aloud")
+                                                    Text(if (readingThis) norvelString(DesignR.string.norvel_chat_stop_reading) else norvelString(DesignR.string.norvel_chat_read_aloud))
                                                 }
                                             }
                                             if (showSaveNote) {
@@ -1291,7 +1302,7 @@ internal fun CompanionChatPane(
                                                     contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
                                                     modifier = Modifier.heightIn(min = 48.dp),
                                                 ) {
-                                                    Text("Save as Note")
+                                                    Text(norvelString(DesignR.string.norvel_chat_save_as_note))
                                                 }
                                             }
                                         }
@@ -1315,7 +1326,7 @@ internal fun CompanionChatPane(
                                                 colors = RianDefaults.outlinedButtonColors(),
                                                 modifier = Modifier.heightIn(min = 48.dp),
                                             ) {
-                                                Text("Retry")
+                                                Text(norvelString(DesignR.string.norvel_action_retry))
                                             }
                                             TextButton(
                                                 enabled = !busy,
@@ -1335,7 +1346,7 @@ internal fun CompanionChatPane(
                                                 },
                                                 colors = RianDefaults.textButtonColors(),
                                                 modifier = Modifier.heightIn(min = 48.dp),
-                                            ) { Text("Restore to Input") }
+                                            ) { Text(norvelString(DesignR.string.norvel_chat_restore_to_input)) }
                                         }
                                     }
                                 }
@@ -1370,10 +1381,10 @@ internal fun CompanionChatPane(
                                     )
                                     if (speechState.active) {
                                         TextButton(
-                                            onClick = { speaker.stop("Reading stopped.") },
+                                            onClick = { speaker.stop(readingStoppedNotice) },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("Stop Reading") }
+                                        ) { Text(norvelString(DesignR.string.norvel_chat_stop_reading)) }
                                     }
                                 }
                             }
@@ -1425,7 +1436,7 @@ internal fun CompanionChatPane(
                                             },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("Turn into Task") }
+                                        ) { Text(norvelString(DesignR.string.norvel_chat_turn_into_task)) }
                                     }
                                     val createdId = lastCreatedTaskId
                                     if (createdId != null && onOpenTask != null) {
@@ -1438,27 +1449,27 @@ internal fun CompanionChatPane(
                                             },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("View Task") }
+                                        ) { Text(norvelString(DesignR.string.norvel_chat_view_task)) }
                                     }
                                 }
                             }
                             if (issue.isNotEmpty()) NorvelStatusBanner(issue, isError = true)
                             if (retryCountdownSeconds > 0) {
                                 Text(
-                                    "Try again in ${formatRetryWaitSeconds(retryCountdownSeconds)} (billable requests will not auto-retry).",
+                                    norvelString(DesignR.string.norvel_summary_retry_after_fmt, formatRetryWaitSeconds(retryCountdownSeconds)),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             if (activeState?.enabled == false) {
                                 Text(
-                                    "Enable cloud chat on the host account page to send messages.",
+                                    norvelString(DesignR.string.norvel_chat_cloud_disabled_hint),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             val draftTooLong = companionDraftTooLong(draft)
-                            if (draftTooLong) Text("Message cannot exceed 2,048 bytes.", color = MaterialTheme.colorScheme.error)
+                            if (draftTooLong) Text(norvelString(DesignR.string.norvel_chat_draft_too_long), color = MaterialTheme.colorScheme.error)
                             val dictating = dictationState?.active == true
                             val allowed = channel != null && activeState?.enabled == true && !busy && !dictating
                             if (selectedReferences.isNotEmpty()) {
@@ -1476,7 +1487,11 @@ internal fun CompanionChatPane(
                                             verticalAlignment = Alignment.CenterVertically,
                                         ) {
                                             Text(
-                                                "${selectedReferences.size} encrypted note${if (selectedReferences.size == 1) "" else "s"} attached (${companionReferenceBytes(selectedReferences)} / 6,144 bytes, this turn only)",
+                                                if (selectedReferences.size == 1) {
+                                                    norvelString(DesignR.string.norvel_chat_refs_attached_one_fmt, selectedReferences.size, companionReferenceBytes(selectedReferences))
+                                                } else {
+                                                    norvelString(DesignR.string.norvel_chat_refs_attached_other_fmt, selectedReferences.size, companionReferenceBytes(selectedReferences))
+                                                },
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 modifier = Modifier.weight(1f),
@@ -1486,7 +1501,7 @@ internal fun CompanionChatPane(
                                                 onClick = { selectedReferences = emptyList() },
                                                 colors = RianDefaults.textButtonColors(),
                                                 modifier = Modifier.heightIn(min = 48.dp),
-                                            ) { Text("Clear") }
+                                            ) { Text(norvelString(DesignR.string.norvel_action_clear)) }
                                         }
                                         for (ref in selectedReferences) {
                                             Row(
@@ -1508,7 +1523,7 @@ internal fun CompanionChatPane(
                                                     },
                                                     colors = RianDefaults.textButtonColors(),
                                                     modifier = Modifier.heightIn(min = 48.dp),
-                                                ) { Text("Remove") }
+                                                ) { Text(norvelString(DesignR.string.norvel_action_remove)) }
                                             }
                                         }
                                     }
@@ -1529,7 +1544,7 @@ internal fun CompanionChatPane(
                                         if (thumbnail != null) {
                                             Image(
                                                 bitmap = thumbnail,
-                                                contentDescription = "Selected image preview",
+                                                contentDescription = norvelString(DesignR.string.norvel_chat_image_preview_desc),
                                                 contentScale = ContentScale.Crop,
                                                 modifier = Modifier
                                                     .size(48.dp)
@@ -1538,12 +1553,12 @@ internal fun CompanionChatPane(
                                         }
                                         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                             Text(
-                                                "Attached image · ${formatKiB(img.rawBytes)}",
+                                                norvelString(DesignR.string.norvel_chat_attached_image_fmt, formatKiB(img.rawBytes)),
                                                 style = MaterialTheme.typography.labelMedium,
                                                 color = MaterialTheme.colorScheme.onSurface,
                                             )
                                             Text(
-                                                "This turn only (${img.width}×${img.height}). Add optional text or send.",
+                                                norvelString(DesignR.string.norvel_chat_attached_image_dims_fmt, img.width, img.height),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
@@ -1553,7 +1568,7 @@ internal fun CompanionChatPane(
                                             onClick = { pendingImage = null },
                                             colors = RianDefaults.textButtonColors(),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("Remove") }
+                                        ) { Text(norvelString(DesignR.string.norvel_action_remove)) }
                                     }
                                 }
                             }
@@ -1567,6 +1582,12 @@ internal fun CompanionChatPane(
                                     val listeningNow = phase == CompanionDictationPhase.LISTENING
                                     val micEnabled = listeningNow ||
                                         (allowed && !savingSummary && !compressing && !noteSaving)
+                                    val voiceTooLongNotice = norvelString(DesignR.string.norvel_chat_voice_too_long)
+                                    val micActionLabel = if (listeningNow) {
+                                        norvelString(DesignR.string.norvel_chat_stop_speaking)
+                                    } else {
+                                        norvelString(DesignR.string.norvel_chat_voice_input)
+                                    }
                                     Surface(
                                         modifier = Modifier
                                             .size(48.dp)
@@ -1574,7 +1595,7 @@ internal fun CompanionChatPane(
                                             .clickable(
                                                 enabled = micEnabled,
                                                 role = Role.Button,
-                                                onClickLabel = if (listeningNow) "Stop speaking" else "Voice input",
+                                                onClickLabel = micActionLabel,
                                             ) {
                                                 stopSpeechIfNeeded()
                                                 morePanelOpen = false
@@ -1582,7 +1603,7 @@ internal fun CompanionChatPane(
                                                 dictation.toggle { transcript ->
                                                     val (combined, exceeded) = appendCompanionTranscript(draft, transcript)
                                                     if (exceeded) {
-                                                        issue = "Appending voice input exceeds the 2,048-byte limit. Trim your message and try again."
+                                                        issue = voiceTooLongNotice
                                                     } else {
                                                         draft = combined
                                                     }
@@ -1601,7 +1622,7 @@ internal fun CompanionChatPane(
                                                     if (listeningNow) DesignR.drawable.ic_rs_close
                                                     else DesignR.drawable.ic_rs_comment,
                                                 ),
-                                                contentDescription = if (listeningNow) "Stop speaking" else "Voice input",
+                                                contentDescription = micActionLabel,
                                                 modifier = Modifier.size(20.dp),
                                                 tint = when {
                                                     listeningNow -> MaterialTheme.colorScheme.onErrorContainer
@@ -1618,7 +1639,7 @@ internal fun CompanionChatPane(
                                 ) {
                                     if (draft.isEmpty()) {
                                         Text(
-                                            if (pendingImage != null) "Add a message, or send the image…" else "Message Norvel...",
+                                            if (pendingImage != null) norvelString(DesignR.string.norvel_chat_placeholder_image) else norvelString(DesignR.string.norvel_chat_placeholder_default),
                                             style = MaterialTheme.typography.bodyLarge,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -1645,7 +1666,7 @@ internal fun CompanionChatPane(
                                             colors = RianDefaults.outlinedButtonColors(),
                                             contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
                                             modifier = Modifier.heightIn(min = 48.dp),
-                                        ) { Text("Stop") }
+                                        ) { Text(norvelString(DesignR.string.norvel_chat_stop)) }
                                     }
                                     draft.isNotBlank() || pendingImage != null -> {
                                         Button(
@@ -1664,16 +1685,21 @@ internal fun CompanionChatPane(
                                                 morePanelOpen = false
                                                 submit(UUID.randomUUID(), text, image = imageToSend)
                                             },
-                                        ) { Text("Send") }
+                                        ) { Text(norvelString(DesignR.string.norvel_chat_send)) }
                                     }
                                     else -> {
+                                        val moreActionLabel = if (morePanelOpen) {
+                                            norvelString(DesignR.string.norvel_chat_close_more)
+                                        } else {
+                                            norvelString(DesignR.string.norvel_chat_more_options)
+                                        }
                                         Surface(
                                             modifier = Modifier
                                                 .size(48.dp)
                                                 .clip(CircleShape)
                                                 .clickable(
                                                     role = Role.Button,
-                                                    onClickLabel = if (morePanelOpen) "Close more" else "More options",
+                                                    onClickLabel = moreActionLabel,
                                                 ) { morePanelOpen = !morePanelOpen },
                                             shape = CircleShape,
                                             color = if (morePanelOpen) {
@@ -1688,7 +1714,7 @@ internal fun CompanionChatPane(
                                                         if (morePanelOpen) DesignR.drawable.ic_rs_close
                                                         else DesignR.drawable.ic_rs_add,
                                                     ),
-                                                    contentDescription = if (morePanelOpen) "Close more" else "More options",
+                                                    contentDescription = moreActionLabel,
                                                     modifier = Modifier.size(20.dp),
                                                     tint = if (morePanelOpen) {
                                                         MaterialTheme.colorScheme.onSecondaryContainer
@@ -1711,7 +1737,7 @@ internal fun CompanionChatPane(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                 ) {
                                     WeChatMoreTile(
-                                        label = if (loadingImage) "Loading…" else "Attach image",
+                                        label = if (loadingImage) norvelString(DesignR.string.norvel_chat_loading) else norvelString(DesignR.string.norvel_chat_attach_image),
                                         icon = DesignR.drawable.ic_rs_camera,
                                         enabled = channel?.supportsImageInput == true &&
                                             activeState?.supportsImages == true &&
@@ -1728,7 +1754,11 @@ internal fun CompanionChatPane(
                                         },
                                     )
                                     WeChatMoreTile(
-                                        label = if (selectedReferences.isEmpty()) "Cite Notes" else "Cited (${selectedReferences.size})",
+                                        label = if (selectedReferences.isEmpty()) {
+                                            norvelString(DesignR.string.norvel_chat_cite_notes)
+                                        } else {
+                                            norvelString(DesignR.string.norvel_chat_cited_count_fmt, selectedReferences.size)
+                                        },
                                         icon = DesignR.drawable.ic_rs_file,
                                         enabled = channel?.supportsReferenceNotes == true &&
                                             activeState?.supportsReferences == true &&
@@ -1742,7 +1772,7 @@ internal fun CompanionChatPane(
                                         },
                                     )
                                     WeChatMoreTile(
-                                        label = "Shared Memory",
+                                        label = norvelString(DesignR.string.norvel_chat_shared_memory),
                                         icon = DesignR.drawable.ic_rs_history,
                                         enabled = activeState != null && !busy && !dictating,
                                         modifier = Modifier.weight(1f),
@@ -2156,14 +2186,14 @@ private fun CompanionReferencePickerDialog(
     AlertDialog(
         onDismissRequest = { if (!searching && readingId == null) onDismiss() },
         properties = DialogProperties(securePolicy = SecureFlagPolicy.SecureOn),
-        title = { Text("Cite Encrypted Notes") },
+        title = { Text(norvelString(DesignR.string.norvel_chat_cite_dialog_title)) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(
-                    "Only checked notes are sent with this turn to the cloud model. They do not carry over to later turns and do not grant write or tool permissions.",
+                    norvelString(DesignR.string.norvel_chat_cite_dialog_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -2177,7 +2207,7 @@ private fun CompanionReferencePickerDialog(
                         onValueChange = { query = it },
                         modifier = Modifier.weight(1f),
                         enabled = !searching && readingId == null,
-                        label = { Text("Search encrypted notes") },
+                        label = { Text(norvelString(DesignR.string.norvel_chat_search_notes_label)) },
                         singleLine = true,
                         colors = RianDefaults.textFieldColors(),
                     )

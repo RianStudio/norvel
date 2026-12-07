@@ -1,5 +1,7 @@
 package app.rianstudio.norvel.ui
 
+import android.content.Context
+
 import android.content.ActivityNotFoundException
 import android.content.Intent
 import android.net.Uri
@@ -64,6 +66,7 @@ import com.rianstudio.designsystem.theme.RianMargin
 import com.rianstudio.designsystem.theme.RianTheme
 import com.rianstudio.designsystem.theme.RianType
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 import java.text.DateFormat
 import java.util.Date
 import kotlinx.coroutines.CoroutineScope
@@ -105,6 +108,10 @@ class BackupActivity : ComponentActivity() {
     private var page by mutableStateOf<BackupPage>(BackupPage.Home)
     private val createDocument = registerForActivityResult(ActivityResultContracts.StartActivityForResult(), ::created)
     private val openDocument = registerForActivityResult(ActivityResultContracts.StartActivityForResult(), ::opened)
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

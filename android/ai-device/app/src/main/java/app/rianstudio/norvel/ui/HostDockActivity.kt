@@ -73,6 +73,7 @@ import app.rianstudio.norvel.account.HostDockSummary
 import app.rianstudio.norvel.account.HostStandbyRuntime
 import app.rianstudio.norvel.account.collectHostDockSummary
 import app.rianstudio.norvel.core.ui.NorvelBrandMark
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 import app.rianstudio.norvel.core.ui.NorvelStatusBanner
 import app.rianstudio.norvel.core.ui.NorvelStatusPill
 
@@ -182,6 +183,10 @@ internal object HostDockPreference {
 }
 
 class HostDockActivity : ComponentActivity() {
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         window.addFlags(WindowManager.LayoutParams.FLAG_SECURE or WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)

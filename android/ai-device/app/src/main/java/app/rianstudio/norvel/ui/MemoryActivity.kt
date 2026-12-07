@@ -1,5 +1,7 @@
 package app.rianstudio.norvel.ui
 
+import android.content.Context
+
 import android.content.Intent
 import android.os.Build
 import android.os.Bundle
@@ -64,6 +66,7 @@ import com.rianstudio.designsystem.theme.RianMargin
 import com.rianstudio.designsystem.theme.RianTheme
 import com.rianstudio.designsystem.theme.RianType
 import app.rianstudio.norvel.core.ui.rememberThemeMode
+import app.rianstudio.norvel.core.ui.withNorvelLocale
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -99,6 +102,10 @@ class MemoryActivity : ComponentActivity() {
     private val reads = MutableStateFlow(MemoryListRead())
     private val searchDraft = TextFieldState()
     private var appliedQuery by mutableStateOf("")
+
+    override fun attachBaseContext(newBase: Context) {
+        super.attachBaseContext(newBase.withNorvelLocale())
+    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)

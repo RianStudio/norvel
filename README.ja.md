@@ -45,7 +45,7 @@ flowchart LR
   subgraph Device["端末内暗号化ボルト (Android · Kotlin & Jetpack Compose)"]
     UI["CompanionDialogue & RianStudio UI"]
     DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
-    Recall["EpisodeRecall (CJK バイグラム + ASCII + TF-IDF + 時間減衰)"]
+    Recall["EpisodeRecall (7 言語トークナイザ + TF-IDF + 時間減衰)"]
     Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
     UI --> DB
     DB --> Recall
@@ -77,7 +77,7 @@ flowchart LR
   1. **Layer 1 · `persona_profile`**：人格の中核設定、蓄積された信頼関係（Rapport）、トーンの揺れを防ぐ最大 5 件のクロスモデル発話スタイルアンカー。
   2. **Layer 2 · `companion_memory`**：4 セクション構成の長期サマリー（*あなたについて / 関係性 / 共有した出来事と感情 / 現在の約束*）＋タイムスタンプ付き直近ターン。
   3. **Layer 3 · `episodes`**：圧縮時に自動抽出または手動管理できる構造化バイテンポラル・エピソードカード（`event_at`、`valid_from`、`superseded_at`、`status = active | superseded`、感情・トピックタグ、重要度）。古い事実と新しい事実の衝突を構造的に防ぎます。
-  4. **端末内ハイブリッド想起（`EpisodeRecall`）**：オンデバイス CJK バイグラム＋ASCII トークナイザ、対数 TF・平滑化 IDF スコアリング、重要度重み付け、指数時間減衰により、厳格なバイト予算内で関連性の高いアクティブ記憶だけを注入します。
+  4. **端末内ハイブリッド想起（`EpisodeRecall`）**：7 言語対応トークナイザ（Unicode NFKC・ラテン発音区別符号/`ß` 正規化・漢字/仮名バイグラム・ハングル分割）、対数 TF・平滑化 IDF スコアリング、重要度重み付け、指数時間減衰により、厳格なバイト予算内で関連性の高いアクティブ記憶だけを注入します。
 - **ゼロ知識 E2EE クラウド同期ボルト（`Argon2id` + `AES-256-GCM`）**
   - ユーザーのリカバリパスフレーズから端末側で `Argon2id`（`argon2id-v1`）により 256-bit ボルト鍵を導出。
   - 各レコード（`persona_profile`、`companion_memory`、`episodes`、`memories`）はエンティティメタデータを AAD として束縛した `AES-256-GCM` で端末暗号化してから送信します。
@@ -85,7 +85,7 @@ flowchart LR
 - **マネージド AI Gateway＋任意 BYOK**
   - OpenAI 互換／Anthropic 上流を正規化する SSE ストリーミングプロキシ（`norvel-account`）、ユーザー別の日次/月次トークンクォータ、Prometheus `/metrics` を搭載（使用回数・トークン数のみ記録し、プロンプトと応答は非保存）。Android Keystore 暗号化による自己 API キー持ち込み（BYOK）にも対応します。
 - **ローカル優先ツール群と RianStudio デザインシステム**
-  - ハードウェア裏付けの Android Keystore 鍵保護、`sherpa-onnx` オフライン音声認識、ローカルオフライン TTS 再生、明示的同意に基づく単発カメラ視覚 Q&A、ローカル復習リマインダー、外部カレンダー／メール下書きへの承認付き引き継ぎを搭載。UI は **RianStudio Design System**（`Warm Companion` パレット）と独自 Apache-2.0 ベクターアイコンで統一されています。
+  - ハードウェア裏付けの Android Keystore 鍵保護、7 言語対応 Android UI（`English` / `简体中文` / `日本語` / `한국어` / `Español` / `Deutsch` / `Français`）＋アプリ内言語スイッチャー＆ Android 13+ アプリ別言語対応、言語自動判定による完全オフライン TTS 再生、`sherpa-onnx` オフライン音声認識（同梱 Zipformer モデルは現在中国語対応）、明示的同意に基づく単発カメラ視覚 Q&A、ローカル復習リマインダー、外部カレンダー／メール下書きへの承認付き引き継ぎを搭載。UI は **RianStudio Design System**（`Warm Companion` パレット）と独自 Apache-2.0 ベクターアイコンで統一されています。
 
 ---
 
@@ -95,7 +95,7 @@ Android、Rust、オンデバイス検索/AI、暗号技術、マルチプラッ
 
 | 領域 | 技術スタック | 優先度の高い貢献アイデア |
 | --- | --- | --- |
-| **オンデバイス記憶・検索** | `Kotlin / AI` | `EpisodeRecall` へのローカル埋め込みベクトル＋BM25 ハイブリッドリランキング追加、多言語トークナイザ拡張（CJK+ASCII に加えた英語/日本語/韓国語/欧州言語の強化）、エピソードタイムライン／記憶グラフ UI。 |
+| **オンデバイス記憶・検索** | `Kotlin / AI` | `EpisodeRecall` へのローカル埋め込みベクトル＋BM25 ハイブリッドリランキング追加、7 言語トークナイザ上の形態素解析／ステミング強化、エピソードタイムライン／記憶グラフ UI。 |
 | **LLM 連携＆AI Gateway** | `Rust / Kotlin` | `norvel-account` への Ollama および汎用 OpenAI 互換上流の追加、Prompt Caching ヘッダ対応、ストリーミングツール呼び出しアダプタ。 |
 | **マルチプラットフォーム対応** | `Swift / JVM / Web` | `clients/ios`、`clients/macos`、Desktop JVM、`clients/web`（HPKE）を Android 版 `app.rianstudio.norvel` 相当の機能水準へ引き上げ。 |
 | **音声・視覚・アクセシビリティ** | `Android / ONNX` | 多言語 `sherpa-onnx` オフライン ASR/TTS パックの追加、VAD／ウェイクワード調整、TalkBack およびタブレット／折りたたみ端末向けレイアウト改善。 |

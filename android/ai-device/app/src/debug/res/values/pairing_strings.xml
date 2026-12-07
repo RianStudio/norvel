@@ -1,4 +1,4 @@
-<resources>
+<resources xmlns:tools="http://schemas.android.com/tools" tools:ignore="MissingTranslation">
     <string name="pairing_title">Device Pairing · Dev</string>
     <string name="pairing_lan">LAN Development Testing</string>
     <string name="pairing_open">Open Pairing</string>

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="vision_title">로컬 비전</string>
+    <string name="vision_start">후면 카메라 시작</string>
+    <string name="vision_stop">카메라 중지</string>
+    <string name="vision_idle">카메라가 꺼져 있습니다. 프레임은 미리보기 전용으로 이 기기에만 남습니다.</string>
+    <string name="vision_permission">미리보기를 위해 카메라 권한이 필요합니다.</string>
+    <string name="vision_opening">카메라를 시작하는 중입니다. 언제든 중지할 수 있습니다.</string>
+    <string name="vision_active">카메라 미리보기 활성(세션당 최대 60초).</string>
+    <string name="vision_timeout">미리보기 시간이 초과되어 카메라를 중지했습니다.</string>
+    <string name="vision_error">후면 카메라를 일시적으로 사용할 수 없습니다.</string>
+</resources>

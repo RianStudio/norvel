@@ -45,7 +45,7 @@ flowchart LR
   subgraph Device["Coffre sur l'appareil (Android · Kotlin & Jetpack Compose)"]
     UI["CompanionDialogue & Interface RianStudio"]
     DB["SQLCipher 4.20 + Room v13 (persona_profile, companion_memory, episodes)"]
-    Recall["EpisodeRecall (Bigrammes CJK + ASCII + TF-IDF + Décroissance temporelle)"]
+    Recall["EpisodeRecall (Tokeniseur 7 langues + TF-IDF + Décroissance temporelle)"]
     Crypto["SyncCrypto (Argon2id + AES-256-GCM AAD + Android Keystore)"]
     UI --> DB
     DB --> Recall
@@ -77,7 +77,7 @@ flowchart LR
   1. **Couche 1 · `persona_profile`** : personnalité fondamentale, complicité évolutive et jusqu'à 5 ancres de style inter-modèles pour prévenir toute dérive de ton.
   2. **Couche 2 · `companion_memory`** : synthèse vivante en 4 volets (*À propos de vous / Complicité / Épisodes & émotions partagés / Engagements actuels*) + tours récents horodatés.
   3. **Couche 3 · `episodes`** : fiches épisodiques bitemporelles structurées (`event_at`, `valid_from`, `superseded_at`, `status = active | superseded`, étiquettes d'émotion et de thème, importance), extraites lors de la compression ou gérées manuellement.
-  4. **Rappel hybride local (`EpisodeRecall`)** : tokeniseur embarqué bigrammes CJK + ASCII, score TF sous-linéaire et IDF lissé, pondération d'importance et décroissance temporelle exponentielle, n'injectant que les épisodes actifs pertinents sous contrainte stricte d'octets.
+  4. **Rappel hybride local (`EpisodeRecall`)** : tokeniseur embarqué en 7 langues (Unicode NFKC, normalisation des diacritiques latins/`ß`, bigrammes han/kana et segmentation hangul), score TF sous-linéaire et IDF lissé, pondération d'importance et décroissance temporelle exponentielle, n'injectant que les épisodes actifs pertinents sous contrainte stricte d'octets.
 - **Coffre cloud E2EE à connaissance nulle (`Argon2id` + `AES-256-GCM`)**
   - Votre phrase de récupération dérive côté client une clé de coffre 256 bits via `Argon2id` (`argon2id-v1`).
   - Les enregistrements (`persona_profile`, `companion_memory`, `episodes`, `memories`) sont scellés par `AES-256-GCM` en liant les métadonnées d'entité comme AAD avant de quitter l'appareil.
@@ -85,7 +85,7 @@ flowchart LR
 - **AI Gateway géré + BYOK optionnel**
   - Proxy SSE streaming (`norvel-account`) normalisant les flux OpenAI-compatibles et Anthropic avec quotas de jetons quotidiens/mensuels par utilisateur et `/metrics` Prometheus — enregistrant uniquement des compteurs d'usage, jamais prompts ni réponses.
 - **Outils Android local-first & Design System RianStudio**
-  - Enveloppement matériel des clés via Android Keystore, reconnaissance vocale hors ligne (`sherpa-onnx`), synthèse vocale TTS locale hors ligne, questions visuelles par caméra sous consentement explicite, rappels locaux et transfert audité de brouillons vers agenda/e-mail externes. Conçu avec le **RianStudio Design System** (palette `Warm Companion`) et des icônes vectorielles Apache-2.0.
+  - Enveloppement matériel des clés via Android Keystore, interface Android en 7 langues (`English`, `简体中文`, `日本語`, `한국어`, `Español`, `Deutsch`, `Français`) avec sélecteur de langue intégré et langue par application Android 13+, synthèse vocale strictement hors ligne sensible à la langue, reconnaissance vocale hors ligne (`sherpa-onnx` ; le modèle Zipformer fourni est actuellement en mandarin), questions visuelles par caméra sous consentement explicite, rappels locaux et transfert audité de brouillons vers agenda/e-mail externes. Conçu avec le **RianStudio Design System** (palette `Warm Companion`) et des icônes vectorielles Apache-2.0.
 
 ---
 
@@ -95,7 +95,7 @@ Les contributions sont les bienvenues en Android, Rust, IA/recherche locale, cry
 
 | Domaine | Stack | Pistes de contribution à fort impact |
 | --- | --- | --- |
-| **Mémoire & recherche locale** | `Kotlin / AI` | Ajouter des embeddings locaux + re-classement hybride BM25 dans `EpisodeRecall`, étendre la tokenisation multilingue (FR/EN/JA/KO/ES/DE au-delà de CJK+ASCII), créer une vue chronologique / graphe mémoire. |
+| **Mémoire & recherche locale** | `Kotlin / AI` | Ajouter des embeddings locaux + re-classement hybride BM25 dans `EpisodeRecall`, lemmatisation morphologique sur les 7 langues supportées et création d'une vue chronologique / graphe mémoire. |
 | **Fournisseurs LLM & AI Gateway** | `Rust / Kotlin` | Ajouter Ollama et d'autres endpoints compatibles OpenAI dans `norvel-account`, prise en charge du prompt caching et adaptateurs d'appels d'outils en streaming. |
 | **Compagnons multiplateformes** | `Swift / JVM / Web` | Aligner `clients/ios`, `clients/macos`, Desktop JVM et `clients/web` (HPKE) sur les fonctionnalités de l'app Android `app.rianstudio.norvel`. |
 | **Voix, vision & accessibilité** | `Android / ONNX` | Intégrer des packs vocaux hors ligne multilingues `sherpa-onnx` (ASR/TTS), affiner le VAD / mot-clé d'éveil et peaufiner TalkBack et les mises en page tablette/pliable. |

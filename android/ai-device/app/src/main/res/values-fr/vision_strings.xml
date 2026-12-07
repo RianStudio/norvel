@@ -1,0 +1,11 @@
+<resources>
+    <string name="vision_title">Vision locale</string>
+    <string name="vision_start">Démarrer la caméra arrière</string>
+    <string name="vision_stop">Arrêter la caméra</string>
+    <string name="vision_idle">La caméra est éteinte. Les images restent sur cet appareil uniquement pour l\'aperçu.</string>
+    <string name="vision_permission">L\'autorisation d\'accès à la caméra est requise pour l\'aperçu.</string>
+    <string name="vision_opening">Démarrage de la caméra. Vous pouvez l\'arrêter à tout moment.</string>
+    <string name="vision_active">Aperçu caméra actif (limite de 60 s par session).</string>
+    <string name="vision_timeout">Délai d\'aperçu dépassé. Caméra arrêtée.</string>
+    <string name="vision_error">La caméra arrière est temporairement indisponible.</string>
+</resources>

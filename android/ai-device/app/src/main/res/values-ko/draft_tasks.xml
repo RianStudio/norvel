@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="draft_tasks">작업</string>
+    <string name="task_new">새 작업</string>
+    <string name="task_requirement">지시사항</string>
+    <string name="task_sources">출처 선택 (%1$d/%2$d)</string>
+    <string name="task_create">작업 만들기</string>
+    <string name="task_empty">아직 작업이 없습니다</string>
+    <string name="task_pending">대기 중</string>
+    <string name="task_cancelled">취소됨</string>
+    <string name="task_cancel">작업 취소</string>
+    <string name="task_loading">작업 불러오는 중…</string>
+    <string name="task_id">작업 ID %1$s</string>
+    <string name="task_source">출처 %1$s · v%2$d</string>
+    <string name="task_source_changed">출처가 v%1$d(으)로 업데이트됨</string>
+    <string name="task_source_deleted">출처 삭제됨</string>
+    <string name="task_reselect_version">선택됨 v%1$d, 현재 v%2$d.</string>
+    <string name="task_use_current_version">현재 버전 사용</string>
+    <string name="task_changed">출처가 변경되었거나 삭제되었습니다. 선택한 메모를 확인하세요.</string>
+</resources>

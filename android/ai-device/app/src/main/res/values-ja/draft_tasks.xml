@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="draft_tasks">タスク</string>
+    <string name="task_new">新規タスク</string>
+    <string name="task_requirement">指示内容</string>
+    <string name="task_sources">ソースを選択（%1$d/%2$d）</string>
+    <string name="task_create">タスクを作成</string>
+    <string name="task_empty">タスクはまだありません</string>
+    <string name="task_pending">保留中</string>
+    <string name="task_cancelled">キャンセル済み</string>
+    <string name="task_cancel">タスクをキャンセル</string>
+    <string name="task_loading">タスクを読み込み中…</string>
+    <string name="task_id">タスク ID %1$s</string>
+    <string name="task_source">ソース %1$s · v%2$d</string>
+    <string name="task_source_changed">ソースが v%1$d に更新されました</string>
+    <string name="task_source_deleted">ソースが削除されました</string>
+    <string name="task_reselect_version">選択済み v%1$d、現在 v%2$d。</string>
+    <string name="task_use_current_version">現在のバージョンを使用</string>
+    <string name="task_changed">ソースが変更または削除されました。選択したメモを確認してください。</string>
+</resources>

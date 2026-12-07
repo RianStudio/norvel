@@ -157,6 +157,8 @@ internal fun formatExchangeTime(
     epochMillis: Long?,
     nowMillis: Long = System.currentTimeMillis(),
     zoneId: ZoneId = ZoneId.systemDefault(),
+    todayLabel: String = "Today",
+    yesterdayLabel: String = "Yesterday",
 ): String? {
     if (epochMillis == null || epochMillis < 0L) return null
     val turnTime = Instant.ofEpochMilli(epochMillis).atZone(zoneId)
@@ -164,8 +166,8 @@ internal fun formatExchangeTime(
     val turnDate = turnTime.toLocalDate()
     val nowDate = nowTime.toLocalDate()
     return when {
-        turnDate == nowDate -> "Today ${turnTime.format(TIME_ONLY_FORMATTER)}"
-        turnDate == nowDate.minusDays(1) -> "Yesterday ${turnTime.format(TIME_ONLY_FORMATTER)}"
+        turnDate == nowDate -> "$todayLabel ${turnTime.format(TIME_ONLY_FORMATTER)}"
+        turnDate == nowDate.minusDays(1) -> "$yesterdayLabel ${turnTime.format(TIME_ONLY_FORMATTER)}"
         turnDate.year == nowDate.year -> turnTime.format(SAME_YEAR_FORMATTER)
         else -> turnTime.format(FULL_DATE_FORMATTER)
     }
